@@ -19,7 +19,7 @@ test("chat model selection survives reload and credential management without rer
 		releaseOpenAi = resolve;
 	});
 	const requests: Array<{ provider: string; model: string; key: string | undefined }> = [];
-	await page.route("https://api.openai.com/v1/chat/completions", async (route) => {
+	await page.route("https://api.openai.com/v1/responses", async (route) => {
 		const request = route.request();
 		requests.push({
 			provider: "openai",
