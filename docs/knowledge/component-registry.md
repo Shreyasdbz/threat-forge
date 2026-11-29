@@ -149,7 +149,7 @@ query API; the legacy `component-library.ts` and `service-icons.ts` modules are 
 `IconRenderer` owns all icon rendering.
 
 Seven third-party brand marks (docker, postgresql, redis, mongodb, nginx, graphql, kafka) ship
-as `kind: "paths"` with geometry copied verbatim from the pinned `simple-icons` 16.27.0 package
+as `kind: "paths"` with geometry copied verbatim from the pinned `simple-icons` 16.38.0 package
 and asserted byte-identical to it. `aws` remains `withdrawn` because its mark
 (`amazonwebservices`) is absent from that release; its ID stays permanent and resolves to the
 `archive` fallback glyph. See the replan log in `docs/plans/59-component-icon-registry.md`.

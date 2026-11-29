@@ -96,12 +96,8 @@ function isPlainRecord(value: unknown): value is Record<string, unknown> {
 /**
  * Report `__proto__` keys anywhere in a raw payload.
  *
- * Zod's strict-object check skips `__proto__` deliberately, so a payload
- * carrying it parses successfully with the key silently dropped, while every
- * other unrecognized key rejects the whole object. Silent dropping is the wrong
- * outcome here: a caller that applies the parsed value would perform a partial
- * mutation the model asked for and nobody reviewed. Rejecting restores the
- * all-or-nothing contract.
+ * Inspect the raw payload before schema parsing to enforce whole-mutation
+ * rejection at any depth and report paths independently of schema errors.
  *
  * The walk is iterative because model output nests arbitrarily and `JSON.parse`
  * will happily build a structure deep enough to overflow a recursive walker.

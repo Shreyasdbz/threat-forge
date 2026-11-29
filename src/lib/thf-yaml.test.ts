@@ -136,6 +136,16 @@ metadata:
 });
 
 describe("serializeThreatModelYaml", () => {
+	it.each(["---", "--- notes", "...", "... notes"])(
+		"preserves the quoted top-level extension key %j after an edit",
+		(key) => {
+			const model = parseThreatModelYaml(`${DESKTOP_YAML}${JSON.stringify(key)}: keep\n`);
+			model.metadata.title = "Edited";
+
+			expect(parseThreatModelYaml(serializeThreatModelYaml(model))).toEqual(model);
+		},
+	);
+
 	it.each([
 		"+0o10",
 		"0x10",
