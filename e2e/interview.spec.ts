@@ -136,7 +136,7 @@ test("reviews offline additions, applies once, and hands off to a separate STRID
 	await expect(worker).toBeVisible();
 	await expect(page.getByRole("button", { name: "Guided interview" })).toBeVisible();
 	await analyze.click();
-	await expect(page.getByRole("heading", { name: "Threats", exact: true })).toBeVisible();
+	await expect(page.getByRole("tabpanel", { name: "Threats", exact: true })).toBeVisible();
 	await expect(page.getByRole("tab", { name: "Threats" })).toHaveAttribute(
 		"aria-description",
 		/^[1-9]\d* identified$/,

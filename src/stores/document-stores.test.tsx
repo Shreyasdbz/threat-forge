@@ -11,6 +11,17 @@ import {
 import { useHistoryStore } from "./history-store";
 import { useModelStore } from "./model-store";
 
+function DocumentProbe() {
+	const filePath = useModelStore((s) => s.filePath);
+	const undoDepth = useHistoryStore((s) => s.past.length);
+	const nodeCount = useCanvasStore((s) => s.nodes.length);
+	return (
+		<output>
+			{filePath ?? "none"}/{undoDepth}/{nodeCount}
+		</output>
+	);
+}
+
 function createTestModel(title: string): ThreatModel {
 	return {
 		version: "1.0",
@@ -106,17 +117,6 @@ describe("document store bundles", () => {
 	});
 
 	describe("the store facades", () => {
-		function DocumentProbe() {
-			const filePath = useModelStore((s) => s.filePath);
-			const undoDepth = useHistoryStore((s) => s.past.length);
-			const nodeCount = useCanvasStore((s) => s.nodes.length);
-			return (
-				<output>
-					{filePath ?? "none"}/{undoDepth}/{nodeCount}
-				</output>
-			);
-		}
-
 		it("re-subscribe through React when the active bundle changes, and restore on return", () => {
 			// Bundle A ends up with two undo entries (the explicit snapshot plus the one
 			// addElement pushes) and one canvas node; bundle B has none of either.

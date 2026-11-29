@@ -79,17 +79,11 @@ describe("defineTool.parseInput", () => {
 		expect(sampleTool.parseInput(null).ok).toBe(false);
 	});
 
-	it("rejects a `__proto__` key that Zod would silently discard", () => {
-		// `JSON.parse` gives `__proto__` as a real own property, and Zod's strict
-		// check skips that key by name — so the schema alone reports success with
-		// the key dropped. Dropping is the wrong outcome: the caller would apply a
-		// mutation that differs from what the model asked for. The control
-		// assertion below fails if Zod ever starts rejecting it, at which point
-		// the extra walk can go.
+	it("rejects an own `__proto__` key and identifies its path", () => {
 		const payload: unknown = JSON.parse('{ "name": "Gateway", "__proto__": { "polluted": true } }');
 
 		const zodAlone = sampleTool.inputSchema.safeParse(payload);
-		expect(zodAlone.success).toBe(true);
+		expect(zodAlone.success).toBe(false);
 
 		const result = sampleTool.parseInput(payload);
 		expect(result.ok).toBe(false);

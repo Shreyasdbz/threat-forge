@@ -8,7 +8,7 @@ import type { IconEntry, IconProvenance } from "@/lib/registry/types";
  *   browser STRIDE path no longer transitively pulls in the icon component graph.
  * - 7 third-party brand marks (docker, postgresql, redis, mongodb, nginx, graphql, kafka)
  *   ship as `kind: "paths"` with geometry copied verbatim from the pinned `simple-icons`
- *   16.27.0 package. Each committed source in `tests/fixtures/icons/sources/` is asserted
+ *   16.38.0 package. Each committed source in `tests/fixtures/icons/sources/` is asserted
  *   byte-identical to `node_modules/simple-icons/icons/<slug>.svg` and its trademark owner
  *   and policy URL are recorded from the vendor's authoritative page.
  * - `aws` remains `withdrawn`: its mark (`amazonwebservices`) is absent from the pinned
@@ -21,7 +21,7 @@ import type { IconEntry, IconProvenance } from "@/lib/registry/types";
 const LUCIDE: IconProvenance = {
 	project: "Lucide",
 	sourceUrl: "https://github.com/lucide-icons/lucide",
-	sourceRef: "1.25.0",
+	sourceRef: "1.84.0",
 	license: "ISC",
 	copyright: "Copyright (c) 2026 Lucide Icons and Contributors",
 };
@@ -30,7 +30,7 @@ const LUCIDE: IconProvenance = {
 const FEATHER_VIA_LUCIDE: IconProvenance = {
 	project: "Feather (via Lucide)",
 	sourceUrl: "https://github.com/lucide-icons/lucide",
-	sourceRef: "1.25.0",
+	sourceRef: "1.84.0",
 	license: "MIT",
 	copyright: "Copyright (c) 2013-present Cole Bemis",
 };
@@ -43,7 +43,7 @@ const FEATHER_VIA_LUCIDE: IconProvenance = {
 const SIMPLE_ICONS: IconProvenance = {
 	project: "Simple Icons",
 	sourceUrl: "https://github.com/simple-icons/simple-icons",
-	sourceRef: "16.27.0",
+	sourceRef: "16.38.0",
 	license: "CC0-1.0",
 	copyright: "",
 };
@@ -51,7 +51,7 @@ const SIMPLE_ICONS: IconProvenance = {
 const SIMPLE_ICONS_KAFKA: IconProvenance = {
 	project: "Simple Icons",
 	sourceUrl: "https://github.com/simple-icons/simple-icons",
-	sourceRef: "16.27.0",
+	sourceRef: "16.38.0",
 	license: "Apache-2.0",
 	copyright: "The Apache Software Foundation",
 };
@@ -455,7 +455,7 @@ export const ICON_ENTRIES: readonly IconEntry[] = [
 	},
 
 	// ── Third-party brand marks ──
-	// `aws` (amazonwebservices) is absent from simple-icons 16.27.0, so it stays withdrawn
+	// `aws` (amazonwebservices) is absent from simple-icons 16.38.0, so it stays withdrawn
 	// with its ID retained; the remaining seven ship verified Simple Icons geometry.
 	{
 		id: "aws",
@@ -464,7 +464,7 @@ export const ICON_ENTRIES: readonly IconEntry[] = [
 		artwork: {
 			kind: "withdrawn",
 			reason:
-				"The amazonwebservices mark is not present in the pinned simple-icons 16.27.0 release, so no upstream source can be byte-identity verified. The ID stays permanent and resolves to the archive fallback; see docs/plans/59-component-icon-registry.md.",
+				"The amazonwebservices mark is not present in the pinned simple-icons 16.38.0 release, so no upstream source can be byte-identity verified. The ID stays permanent and resolves to the archive fallback; see docs/plans/59-component-icon-registry.md.",
 			fallbackIconId: "archive",
 		},
 		provenance: null,
