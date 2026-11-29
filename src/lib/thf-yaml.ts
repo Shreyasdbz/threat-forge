@@ -1,6 +1,7 @@
 import {
 	binaryTag,
 	CORE_SCHEMA,
+	DEFAULT_SCALAR_STYLE_RULES,
 	type DumpOptions,
 	defineScalarTag,
 	dump,
@@ -11,6 +12,7 @@ import {
 	NOT_RESOLVED,
 	omapTag,
 	pairsTag,
+	SCALAR_STYLE,
 	Schema,
 	setTag,
 	YAML11_SCHEMA,
@@ -90,6 +92,20 @@ export const THF_YAML_DUMP_OPTIONS: DumpOptions = {
 	sortKeys: false,
 	quoteStyle: "double",
 	schema: THF_YAML_SCHEMA,
+	scalarStyleRules: [
+		...Object.values(DEFAULT_SCALAR_STYLE_RULES),
+		(layout) => {
+			if (
+				layout.level === 1 &&
+				layout.isKey &&
+				!layout.flowOnly &&
+				layout.style === SCALAR_STYLE.PLAIN &&
+				/^(?:---|\.\.\.)(?:[ \t]|$)/.test(layout.node.value)
+			) {
+				layout.style = SCALAR_STYLE.DOUBLE_QUOTED;
+			}
+		},
+	],
 };
 
 /**
