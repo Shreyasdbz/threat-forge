@@ -56,6 +56,7 @@ const legacyScalarTags = YAML11_SCHEMA.implicitScalarTags.filter(
 );
 const legacyTextTag = defineScalarTag("tag:threatforge.dev,2026:legacy-text", {
 	implicit: true,
+	identify: () => false,
 	resolve(source, isExplicit) {
 		return !isExplicit &&
 			legacyScalarTags.some((tag) => tag.resolve(source, false, tag.tagName) !== NOT_RESOLVED)

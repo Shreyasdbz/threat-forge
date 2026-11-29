@@ -64,6 +64,7 @@ function identity<T>(state: T): T {
 export function createActiveStoreFacade<T>(
 	select: (stores: DocumentStores) => StoreApi<T>,
 ): UseBoundStore<StoreApi<T>> {
+	// biome-ignore lint/correctness/noComponentHookFactories: Facades are created once at module scope.
 	function useActiveStore<U>(selector?: (state: T) => U): T | U {
 		// Subscribing to the active bundle first is what makes a document switch re-render and
 		// re-subscribe; reading `getActiveStores()` here would serve a stale snapshot instead.
