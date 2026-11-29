@@ -74,7 +74,7 @@
 		"tailwindcss": "^4.2.1",
 		"typescript": "~7.0.2",
 		"vite": "^8.1.5",
-		"vitest": "^4.0.18",
+		"vitest": "^4.1.12",
 		"wrangler": "4.113.0"
 	}
 }
