@@ -257,6 +257,32 @@ describe("provider and transport neutrality", () => {
 		expect(await run("openai", OPENAI_TEXT_STREAM)).toEqual(EXPECTED_TEXT_EVENTS);
 	});
 
+	it.each(TRANSPORTS)("ends an output-capped OpenAI response safely on %s", async (_t, run) => {
+		const frames = [
+			...OPENAI_TEXT_STREAM.slice(0, -1),
+			{
+				event: "response.incomplete",
+				data: JSON.stringify({
+					type: "response.incomplete",
+					response: {
+						model: FIXTURE_MODEL,
+						status: "incomplete",
+						incomplete_details: { reason: "max_output_tokens" },
+						output: [{ type: "function_call", status: "incomplete", arguments: "{" }],
+						usage: { input_tokens: 11, output_tokens: 8 },
+					},
+				}),
+			},
+		];
+		expect(await run("openai", frames)).toEqual([
+			...EXPECTED_TEXT_EVENTS.filter(
+				(event) => event.type !== "usage" && event.type !== "message_stop",
+			),
+			{ type: "usage", usage: { inputTokens: 11, outputTokens: 8 } },
+			{ type: "message_stop", stopReason: "max_tokens" },
+		]);
+	});
+
 	it.each(TRANSPORTS)("decodes a complete Anthropic tool-call response on %s", async (_t, run) => {
 		expect(await run("anthropic", ANTHROPIC_TOOL_STREAM)).toEqual(EXPECTED_TOOL_EVENTS);
 	});

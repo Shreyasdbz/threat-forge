@@ -235,6 +235,7 @@ const responseSchema = z.object({
 	model: z.string(),
 	status: z.string(),
 	output: z.array(z.unknown()),
+	incomplete_details: z.object({ reason: z.string() }).nullish(),
 	usage: z
 		.object({ input_tokens: z.number().nonnegative(), output_tokens: z.number().nonnegative() })
 		.nullish(),
@@ -350,6 +351,29 @@ export function createOpenAiStreamMapper(): { mapFrame(frame: SseFrame): StreamE
 				const parsedResponse = responseSchema.safeParse(event.response);
 				if (!parsedResponse.success) return malformed();
 				const response = parsedResponse.data;
+				const usage: StreamEvent[] = response.usage
+					? [
+							{
+								type: "usage",
+								usage: {
+									inputTokens: response.usage.input_tokens,
+									outputTokens: response.usage.output_tokens,
+								},
+							},
+						]
+					: [];
+				if (
+					event.type === "response.incomplete" &&
+					response.status === "incomplete" &&
+					response.incomplete_details?.reason === "max_output_tokens"
+				) {
+					terminal = true;
+					return [
+						...begin(response.model),
+						...usage,
+						{ type: "message_stop", stopReason: "max_tokens" },
+					];
+				}
 				if (event.type !== "response.completed" || response.status !== "completed")
 					return failure(response.error?.code, response.error?.message);
 				let items: OutputItem[];
@@ -391,14 +415,7 @@ export function createOpenAiStreamMapper(): { mapFrame(frame: SseFrame): StreamE
 							input: JSON.parse(item.arguments),
 						});
 				events.push({ type: "continuation", output: { provider: "openai", payload: items } });
-				if (response.usage)
-					events.push({
-						type: "usage",
-						usage: {
-							inputTokens: response.usage.input_tokens,
-							outputTokens: response.usage.output_tokens,
-						},
-					});
+				events.push(...usage);
 				events.push({
 					type: "message_stop",
 					stopReason: items.some((i) => i.type === "function_call") ? "tool_use" : "end_turn",
