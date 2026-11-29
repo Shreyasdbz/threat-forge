@@ -18,10 +18,10 @@ and the waiver has to say what users experience because of it.
 
 | Control | Current state | Tracking |
 |---------|---------------|----------|
-| Protected production deployment | Configured; one owner approval required, self-approval disabled, `v*` tags only | [#52](https://github.com/exit-zero-labs/threat-forge/issues/52) |
-| Windows Azure Artifact Signing | Wired but disabled; the signing path has never produced a signed artifact. Gated behind the `WINDOWS_SIGNING` repository variable | [#50](https://github.com/exit-zero-labs/threat-forge/issues/50) |
-| macOS Developer ID and notarization | Apple credentials and end-to-end verification remain | [#51](https://github.com/exit-zero-labs/threat-forge/issues/51) |
-| Tauri updater signing | Public key, private signing key, manifest, and update verification remain | [#49](https://github.com/exit-zero-labs/threat-forge/issues/49) |
+| Protected production deployment | Configured; one owner approval required, self-approval disabled, `v*` tags only | [#52](https://github.com/Shreyasdbz/threat-forge/issues/52) |
+| Windows Azure Artifact Signing | Wired but disabled; the signing path has never produced a signed artifact. Gated behind the `WINDOWS_SIGNING` repository variable | [#50](https://github.com/Shreyasdbz/threat-forge/issues/50) |
+| macOS Developer ID and notarization | Apple credentials and end-to-end verification remain | [#51](https://github.com/Shreyasdbz/threat-forge/issues/51) |
+| Tauri updater signing | Public key, private signing key, manifest, and update verification remain | [#49](https://github.com/Shreyasdbz/threat-forge/issues/49) |
 
 The `Production` environment gates all platform build jobs after validation. The current Azure
 values are repository-scoped, so other workflows could reference them without this environment
@@ -51,7 +51,7 @@ hold it behind signing provisioning. What this costs users:
 Revisit at the next release: if these rows are still open then, that is a signal to stop shipping
 past them rather than to re-waive.
 
-[#245]: https://github.com/exit-zero-labs/threat-forge/issues/245
+[#245]: https://github.com/Shreyasdbz/threat-forge/issues/245
 
 Use [Configuring release signing](configuring-release-signing.md) for the portable owner and
 implementation procedure. Project 2 and issues #49 through #52 remain the live status source.

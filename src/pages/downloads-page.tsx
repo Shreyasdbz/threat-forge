@@ -7,7 +7,7 @@ import { formatBytes } from "@/lib/github-releases";
 import { FIRST_RUN_HELP_ANCHOR } from "./shared/first-run-help";
 import { PageShell } from "./shared/page-shell";
 
-const GITHUB_RELEASES_URL = "https://github.com/exit-zero-labs/threat-forge/releases";
+const GITHUB_RELEASES_URL = "https://github.com/Shreyasdbz/threat-forge/releases";
 
 const OS_LABELS: Record<OsType, string> = {
 	macos: "macOS",

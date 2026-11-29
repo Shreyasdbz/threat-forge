@@ -42,7 +42,7 @@ describe("categorizeAssets", () => {
 		{
 			name: "Threat.Forge_0.1.0_aarch64.dmg",
 			browser_download_url:
-				"https://github.com/exit-zero-labs/threat-forge/releases/download/v0.1.0/aarch64.dmg",
+				"https://github.com/Shreyasdbz/threat-forge/releases/download/v0.1.0/aarch64.dmg",
 			size: 10_000_000,
 		},
 		{
@@ -128,12 +128,12 @@ describe("fetchLatestRelease", () => {
 		const mockResponse = {
 			tag_name: "v0.1.0",
 			published_at: "2026-03-01T00:00:00Z",
-			html_url: "https://github.com/exit-zero-labs/threat-forge/releases/tag/v0.1.0",
+			html_url: "https://github.com/Shreyasdbz/threat-forge/releases/tag/v0.1.0",
 			assets: [
 				{
 					name: "Threat.Forge_0.1.0_aarch64.dmg",
 					browser_download_url:
-						"https://github.com/exit-zero-labs/threat-forge/releases/download/v0.1.0/aarch64.dmg",
+						"https://github.com/Shreyasdbz/threat-forge/releases/download/v0.1.0/aarch64.dmg",
 					size: 10_000_000,
 				},
 			],
@@ -175,12 +175,12 @@ describe("fetchLatestRelease", () => {
 			data: {
 				version: "v0.1.0",
 				publishedAt: "2026-03-01T00:00:00Z",
-				releaseUrl: "https://github.com/exit-zero-labs/threat-forge/releases/tag/v0.1.0",
+				releaseUrl: "https://github.com/Shreyasdbz/threat-forge/releases/tag/v0.1.0",
 				assets: { macos: [], windows: [], linux: [] },
 			},
 			timestamp: Date.now(),
 		};
-		sessionStorage.setItem("tf-latest-release", JSON.stringify(cachedData));
+		sessionStorage.setItem("tf-latest-release-v2", JSON.stringify(cachedData));
 
 		const fetchSpy = vi.spyOn(globalThis, "fetch");
 		const release = await fetchLatestRelease();
@@ -190,7 +190,7 @@ describe("fetchLatestRelease", () => {
 	});
 
 	it("falls back to network fetch when cached JSON is malformed", async () => {
-		sessionStorage.setItem("tf-latest-release", "not-valid-json{{{");
+		sessionStorage.setItem("tf-latest-release-v2", "not-valid-json{{{");
 
 		vi.spyOn(globalThis, "fetch").mockResolvedValueOnce({
 			ok: true,
@@ -198,7 +198,7 @@ describe("fetchLatestRelease", () => {
 				Promise.resolve({
 					tag_name: "v0.1.0",
 					published_at: "",
-					html_url: "https://github.com/exit-zero-labs/threat-forge/releases/tag/v0.1.0",
+					html_url: "https://github.com/Shreyasdbz/threat-forge/releases/tag/v0.1.0",
 					assets: [],
 				}),
 		} as Response);
@@ -206,7 +206,26 @@ describe("fetchLatestRelease", () => {
 		const release = await fetchLatestRelease();
 		expect(release.version).toBe("v0.1.0");
 		// Malformed entry should have been removed
-		expect(sessionStorage.getItem("tf-latest-release")).not.toBe("not-valid-json{{{");
+		expect(sessionStorage.getItem("tf-latest-release-v2")).not.toBe("not-valid-json{{{");
+	});
+
+	it("ignores release data cached before the repository transfer", async () => {
+		sessionStorage.setItem(
+			"tf-latest-release",
+			JSON.stringify({ data: { version: "old-owner" }, timestamp: Date.now() }),
+		);
+		vi.spyOn(globalThis, "fetch").mockResolvedValueOnce({
+			ok: true,
+			json: () =>
+				Promise.resolve({
+					tag_name: "v0.3.0",
+					published_at: null,
+					html_url: "https://github.com/Shreyasdbz/threat-forge/releases/tag/v0.3.0",
+					assets: [],
+				}),
+		} as Response);
+
+		expect((await fetchLatestRelease()).version).toBe("v0.3.0");
 	});
 
 	it("throws when fetch rejects (network failure)", async () => {
@@ -224,7 +243,7 @@ describe("fetchLatestRelease", () => {
 			},
 			timestamp: Date.now() - 6 * 60 * 1000, // 6 minutes ago
 		};
-		sessionStorage.setItem("tf-latest-release", JSON.stringify(cachedData));
+		sessionStorage.setItem("tf-latest-release-v2", JSON.stringify(cachedData));
 
 		vi.spyOn(globalThis, "fetch").mockResolvedValueOnce({
 			ok: true,
@@ -232,7 +251,7 @@ describe("fetchLatestRelease", () => {
 				Promise.resolve({
 					tag_name: "v0.1.0",
 					published_at: "",
-					html_url: "https://github.com/exit-zero-labs/threat-forge/releases/tag/v0.1.0",
+					html_url: "https://github.com/Shreyasdbz/threat-forge/releases/tag/v0.1.0",
 					assets: [],
 				}),
 		} as Response);

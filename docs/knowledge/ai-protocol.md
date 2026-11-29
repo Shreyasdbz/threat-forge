@@ -4,8 +4,8 @@ The AI stack speaks one provider-neutral, platform-neutral protocol. A single
 TypeScript implementation maps every Anthropic and OpenAI response onto the same
 typed event stream, budgets and validates every request before it leaves the
 machine, and keeps the desktop API key inside Rust. This document describes that
-contract so that the bounded tool loop ([`#62`](https://github.com/exit-zero-labs/threat-forge/issues/62))
-and the native graph tool registry ([`#64`](https://github.com/exit-zero-labs/threat-forge/issues/64))
+contract so that the bounded tool loop ([`#62`](https://github.com/Shreyasdbz/threat-forge/issues/62))
+and the native graph tool registry ([`#64`](https://github.com/Shreyasdbz/threat-forge/issues/64))
 can be built from a written spec rather than by reading the implementation.
 
 It describes behavior and the reasons behind it. The types and functions named

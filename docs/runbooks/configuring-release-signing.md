@@ -2,18 +2,18 @@
 
 This runbook preserves the remaining owner and implementation work required to ship signed,
 notarized, and updater-verifiable ThreatForge desktop releases. These signing and updater gates
-are the exit criteria for [roadmap Phase 0 — Operational Foundation](../plans/roadmap.md#phase-0--operational-foundation).
+are the exit criteria for [the operational foundation gate](../plans/roadmap.md#operational-foundation).
 
 GitHub issues and Threat Forge Project 2 remain the live execution tracker. The ordered tasks here
 define the dependency sequence and evidence required to complete:
 
-- [#49 - Tauri updater signing](https://github.com/exit-zero-labs/threat-forge/issues/49)
-- [#50 - Windows Artifact Signing](https://github.com/exit-zero-labs/threat-forge/issues/50)
-- [#51 - macOS Developer ID signing and notarization](https://github.com/exit-zero-labs/threat-forge/issues/51)
-- [#52 - Protected releases and retained evidence](https://github.com/exit-zero-labs/threat-forge/issues/52)
+- [#49 - Tauri updater signing](https://github.com/Shreyasdbz/threat-forge/issues/49)
+- [#50 - Windows Artifact Signing](https://github.com/Shreyasdbz/threat-forge/issues/50)
+- [#51 - macOS Developer ID signing and notarization](https://github.com/Shreyasdbz/threat-forge/issues/51)
+- [#52 - Protected releases and retained evidence](https://github.com/Shreyasdbz/threat-forge/issues/52)
 
 These issues are children of
-[#44 - signed, verifiable desktop releases](https://github.com/exit-zero-labs/threat-forge/issues/44).
+[#44 - signed, verifiable desktop releases](https://github.com/Shreyasdbz/threat-forge/issues/44).
 Update issue and Project 2 state as work proceeds; do not use this file as a parallel status
 tracker.
 
@@ -49,7 +49,7 @@ Azure resources.
 |------|--------------------------|---------------|
 | Release workflow | `.github/workflows/release.yml` builds Linux, Windows, Intel macOS, and Apple Silicon macOS from `v*` tags into a draft release. | Signing checks and release evidence are incomplete. |
 | Release protection | Every release matrix job targets the protected `Production` environment. It requires approval by one of the two owners and prevents self-review. | Provider credentials must move into this environment before use. |
-| Windows | `src-tauri/tauri.signing.conf.json`, `scripts/sign-windows.ps1`, and `src-tauri/trusted-signing-metadata.json` define a custom SignTool path for account `threatforge-signing`, profile `threatforge-public`, and East US. Azure credential names exist as repository secrets. The workflow downloads the legacy Trusted Signing client directly from NuGet and verifies its pinned package hash before loading the signing DLL. **The signing path is disabled**: both the client download and the `--config` flag are gated on the `WINDOWS_SIGNING` repository variable, which is unset. | Enabling it during the v0.3.0 release failed the Windows build outright, and the diagnosis on [#50](https://github.com/exit-zero-labs/threat-forge/issues/50) records three defects in the sign command and script. Those, plus Azure resource and publisher-identity verification, the migration to the current Artifact Signing client, and the move off a client secret to OIDC, all remain. |
+| Windows | `src-tauri/tauri.signing.conf.json`, `scripts/sign-windows.ps1`, and `src-tauri/trusted-signing-metadata.json` define a custom SignTool path for account `threatforge-signing`, profile `threatforge-public`, and East US. Azure credential names exist as repository secrets. The workflow downloads the legacy Trusted Signing client directly from NuGet and verifies its pinned package hash before loading the signing DLL. **The signing path is disabled**: both the client download and the `--config` flag are gated on the `WINDOWS_SIGNING` repository variable, which is unset. | Enabling it during the v0.3.0 release failed the Windows build outright, and the diagnosis on [#50](https://github.com/Shreyasdbz/threat-forge/issues/50) records three defects in the sign command and script. Those, plus Azure resource and publisher-identity verification, the migration to the current Artifact Signing client, and the move off a client secret to OIDC, all remain. |
 | macOS | Both architectures build in CI. Apple environment variables are present only as commented examples. | No Developer ID certificate or notarization API key is wired into `Production`. |
 | Updater | The app checks the latest GitHub release. | `plugins.updater.pubkey` is empty, updater artifacts are not enabled, and no updater signing secrets exist. |
 
@@ -150,7 +150,7 @@ In Microsoft Entra ID:
 
   ```text
   Issuer:   https://token.actions.githubusercontent.com
-  Subject:  repo:exit-zero-labs/threat-forge:environment:Production
+  Subject:  repo:Shreyasdbz/threat-forge:environment:Production
   Audience: api://AzureADTokenExchange
   ```
 

@@ -13,14 +13,13 @@ function releaseWith(overrides: {
 	return {
 		tag_name: "v0.3.0",
 		published_at: "2026-07-01T00:00:00Z",
-		html_url:
-			overrides.htmlUrl ?? "https://github.com/exit-zero-labs/threat-forge/releases/tag/v0.3.0",
+		html_url: overrides.htmlUrl ?? "https://github.com/Shreyasdbz/threat-forge/releases/tag/v0.3.0",
 		assets: [
 			{
 				name: "Threat.Forge_0.3.0_aarch64.dmg",
 				browser_download_url:
 					overrides.downloadUrl ??
-					"https://github.com/exit-zero-labs/threat-forge/releases/download/v0.3.0/aarch64.dmg",
+					"https://github.com/Shreyasdbz/threat-forge/releases/download/v0.3.0/aarch64.dmg",
 				size: 10_000_000,
 			},
 		],
@@ -48,12 +47,23 @@ describe("parseGithubRelease", () => {
 			expect(parseGithubRelease(releaseWith({ htmlUrl: wrongRepo }))).toBeNull();
 		});
 
+		it("does not trust release assets under the former owner", () => {
+			expect(
+				parseGithubRelease(
+					releaseWith({
+						downloadUrl:
+							"https://github.com/exit-zero-labs/threat-forge/releases/download/v1/x.dmg",
+					}),
+				),
+			).toBeNull();
+		});
+
 		it("rejects a repository whose name merely starts with ours", () => {
 			expect(
 				parseGithubRelease(
 					releaseWith({
 						downloadUrl:
-							"https://github.com/exit-zero-labs/threat-forge-evil/releases/download/v1/evil.dmg",
+							"https://github.com/Shreyasdbz/threat-forge-evil/releases/download/v1/evil.dmg",
 					}),
 				),
 			).toBeNull();
@@ -63,7 +73,7 @@ describe("parseGithubRelease", () => {
 			expect(
 				parseGithubRelease(
 					releaseWith({
-						downloadUrl: "https://github.com/exit-zero-labs/threat-forge/../evil/x.dmg",
+						downloadUrl: "https://github.com/Shreyasdbz/threat-forge/../evil/x.dmg",
 					}),
 				),
 			).toBeNull();
@@ -73,8 +83,7 @@ describe("parseGithubRelease", () => {
 			expect(
 				parseGithubRelease(
 					releaseWith({
-						downloadUrl:
-							"https://github.com/Exit-Zero-Labs/Threat-Forge/releases/download/v1/x.dmg",
+						downloadUrl: "https://github.com/SHREYASDBZ/Threat-Forge/releases/download/v1/x.dmg",
 					}),
 				),
 			).not.toBeNull();
@@ -94,7 +103,7 @@ describe("parseGithubRelease", () => {
 				parseGithubRelease(
 					releaseWith({
 						downloadUrl:
-							"https://github.com/exit-zero-labs/threat-forge/raw/65fb1e0aa1c3f1e6d1a4c5b2e9f0d7a8b3c4d5e6/evil.dmg",
+							"https://github.com/Shreyasdbz/threat-forge/raw/65fb1e0aa1c3f1e6d1a4c5b2e9f0d7a8b3c4d5e6/evil.dmg",
 					}),
 				),
 			).toBeNull();
@@ -105,7 +114,7 @@ describe("parseGithubRelease", () => {
 				parseGithubRelease(
 					releaseWith({
 						htmlUrl:
-							"https://github.com/exit-zero-labs/threat-forge/blob/65fb1e0aa1c3f1e6d1a4c5b2e9f0d7a8b3c4d5e6/README.md",
+							"https://github.com/Shreyasdbz/threat-forge/blob/65fb1e0aa1c3f1e6d1a4c5b2e9f0d7a8b3c4d5e6/README.md",
 					}),
 				),
 			).toBeNull();
@@ -115,7 +124,7 @@ describe("parseGithubRelease", () => {
 			expect(
 				parseGithubRelease(
 					releaseWith({
-						downloadUrl: "https://github.com/exit-zero-labs/threat-forge/releases/tag/v0.3.0",
+						downloadUrl: "https://github.com/Shreyasdbz/threat-forge/releases/tag/v0.3.0",
 					}),
 				),
 			).toBeNull();
@@ -127,7 +136,7 @@ describe("parseGithubRelease", () => {
 				parseGithubRelease(
 					releaseWith({
 						downloadUrl:
-							"https://github.com/exit-zero-labs/threat-forge/releases/downloadable/v1/x.dmg",
+							"https://github.com/Shreyasdbz/threat-forge/releases/downloadable/v1/x.dmg",
 					}),
 				),
 			).toBeNull();
@@ -140,7 +149,7 @@ describe("parseGithubRelease", () => {
 				parseGithubRelease(
 					releaseWith({
 						downloadUrl:
-							"https://github.com:8443/exit-zero-labs/threat-forge/releases/download/v1/x.dmg",
+							"https://github.com:8443/Shreyasdbz/threat-forge/releases/download/v1/x.dmg",
 					}),
 				),
 			).toBeNull();
@@ -151,7 +160,7 @@ describe("parseGithubRelease", () => {
 				parseGithubRelease(
 					releaseWith({
 						downloadUrl:
-							"https://user:password@github.com/exit-zero-labs/threat-forge/releases/download/v1/x.dmg",
+							"https://user:password@github.com/Shreyasdbz/threat-forge/releases/download/v1/x.dmg",
 					}),
 				),
 			).toBeNull();
@@ -164,7 +173,7 @@ describe("parseGithubRelease", () => {
 				parseGithubRelease(
 					releaseWith({
 						downloadUrl:
-							"https://:password@github.com/exit-zero-labs/threat-forge/releases/download/v1/x.dmg",
+							"https://:password@github.com/Shreyasdbz/threat-forge/releases/download/v1/x.dmg",
 					}),
 				),
 			).toBeNull();
@@ -175,7 +184,7 @@ describe("parseGithubRelease", () => {
 				parseGithubRelease(
 					releaseWith({
 						downloadUrl:
-							"https://user@github.com/exit-zero-labs/threat-forge/releases/download/v1/x.dmg",
+							"https://user@github.com/Shreyasdbz/threat-forge/releases/download/v1/x.dmg",
 					}),
 				),
 			).toBeNull();
@@ -186,7 +195,7 @@ describe("parseGithubRelease", () => {
 				parseGithubRelease(
 					releaseWith({
 						downloadUrl:
-							"https://github.com.evil.test/exit-zero-labs/threat-forge/releases/download/v1/x.dmg",
+							"https://github.com.evil.test/Shreyasdbz/threat-forge/releases/download/v1/x.dmg",
 					}),
 				),
 			).toBeNull();
@@ -196,7 +205,7 @@ describe("parseGithubRelease", () => {
 			expect(
 				parseGithubRelease(
 					releaseWith({
-						downloadUrl: "http://github.com/exit-zero-labs/threat-forge/releases/download/v1/x.dmg",
+						downloadUrl: "http://github.com/Shreyasdbz/threat-forge/releases/download/v1/x.dmg",
 					}),
 				),
 			).toBeNull();

@@ -4,7 +4,7 @@ import { useSettingsStore } from "@/stores/settings-store";
 import { FIRST_RUN_HELP_ANCHOR } from "./shared/first-run-help";
 import { PageShell } from "./shared/page-shell";
 
-const GITHUB_URL = "https://github.com/exit-zero-labs/threat-forge";
+const GITHUB_URL = "https://github.com/Shreyasdbz/threat-forge";
 
 const FAQ_ITEMS = [
 	{

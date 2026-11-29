@@ -351,13 +351,13 @@ test.describe("Accessibility audit", () => {
 		// Exercise the real window.open path without making the regression depend on GitHub uptime.
 		await page
 			.context()
-			.route(/^https:\/\/github\.com\/exit-zero-labs\/threat-forge\/?$/, (route) =>
+			.route(/^https:\/\/github\.com\/Shreyasdbz\/threat-forge\/?$/, (route) =>
 				route.fulfill({ status: 200, contentType: "text/html", body: "" }),
 			);
 		const popupPromise = page.waitForEvent("popup");
 		await githubButton.click();
 		const popup = await popupPromise;
-		await expect(popup).toHaveURL(/^https:\/\/github\.com\/exit-zero-labs\/threat-forge\/?$/);
+		await expect(popup).toHaveURL(/^https:\/\/github\.com\/Shreyasdbz\/threat-forge\/?$/);
 		await popup.close();
 
 		const templateButton = emptyCanvas.getByRole("button", { name: /E-Commerce Platform/ });

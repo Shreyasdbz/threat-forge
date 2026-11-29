@@ -6,8 +6,6 @@ import type { AllocateActionId } from "@/lib/ai/loop/proposal-ids";
 import { type AiAction, describeAction } from "@/lib/ai-actions";
 import { removeGraphItems } from "@/lib/remove-graph-items";
 import { generateBoundaryId, generateElementId, generateFlowId } from "@/stores/canvas-store";
-import { useHistoryStore } from "@/stores/history-store";
-import { useModelStore } from "@/stores/model-store";
 import type { DataFlow, Element, Threat, ThreatModel, TrustBoundary } from "@/types/threat-model";
 
 function generateThreatId(): string {
@@ -293,49 +291,4 @@ export function applyAction(
 			};
 		}
 	}
-}
-
-/** Execute a batch of AI actions against the current model. Pushes undo snapshot only if at least one action succeeds. */
-export function executeActions(actions: AiAction[]): { applied: number; failed: number } {
-	const model = useModelStore.getState().model;
-	if (!model) return { applied: 0, failed: actions.length };
-
-	const sorted = sortActionsByDependency(actions);
-	let current = model;
-	let applied = 0;
-	let failed = 0;
-
-	for (const action of sorted) {
-		const result = applyAction(current, action);
-		if (result) {
-			current = result;
-			applied++;
-		} else {
-			failed++;
-		}
-	}
-
-	if (applied > 0) {
-		useHistoryStore.getState().pushSnapshot(model);
-		useModelStore.getState().setModel(current, useModelStore.getState().filePath);
-		useModelStore.getState().markDirty();
-	}
-
-	return { applied, failed };
-}
-
-/**
- * Execute a single AI action with a dedicated undo snapshot.
- * Each call produces one independent undo step so users can undo
- * individual actions without reverting the entire batch.
- */
-export function executeSingleAction(action: AiAction): boolean {
-	const model = useModelStore.getState().model;
-	if (!model) return false;
-	const result = applyAction(model, action);
-	if (!result) return false;
-	useHistoryStore.getState().pushSnapshot(model);
-	useModelStore.getState().setModel(result, useModelStore.getState().filePath);
-	useModelStore.getState().markDirty();
-	return true;
 }

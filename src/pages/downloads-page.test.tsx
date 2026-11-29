@@ -8,7 +8,7 @@ import { FIRST_RUN_HELP_ANCHOR } from "./shared/first-run-help";
 const mockRelease: LatestRelease = {
 	version: "v0.2.0",
 	publishedAt: "2026-03-01T00:00:00Z",
-	releaseUrl: "https://github.com/exit-zero-labs/threat-forge/releases/tag/v0.2.0",
+	releaseUrl: "https://github.com/Shreyasdbz/threat-forge/releases/tag/v0.2.0",
 	assets: {
 		macos: [
 			{ name: "ThreatForge-0.2.0.dmg", downloadUrl: "https://example.com/mac.dmg", size: 15000000 },

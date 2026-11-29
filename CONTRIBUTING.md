@@ -151,7 +151,7 @@ requirement; see `AGENTS.md` for the conditions that still apply.
 
 ### Good First Issues
 
-Look for issues labeled [`good first issue`](https://github.com/exit-zero-labs/threat-forge/labels/good%20first%20issue). These are scoped to be approachable for new contributors.
+Look for issues labeled [`good first issue`](https://github.com/Shreyasdbz/threat-forge/labels/good%20first%20issue). These are scoped to be approachable for new contributors.
 
 ### Areas Where Help Is Needed
 
@@ -170,7 +170,7 @@ Look for issues labeled [`good first issue`](https://github.com/exit-zero-labs/t
 
 ## Reporting Bugs
 
-Open a [bug report](https://github.com/exit-zero-labs/threat-forge/issues/new?template=bug-report.yml) with:
+Open a [bug report](https://github.com/Shreyasdbz/threat-forge/issues/new?template=bug-report.yml) with:
 - Steps to reproduce
 - Expected vs actual behavior
 - Your OS and ThreatForge version
@@ -178,13 +178,13 @@ Open a [bug report](https://github.com/exit-zero-labs/threat-forge/issues/new?te
 
 ## Requesting Features
 
-Open a [feature request](https://github.com/exit-zero-labs/threat-forge/issues/new?template=feature-request.yml) with:
+Open a [feature request](https://github.com/Shreyasdbz/threat-forge/issues/new?template=feature-request.yml) with:
 - The problem you're trying to solve
 - Your proposed solution (if you have one)
 - Alternatives you've considered
 
 Substantial product directions should use the
-[roadmap initiative form](https://github.com/exit-zero-labs/threat-forge/issues/new?template=roadmap-initiative.yml).
+[roadmap initiative form](https://github.com/Shreyasdbz/threat-forge/issues/new?template=roadmap-initiative.yml).
 Live priority and status are maintained in the
 [Threat Forge project](https://github.com/orgs/exit-zero-labs/projects/2), not in external
 trackers.

@@ -88,7 +88,7 @@ jobs:
       contents: write
     environment:
       name: Production
-      url: https://github.com/exit-zero-labs/threat-forge/releases/tag/${{ github.ref_name }}
+      url: https://github.com/Shreyasdbz/threat-forge/releases/tag/${{ github.ref_name }}
     strategy:
       fail-fast: false
       matrix:

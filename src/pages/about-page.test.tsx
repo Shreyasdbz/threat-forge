@@ -39,20 +39,17 @@ describe("AboutPage", () => {
 	it("renders GitHub links in Get Involved section", () => {
 		renderAbout();
 		const starLink = screen.getByText("Star it, if you're into that").closest("a");
-		expect(starLink).toHaveAttribute("href", "https://github.com/exit-zero-labs/threat-forge");
+		expect(starLink).toHaveAttribute("href", "https://github.com/Shreyasdbz/threat-forge");
 
 		const issuesLink = screen.getByText("Tell me what broke, or what's missing").closest("a");
-		expect(issuesLink).toHaveAttribute(
-			"href",
-			"https://github.com/exit-zero-labs/threat-forge/issues",
-		);
+		expect(issuesLink).toHaveAttribute("href", "https://github.com/Shreyasdbz/threat-forge/issues");
 
 		const contributeLink = screen
 			.getByText("Send a patch, or fix a sentence in the docs")
 			.closest("a");
 		expect(contributeLink).toHaveAttribute(
 			"href",
-			"https://github.com/exit-zero-labs/threat-forge/blob/main/CONTRIBUTING.md",
+			"https://github.com/Shreyasdbz/threat-forge/blob/main/CONTRIBUTING.md",
 		);
 	});
 

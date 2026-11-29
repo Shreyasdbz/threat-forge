@@ -6,7 +6,7 @@ import { type GithubRelease, parseGithubRelease } from "../src/lib/github-releas
  * latest release, so it cannot be turned into an open proxy.
  */
 const GITHUB_LATEST_RELEASE_URL =
-	"https://api.github.com/repos/exit-zero-labs/threat-forge/releases/latest";
+	"https://api.github.com/repos/Shreyasdbz/threat-forge/releases/latest";
 
 /** The one path this Worker owns; everything else delegates to static assets. */
 export const LATEST_RELEASE_PATH = "/api/latest-release";

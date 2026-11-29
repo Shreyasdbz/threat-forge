@@ -1498,7 +1498,7 @@ impl ServerHandler for ThreatForgeServer {
             .with_server_info(
                 Implementation::new("threatforge-mcp", env!("CARGO_PKG_VERSION"))
                     .with_description("ThreatForge MCP Server for threat model manipulation")
-                    .with_website_url("https://github.com/exit-zero-labs/threat-forge"),
+                    .with_website_url("https://github.com/Shreyasdbz/threat-forge"),
             )
             .with_instructions(format!(
                 "ThreatForge MCP Server — create, review, and export local architecture documents. Use --workspace to discover and open .thf files. Tool list: {}.",
