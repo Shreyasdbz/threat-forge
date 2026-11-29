@@ -1,11 +1,17 @@
 # ThreatForge — Architecture
 
+Follow a document from the shared editor through local persistence, AI review, and export.
+
 ## System architecture
 
 The React frontend is shared by the browser and desktop builds. Runtime factories select
 browser or Tauri adapters for file access, STRIDE analysis, AI chat, and key storage. The
 desktop runtime adds the Rust backend and Tauri IPC shown below; the browser uses browser
 adapters and the persistence path described in "Browser workspace persistence."
+
+Desktop commands and the local [MCP server](mcp-server.md) use the same Rust document engine. It validates edits and saves atomically against an expected byte revision. MCP can stage workspace-relative changes as a dry run and commit a validated batch; it does not require the editor to be running.
+
+The Rust scene engine renders diagrams, including sequence views, for desktop and MCP. The browser calls the same formatter through scene WASM. This keeps SVG and PNG exports consistent across runtimes; Markdown review exports use the same shared-formatter approach.
 
 ```
 ThreatForge desktop runtime (Tauri v2)
@@ -159,9 +165,8 @@ document, so opening is no longer destructive and prompts nothing.
   sorts pinned documents into a leading block (`applyPinnedOrder`) and `reorderDocument` clamps a
   move into the document's own pinned/unpinned block (`moveDocumentInOrder`); the two blocks never
   interleave, and neither action changes the active document. Pinning is ordering plus identity, not
-  close protection — pinned tabs stay closable. Tab order and pin state live in the session only and
-  are **not persisted by `#54`**; a reload loses them until `#56` (or its follow-up) persists
-  `order` and adds `pinned` to the manifest entry.
+  close protection — pinned tabs stay closable. Browser restoration uses the persisted manifest
+  order; pinning itself is a session property.
 - **Overflow (D3).** Tabs shrink to a `7rem` floor (`8rem` when pinned) and then the strip scrolls
   horizontally (`overflow-x-auto`, `overscroll-x-contain`); focus and activation call
   `scrollIntoView`, honouring `reduceMotion`. Discoverability past ten documents is the command
@@ -327,7 +332,7 @@ threat-forge/
 |-------------|---------|----------------|--------|
 | Local | Developer workstation | `npm run tauri dev` or `npm run dev:web` | Current |
 | CI | Automated builds + tests | GitHub Actions matrix (ubuntu, macos, windows) plus web checks | Current |
-| Release | Desktop artifacts and updates | GitHub Releases + release workflow | Signing and updater verification remain tracked in [roadmap Phase 0](../plans/roadmap.md#phase-0--operational-foundation) |
+| Release | Desktop artifacts and updates | GitHub Releases + release workflow | Signing and updater verification remain part of the [operational foundation gate](../plans/roadmap.md#operational-foundation) |
 | Website | Site + browser app (`threatforge.dev`) | Cloudflare Workers Static Assets | Current |
 
 ### CI pipeline
@@ -367,7 +372,7 @@ npm run ci:docker:build  # Docker lint + test + Tauri build
 | CSP | Strict Content Security Policy; no inline scripts, no remote code |
 | Native File I/O | Rust-owned file dialogs authorize specific document paths; import and export use paths returned by their dialogs; legacy sidecars are confined to the document directory |
 | Input Validation | React escapes rendered content by default; LLM output remains untrusted |
-| AI Tool Authorization | Every model-requested mutation is validated, reviewed, and executed only under a single-use grant bound to one call id, tool, canonical input digest, and iteration; the bounded loop is cancellable and undoable. No self-authorization from model output, tool results, or document content — see [`ai-tool-loop.md`](ai-tool-loop.md) |
+| AI Tool Authorization | Model-requested document mutations stage against a private, validated draft. The user reviews a whole-turn diff and may accept a valid subset. Apply is bound to the owning document, baseline, and reviewed candidate and creates one undo entry. Full document-read tools are authoritative; clients without them receive a bounded inline snapshot. See [AI protocol](ai-protocol.md) and [tool loop](ai-tool-loop.md). |
 
 Desktop checks the exact byte revisions of open, native-dialog-approved `.thf` files.
 Clean tabs reload valid external changes in place; the status bar reports the reload.

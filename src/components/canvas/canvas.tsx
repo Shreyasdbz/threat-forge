@@ -175,7 +175,7 @@ function EmptyCanvas() {
 				<span className="text-muted-foreground/30">·</span>
 				<button
 					type="button"
-					onClick={() => void openExternalUrl("https://github.com/exit-zero-labs/threat-forge")}
+					onClick={() => void openExternalUrl("https://github.com/Shreyasdbz/threat-forge")}
 					data-testid="empty-canvas-contrast-target"
 					className="flex items-center gap-1 text-editor-caption text-foreground opacity-95 transition-opacity hover:opacity-100"
 				>

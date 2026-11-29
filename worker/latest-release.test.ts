@@ -89,7 +89,7 @@ function createCtx() {
 const FULL_GITHUB_RESPONSE = {
 	tag_name: "v0.2.0",
 	published_at: "2026-07-01T00:00:00Z",
-	html_url: "https://github.com/exit-zero-labs/threat-forge/releases/tag/v0.2.0",
+	html_url: "https://github.com/Shreyasdbz/threat-forge/releases/tag/v0.2.0",
 	// Deliberately noisy: extra top-level and per-asset fields the client must not receive.
 	id: 123456,
 	author: { login: "someone", token: "should-never-appear" },
@@ -97,7 +97,7 @@ const FULL_GITHUB_RESPONSE = {
 		{
 			name: "Threat.Forge_0.2.0_aarch64.dmg",
 			browser_download_url:
-				"https://github.com/exit-zero-labs/threat-forge/releases/download/v0.2.0/aarch64.dmg",
+				"https://github.com/Shreyasdbz/threat-forge/releases/download/v0.2.0/aarch64.dmg",
 			size: 10_000_000,
 			uploader: { login: "ci-bot" },
 			download_count: 42,
@@ -109,12 +109,12 @@ const FULL_GITHUB_RESPONSE = {
 const NARROWED_RELEASE = {
 	tag_name: "v0.2.0",
 	published_at: "2026-07-01T00:00:00Z",
-	html_url: "https://github.com/exit-zero-labs/threat-forge/releases/tag/v0.2.0",
+	html_url: "https://github.com/Shreyasdbz/threat-forge/releases/tag/v0.2.0",
 	assets: [
 		{
 			name: "Threat.Forge_0.2.0_aarch64.dmg",
 			browser_download_url:
-				"https://github.com/exit-zero-labs/threat-forge/releases/download/v0.2.0/aarch64.dmg",
+				"https://github.com/Shreyasdbz/threat-forge/releases/download/v0.2.0/aarch64.dmg",
 			size: 10_000_000,
 		},
 	],
@@ -216,9 +216,7 @@ describe("handleLatestRelease", () => {
 		// Upstream URL is fixed and client-uninfluenced.
 		expect(fetchSpy).toHaveBeenCalledOnce();
 		const [calledUrl] = fetchSpy.mock.calls[0];
-		expect(calledUrl).toBe(
-			"https://api.github.com/repos/exit-zero-labs/threat-forge/releases/latest",
-		);
+		expect(calledUrl).toBe("https://api.github.com/repos/Shreyasdbz/threat-forge/releases/latest");
 
 		expect(response.status).toBe(200);
 		expect(response.headers.get("Content-Type")).toBe("application/json; charset=utf-8");
