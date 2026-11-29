@@ -18,10 +18,10 @@ and the waiver has to say what users experience because of it.
 
 | Control | Current state | Tracking |
 |---------|---------------|----------|
-| Protected production deployment | Configured; one owner approval required, self-approval disabled, `v*` tags only | [#52](https://github.com/exit-zero-labs/threat-forge/issues/52) |
-| Windows Azure Artifact Signing | Protected [rehearsal 37157124605](https://github.com/exit-zero-labs/threat-forge/actions/runs/37157124605) passed native installer/payload/uninstaller checks and downloaded hashes. Workflow merge, rollout activation and clean-machine owner validation remain; WINDOWS_SIGNING is unset | [#50](https://github.com/exit-zero-labs/threat-forge/issues/50) |
-| macOS Developer ID and notarization | Both architectures passed protected [rehearsal 37157124605](https://github.com/exit-zero-labs/threat-forge/actions/runs/37157124605) and downloaded app/DMG trust checks. Workflow merge and clean-machine owner validation remain | [#51](https://github.com/exit-zero-labs/threat-forge/issues/51) |
-| Tauri updater signing | Public key, private signing key, manifest, and update verification remain | [#49](https://github.com/exit-zero-labs/threat-forge/issues/49) |
+| Protected production deployment | Configured; one owner approval required, self-approval disabled, `v*` tags only | [#52](https://github.com/Shreyasdbz/threat-forge/issues/52) |
+| Windows Azure Artifact Signing | Protected [rehearsal 37157124605](https://github.com/Shreyasdbz/threat-forge/actions/runs/37157124605) passed native installer/payload/uninstaller checks and downloaded hashes. Workflow merge, rollout activation and clean-machine owner validation remain; WINDOWS_SIGNING is unset | [#50](https://github.com/Shreyasdbz/threat-forge/issues/50) |
+| macOS Developer ID and notarization | Both architectures passed protected [rehearsal 37157124605](https://github.com/Shreyasdbz/threat-forge/actions/runs/37157124605) and downloaded app/DMG trust checks. Workflow merge and clean-machine owner validation remain | [#51](https://github.com/Shreyasdbz/threat-forge/issues/51) |
+| Tauri updater signing | Public key, private signing key, manifest, and update verification remain | [#49](https://github.com/Shreyasdbz/threat-forge/issues/49) |
 
 The `Production` environment gates Windows/macOS signing and draft publication after validation. Linux receives no Apple or Azure credentials. Windows alone has OIDC token permission and authenticates from protected environment variables; the workflow has no client-secret fallback. Legacy repository secrets remain until verified replacement and authorized retirement. Reserved `v<app-version>-signing.<number>` tag pushes and manual dispatch retain Actions artifacts without creating a release; only ordinary successful release-tag pushes can create a draft after every platform's downloaded hashes are verified. Manual dispatch also requires this workflow on the default branch.
 
@@ -48,7 +48,7 @@ hold it behind signing provisioning. What this costs users:
 Revisit at the next release: if these rows are still open then, that is a signal to stop shipping
 past them rather than to re-waive.
 
-[#245]: https://github.com/exit-zero-labs/threat-forge/issues/245
+[#245]: https://github.com/Shreyasdbz/threat-forge/issues/245
 
 Use [Configuring release signing](configuring-release-signing.md) for the portable owner and
 implementation procedure. Project 2 and issues #49 through #52 remain the live status source.

@@ -3,7 +3,7 @@
 </p>
 
 <p align="center">
-  <strong>Open-source threat modeling for teams that ship.</strong>
+  <strong>Threat modeling for people who hate threat modeling tools.</strong>
 </p>
 
 <p align="center">
@@ -17,8 +17,7 @@
 
 <p align="center">
   <a href="LICENSE"><img src="https://img.shields.io/badge/license-Apache_2.0-blue.svg" alt="License" /></a>
-  <img src="https://img.shields.io/badge/platform-macOS%20%7C%20Windows%20%7C%20Linux-brightgreen" alt="Platform" />
-  <img src="https://img.shields.io/badge/download-4--8%20MB-informational" alt="Download size" />
+  <img src="https://img.shields.io/badge/platform-Web%20%7C%20macOS%20%7C%20Windows%20%7C%20Linux-brightgreen" alt="Platform" />
 </p>
 
 <br />
@@ -29,54 +28,15 @@
 
 <br />
 
-ThreatForge is a cross-platform desktop app for threat modeling. It produces human-readable, git-diffable YAML files and uses AI to accelerate threat analysis. Built with [Tauri v2](https://v2.tauri.app/) and React. Runs on macOS, Windows, and Linux.
-
-## The Problem
-
-Threat modeling tools fall into two camps. On one side: Microsoft's Threat Modeling Tool — free, but Windows-only, with a legacy UI and a `.tm7` file that is an XML object graph — technically text, unreadable in review. On the other: procurement-oriented enterprise platforms like ThreatModeler, which acquired IriusRisk in 2026.
-
-There's nothing in between for developers who want a modern interface, a clean file format, and AI assistance — without a procurement cycle.
-
-ThreatForge fills that gap.
+The familiar routine: drag boxes around, export a report, and never open it again. ThreatForge keeps the model in a readable `.thf` file you can diff in Git and reopen when the architecture changes. Use it in the [browser](https://threatforge.dev/app) or on macOS, Windows, and Linux. No account or AI key required.
 
 ## Features
 
-### Visual Data Flow Diagrams
+Keep several documents open while you sketch data flows, trust boundaries, architecture groups, and ordered sequences. Start from a blank canvas, an architecture starter, or a Microsoft Threat Modeling Tool `.tm7` file. The browser keeps recoverable copies in this browser profile; export a `.thf` file before switching machines. Desktop opens and saves local files and detects external edits.
 
-Drag-and-drop canvas for building data flow diagrams. Typed components span services, databases, messaging, infrastructure, security, clients, networking, cloud/platform, and more, alongside resizable trust boundaries and text annotations. Connection handles auto-route between elements.
+Run STRIDE or use the guided interview without contacting an AI provider. STRIDE can flag routine problems you were going to check by hand. It can't tell whether your authorization rules are actually correct.
 
-### STRIDE Threat Engine
-
-Built-in rule engine that applies Microsoft's STRIDE-per-element methodology to your architecture. Generates threats automatically based on element types and data flow patterns. Cross-boundary flows get elevated severity. No AI required — works fully offline.
-
-### AI-Assisted Analysis
-
-Chat with Claude or GPT about your threat model. The AI sees your full architecture — elements, data flows, trust boundaries, and existing threats — and can suggest new threats, propose mitigations, or answer security questions. One-click to accept AI-suggested threats into your model.
-
-Bring your own API key. Supports Anthropic (Claude Opus 4, Sonnet 4, Haiku 3.5) and OpenAI (GPT-4o, GPT-4o Mini). Desktop keys are AES-256-GCM encrypted at rest; browser keys are AES-GCM encrypted in IndexedDB under a non-extractable key.
-
-### Import from Microsoft TMT
-
-Import existing `.tm7` files from Microsoft's Threat Modeling Tool. ThreatForge converts elements, data flows, trust boundaries, and threats to the native `.thf` format — preserving positions and STRIDE categories. No more Windows lock-in.
-
-### Pre-built Templates
-
-Start from six production-quality templates: **Cloud Microservices**, **E-Commerce Platform**, **Mobile Banking**, **SaaS Platform**, **IoT Smart Building**, and **Healthcare System**. Each includes a complete data flow diagram with elements, trust boundaries, data flows, and STRIDE threats.
-
-### Themes
-
-Built-in dark and light themes can follow the system preference.
-
-### Keyboard-First Workflow
-
-- **Command palette** (`Cmd/Ctrl+K`) with fuzzy search across all actions and components
-- **Keyboard shortcuts** for file operations, canvas navigation, panel switching, and more
-- **Undo/redo** with full state history
-- **Resizable panels** — palette on the left, properties/threats/AI on the right
-- **Canvas minimap**, grid snapping, and arrow-key nudging
-- **Copy/paste** elements between models
-- **Interactive onboarding** guides for new users
-- **Signed, verifiable auto-updates** are planned; see the [release-signing runbook](docs/runbooks/configuring-release-signing.md)
+If you want help from AI, bring an Anthropic or OpenAI API key. The app offers Claude Opus 4.8, Sonnet 5, and Haiku 4.5, and GPT-5.6 Sol, Terra, and Luna. Requests go directly to your provider. With document read tools, the model fetches what it needs; otherwise it receives a bounded excerpt, not the whole file. Review the turn's proposed edits together, choose what to keep, and apply them as one undoable change.
 
 ## File Format
 
@@ -132,22 +92,22 @@ Every element, flow, boundary, and threat is a discrete YAML block. Adding a com
 
 ## Getting Started
 
-### Prerequisites
+### Open a workspace
 
-- [Node.js](https://nodejs.org/) 22+
-- [Rust](https://www.rust-lang.org/tools/install) (stable)
-- [Tauri v2 prerequisites](https://v2.tauri.app/start/prerequisites/) for your platform
+[Open the web app](https://threatforge.dev/app) or [download the desktop app](https://threatforge.dev/downloads).
 
-### Install and Run
+### Run from source
+
+Use [Node.js](https://nodejs.org/) 22. The desktop build and local MCP server also require [Rust](https://www.rust-lang.org/tools/install); for desktop, install the [Tauri prerequisites](https://v2.tauri.app/start/prerequisites/) for your platform.
 
 ```bash
-git clone https://github.com/exit-zero-labs/threat-forge.git
+git clone https://github.com/Shreyasdbz/threat-forge.git
 cd threat-forge
-npm install
-npm run tauri dev
+npm ci
+npm run dev:web
 ```
 
-The dev server starts with hot reload on port 1420.
+Open `http://localhost:3000` for the browser workspace. For desktop, run `npm run tauri dev` instead.
 
 ### Connect Claude Code or Codex
 
@@ -207,34 +167,15 @@ npm run ci:docker:build   # Docker lint + test + Tauri build
 
 ## Architecture
 
-```
-┌──────────────────────────────────────────────────┐
-│                 Tauri v2 Shell                    │
-├────────────────────┬─────────────────────────────┤
-│   React Frontend   │        Rust Backend         │
-│                    │                             │
-│  ReactFlow Canvas ◄──IPC──► File I/O (YAML)     │
-│  Zustand Stores   ◄──IPC──► STRIDE Engine       │
-│  AI Chat Pane     ◄──IPC──► AI Providers (SSE)  │
-│  Settings / UI    ◄──IPC──► Key Storage (AES)   │
-└────────────────────┴─────────────────────────────┘
-         │                        │
-         ▼                        ▼
-    Local .thf files       LLM APIs (optional)
-                        (Anthropic / OpenAI)
-```
-
-All AI calls go directly from the user's machine with the user's API key. No proxy, no telemetry on model content. See the full [architecture doc](docs/knowledge/architecture.md).
+Browser and desktop share the editor. Desktop and the local MCP server share the Rust document engine; the browser uses the shared scene formatter through WebAssembly. See the [architecture guide](docs/knowledge/architecture.md) for runtime boundaries and persistence.
 
 ## Security
-
-ThreatForge is a security tool — the bar for security in our own code is high.
 
 - **API keys** use AES-256-GCM encrypted storage on desktop; browser keys are AES-GCM encrypted in IndexedDB under a non-extractable key
 - **AI calls** go directly to the provider — no intermediary server
 - **LLM output** is treated as untrusted; raw HTML is escaped by default
 - **Strict CSP** — no inline scripts, no remote code loading
-- **Auto-update signature verification** remains a [roadmap Phase 0](docs/plans/roadmap.md#phase-0--operational-foundation) gate
+- **Auto-update signature verification** remains a [release gate](docs/plans/roadmap.md#operational-foundation) gate
 - **Supply chain checks** include Dependabot, lockfile integrity, dependency review, and GitHub CodeQL default setup
 
 To report a vulnerability, see [SECURITY.md](SECURITY.md). Do not open a public issue.
@@ -243,7 +184,7 @@ To report a vulnerability, see [SECURITY.md](SECURITY.md). Do not open a public 
 
 Contributions welcome. See [CONTRIBUTING.md](CONTRIBUTING.md) for setup instructions, code style, and PR guidelines.
 
-Planning is public in [GitHub Issues](https://github.com/exit-zero-labs/threat-forge/issues)
+Planning is public in [GitHub Issues](https://github.com/Shreyasdbz/threat-forge/issues)
 and the [Threat Forge project](https://github.com/orgs/exit-zero-labs/projects/2). See the
 [roadmap](docs/plans/roadmap.md) for product direction.
 

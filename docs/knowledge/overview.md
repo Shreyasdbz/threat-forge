@@ -46,7 +46,7 @@ ThreatForge's core application is functional. The following capabilities are shi
 - Frontend (Vitest), Rust (cargo), and end-to-end (Playwright) test suites
 - Browser access plus Tauri v2 desktop builds for macOS, Windows, and Linux
 
-**Status: Planned** — public-launch work remains tracked in [roadmap Phase 0](../plans/roadmap.md#phase-0--operational-foundation) and [GitHub Project 2](https://github.com/orgs/exit-zero-labs/projects/2).
+**Status: Planned** — public-launch work remains tracked in [the operational foundation gate](../plans/roadmap.md#operational-foundation) and [GitHub Project 2](https://github.com/orgs/exit-zero-labs/projects/2).
 
 ## Mission
 

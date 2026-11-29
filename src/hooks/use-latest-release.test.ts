@@ -4,7 +4,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 const mockRelease = {
 	version: "v0.1.0",
 	publishedAt: "2026-03-01T00:00:00Z",
-	releaseUrl: "https://github.com/exit-zero-labs/threat-forge/releases/tag/v0.1.0",
+	releaseUrl: "https://github.com/Shreyasdbz/threat-forge/releases/tag/v0.1.0",
 	assets: { macos: [], windows: [], linux: [] },
 };
 

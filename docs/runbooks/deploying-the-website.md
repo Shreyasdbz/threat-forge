@@ -27,7 +27,7 @@ None. The web build reads no build-time environment variables.
 ## Deploy
 
 Automatic deployment from `main` is tracked in
-[issue #69](https://github.com/exit-zero-labs/threat-forge/issues/69). Until it is enabled,
+[issue #69](https://github.com/Shreyasdbz/threat-forge/issues/69). Until it is enabled,
 manual deployment is a break-glass owner operation:
 
 1. Deploy only a clean commit already merged to `main`.

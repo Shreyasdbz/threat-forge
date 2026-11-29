@@ -3,10 +3,10 @@ import { z } from "zod";
 /**
  * Release paths whose contents only someone with write access can put there.
  *
- * `/exit-zero-labs/threat-forge/` is not that boundary, which is the non-obvious part.
+ * `/shreyasdbz/threat-forge/` is not that boundary, which is the non-obvious part.
  * GitHub stores every pull request head as `refs/pull/N/head` **in the base repository**,
  * so a commit pushed to a fork by anyone at all becomes addressable under our own path —
- * `github.com/exit-zero-labs/threat-forge/raw/<fork-pr-sha>/anything` serves bytes that
+ * `github.com/Shreyasdbz/threat-forge/raw/<fork-pr-sha>/anything` serves bytes that
  * contributor controls, and `/blob/` renders them. Measured against a live external-fork
  * pull request on another repository during the #286 security review. Uploading a release
  * asset, by contrast, requires write access, and nothing outside this repository's
@@ -21,8 +21,8 @@ import { z } from "zod";
  * asset upload — so `/releases/tag/` would buy no security and would fail the whole
  * lookup closed if GitHub ever changed the release-page shape.
  */
-const ASSET_PATH_PREFIX = "/exit-zero-labs/threat-forge/releases/download/";
-const RELEASE_PAGE_PATH_PREFIX = "/exit-zero-labs/threat-forge/releases/";
+const ASSET_PATH_PREFIX = "/shreyasdbz/threat-forge/releases/download/";
+const RELEASE_PAGE_PATH_PREFIX = "/shreyasdbz/threat-forge/releases/";
 
 /**
  * Accept only URLs under one of this repository's maintainer-controlled release paths.
@@ -40,7 +40,7 @@ const RELEASE_PAGE_PATH_PREFIX = "/exit-zero-labs/threat-forge/releases/";
  * path, so `new URL` has already collapsed any `../` before the prefix is compared.
  *
  * The comparison is case-insensitive: GitHub resolves owner and repository names without
- * regard to case — `https://github.com/Exit-Zero-Labs/Threat-Forge/releases/tag/v0.3.0`
+ * regard to case — `https://github.com/Shreyasdbz/threat-forge/releases/tag/v0.3.0`
  * returns 200 directly — so a case variant is this repository rather than a different
  * one, and the namespace is single and case-insensitive, so no attacker can hold the
  * variant. `toLowerCase` rather than `toLocaleLowerCase`, which is locale-dependent.

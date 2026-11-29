@@ -28,7 +28,7 @@
 	"plugins": {
 		"updater": {
 			"endpoints": [
-				"https://github.com/exit-zero-labs/threat-forge/releases/latest/download/latest.json"
+				"https://github.com/Shreyasdbz/threat-forge/releases/latest/download/latest.json"
 			],
 			"pubkey": ""
 		}

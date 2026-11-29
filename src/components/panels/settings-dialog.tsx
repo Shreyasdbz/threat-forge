@@ -346,7 +346,7 @@ function SupportSection() {
 					icon={<GithubIcon className="h-4 w-4" />}
 					label="GitHub Repository"
 					description="Source code, issues, and discussions"
-					onClick={() => openExternal("https://github.com/exit-zero-labs/threat-forge")}
+					onClick={() => openExternal("https://github.com/Shreyasdbz/threat-forge")}
 				/>
 				<SupportLink
 					icon={<Bug className="h-4 w-4" />}
@@ -354,7 +354,7 @@ function SupportSection() {
 					description="Found something broken? Let us know"
 					onClick={() =>
 						openExternal(
-							"https://github.com/exit-zero-labs/threat-forge/issues/new?template=bug-report.yml",
+							"https://github.com/Shreyasdbz/threat-forge/issues/new?template=bug-report.yml",
 						)
 					}
 				/>
@@ -364,7 +364,7 @@ function SupportSection() {
 					description="Suggest a new feature or improvement"
 					onClick={() =>
 						openExternal(
-							"https://github.com/exit-zero-labs/threat-forge/issues/new?template=feature-request.yml",
+							"https://github.com/Shreyasdbz/threat-forge/issues/new?template=feature-request.yml",
 						)
 					}
 				/>

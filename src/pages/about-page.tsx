@@ -1,6 +1,6 @@
 import { PageShell } from "./shared/page-shell";
 
-const GITHUB_URL = "https://github.com/exit-zero-labs/threat-forge";
+const GITHUB_URL = "https://github.com/Shreyasdbz/threat-forge";
 
 export function AboutPage() {
 	return (

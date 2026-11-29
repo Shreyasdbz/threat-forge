@@ -8,7 +8,7 @@ import { parseGithubRelease } from "./github-release-schema";
  */
 export const LATEST_RELEASE_ENDPOINT = "/api/latest-release";
 
-const CACHE_KEY = "tf-latest-release";
+const CACHE_KEY = "tf-latest-release-v2";
 const CACHE_TTL_MS = 5 * 60 * 1000; // 5 minutes
 
 export type OsType = "macos" | "windows" | "linux" | "unknown";

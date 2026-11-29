@@ -8,7 +8,7 @@ If you discover a security vulnerability in ThreatForge, **please do not open a 
 
 Instead, report it privately:
 
-1. **GitHub Security Advisories (preferred):** Use [GitHub's private vulnerability reporting](https://github.com/exit-zero-labs/threat-forge/security/advisories/new) to submit a report directly.
+1. **GitHub Security Advisories (preferred):** Use [GitHub's private vulnerability reporting](https://github.com/Shreyasdbz/threat-forge/security/advisories/new) to submit a report directly.
 2. **Email:** Send details to **admin@exitzerolabs.com**.
 
 ### What to Include
@@ -57,7 +57,7 @@ ThreatForge follows these security principles:
 - **Native file I/O** is handled by Rust commands; path traversal and arbitrary file access remain explicitly in scope for security reports
 - **YAML deserialization** uses typed serde validation with explicit schema version checking; unknown fields are tolerated for forward compatibility
 - **Content Security Policy** is strict by default -- no inline scripts, no remote code loading
-- **Auto-update signature verification** is planned through the Tauri updater; signing and end-to-end update verification remain [roadmap Phase 0](docs/plans/roadmap.md#phase-0--operational-foundation) gates
+- **Auto-update signature verification** is planned through the Tauri updater; signing and end-to-end update verification remain part of the [operational foundation gate](docs/plans/roadmap.md#operational-foundation)
 
 ## Supported Versions
 

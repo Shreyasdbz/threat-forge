@@ -169,8 +169,7 @@ The counts line reports `passed`, `failed`, `timed out`, `flaky`, `skipped`, and
   reason retried passes are visible at all; treat a row here as a defect report, not as noise.
 - **failed** and **timed out** are split so an assertion failure is distinguishable from a hard
   timeout. Both appear in the "Failed" table with their location.
-- **skipped** includes the visual regression specs — see
-  [Visual specs are skipped on CI](#visual-specs-are-skipped-on-ci).
+- **skipped** counts tests disabled for that run. The hosted E2E job enables visual snapshots; see [Canvas visual differences](#canvas-visual-differences) for host runs.
 - **other** is a status the script does not recognise. It exists so counts stay additive if a
   Playwright upgrade widens the status union; a non-zero value means the script needs updating.
 - A **run-level error** line (`N run-level errors before any test could report`) means the run
@@ -280,7 +279,7 @@ is a bounded safety net whose outcomes are surfaced — it is not a dial.
 
 ## Canvas visual differences
 
-The E2E job compares Linux canvas snapshots inside its pinned Playwright container. The
+The E2E job sets `CANVAS_VISUAL_BASELINES=1` and compares Linux canvas and workflow snapshots inside its pinned Playwright container. The
 browser and system fonts ship in that image; use the same image digest as `ci.yml` to
 reproduce a comparison. A plain host run skips these snapshots to avoid comparing different
 font rasterizers.
@@ -342,7 +341,7 @@ standard is therefore strict.
 1. **Verbatim text from a real failed run of this repository.** Fetch it, do not retype it:
 
    ```bash
-   gh api /repos/exit-zero-labs/threat-forge/actions/jobs/<job-id>/logs
+   gh api /repos/Shreyasdbz/threat-forge/actions/jobs/<job-id>/logs
    ```
 
 2. **A citation in the source comment naming the run id and job id** (and the attempt, when the

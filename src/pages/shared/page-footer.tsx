@@ -1,7 +1,7 @@
 import { Settings } from "lucide-react";
 import { Link } from "react-router-dom";
 
-const GITHUB_URL = "https://github.com/exit-zero-labs/threat-forge";
+const GITHUB_URL = "https://github.com/Shreyasdbz/threat-forge";
 
 interface PageFooterProps {
 	onOpenSettings?: () => void;
