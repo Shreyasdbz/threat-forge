@@ -42,12 +42,14 @@ AI settings manages provider credentials independently. Changing its API key pro
 rather than a string, so text, tool calls, and tool results can share one message
 without being encoded into prose:
 
-- A `ProtocolMessage` is `{ role: "user" | "assistant"; content: ContentBlock[] }`.
+- A `ProtocolMessage` has a role and neutral content blocks. An optional in-memory
+  continuation receipt binds provider output to a model, the preceding wire request,
+  and the runner's turn. Receipts do not enter saved chat history or `.thf` files.
 - A `ContentBlock` is a `TextBlock`, a `ToolCallBlock`, or a `ToolResultBlock`.
 - `ToolCallBlock.input` is deliberately `unknown`. Reading it as a validated
   value is only possible through `ToolDefinition.parseInput` (see below).
 - The **system prompt is not a message**. Anthropic carries it as a top-level
-  field and OpenAI as a leading message, so keeping it out of `ProtocolMessage`
+  field and OpenAI Responses as `instructions`, so keeping it out of `ProtocolMessage`
   stops that divergence from leaking into every consumer.
 
 `upgradeLegacyMessage` reads a pre-protocol `{ role, content: string }` session
@@ -63,21 +65,19 @@ not a happy-path guard.
 the only vocabulary a consumer ever sees:
 
 `message_start`, `text_delta`, `tool_call_start`, `tool_call_input_delta`,
-`tool_call_complete`, `usage`, `message_stop` (carrying a `stopReason`), `error`,
+`tool_call_complete`, `continuation`, `usage`, `message_stop` (carrying a `stopReason`), `error`,
 and `aborted`.
 
-Two logically identical responses from the two providers must produce an
-identical `StreamEvent` sequence. That equality is asserted directly in the
-provider tests and in the fixture corpus.
+The fixture corpus compares neutral event sequences across providers. The
+`continuation` event carries provider-specific output and is tested separately.
 
 Terminality rules that matter to a consumer:
 
 - **Cancellation is `aborted`, never `error`.** A user stop keeps whatever text
   arrived and must not render as a failure banner.
-- **A mapper-emitted `malformed_stream` `error` is a non-terminal notice** scoped
-  to the one undecodable frame, orphan fragment, or dropped tool call it reports;
-  the mapper keeps going. An `error` with any other code is terminal, because the
-  provider closes the stream after it.
+- **Invalid executable output ends the request.** Mappers emit terminal
+  `malformed_stream` errors for invalid tool arguments, invalid continuation
+  blocks, and other malformed data that prevents safe completion.
 - **A truncated stream is a failure, not a short success.** If the provider closes
   the body without the mapper ever emitting a terminal event, the client emits a
   `malformed_stream` error rather than letting a cut-off answer look finished.
@@ -160,13 +160,16 @@ frame→`StreamEvent` mapper pair.
 `src/lib/ai/providers/anthropic.ts` and `src/lib/ai/providers/openai.ts` are the
 only modules that may mention a provider's wire shapes. Each builds its request
 body from the neutral `ProviderChatRequest` and maps its stream onto
-`StreamEvent`s. The divergence between Anthropic's `tool_result` blocks and
-OpenAI's `role: "tool"` messages is confined to these two files. Shared finishing
-logic lives in `src/lib/ai/providers/mapper-events.ts`: a tool call's streamed
-JSON fragments are concatenated and parsed exactly once, and a fragment set that
-never parses drops that one call with a `malformed_stream` notice without aborting
-the turn. Tool definitions are advertised without OpenAI `strict` mode, which is
-deferred to `#64`.
+`StreamEvent`s. Anthropic uses `/v1/messages` and replays signed thinking and
+redacted blocks in their original order. OpenAI uses `/v1/responses` with
+`store: false`, locally replays encrypted reasoning, and pairs each function
+result by `call_id`. OpenAI tool definitions explicitly use `strict: false` so
+optional arguments remain optional.
+
+Before a follow-up, the client checks the receipt against the serialized prefix
+after budgeting. An invalidated receipt from the current turn stops the request;
+stale reasoning from earlier turns is stripped from the outgoing projection.
+Neither transport changes when the application applies a whole-turn proposal.
 
 ## The transport split, and why the key stays in Rust
 
