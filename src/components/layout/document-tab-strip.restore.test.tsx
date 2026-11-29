@@ -507,6 +507,7 @@ describe("DocumentTabStrip restore seam (#56)", () => {
 		});
 		expect(useDocumentRegistry.getState().openDocumentIds).toEqual([charlie]);
 
+		const reads = deferReads();
 		render(<DocumentTabStrip />);
 		expect(screen.getAllByRole("tab").map((t) => t.id)).toEqual([
 			`tab-${alpha}`,
@@ -533,6 +534,7 @@ describe("DocumentTabStrip restore seam (#56)", () => {
 				]),
 			);
 		});
+		await reads.resolve(alpha);
 
 		// Exactly one visible position moved, projected coherently into both stores.
 		expect(useWorkspaceStore.getState().documents.map((e) => e.id)).toEqual([
