@@ -50,7 +50,10 @@ test("only the protected Windows job can mint Azure tokens; Apple credentials st
 	);
 	assert.equal(workflow.jobs.windows.environment, "Production");
 	assert.equal(workflow.jobs.macos.environment, "Production");
-	assert.equal(workflow.jobs["publish-draft"].environment, "Production");
+	assert.deepEqual(workflow.jobs["publish-draft"].environment, {
+		name: "Production",
+		url: "https://github.com/Shreyasdbz/threat-forge/releases/tag/${{ github.ref_name }}",
+	});
 	assert.doesNotMatch(JSON.stringify(workflow), /AZURE_CLIENT_SECRET/);
 	for (const [name, job] of Object.entries(workflow.jobs)) {
 		if (name !== "macos") assert.doesNotMatch(JSON.stringify(job), /secrets\.APPLE_/);
