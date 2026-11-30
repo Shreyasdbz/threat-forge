@@ -40,7 +40,7 @@
 		"@tauri-apps/plugin-clipboard-manager": "2.5.0",
 		"@tauri-apps/plugin-dialog": "2.8.4",
 		"@tauri-apps/plugin-opener": "2.7.3",
-		"@xyflow/react": "^12.10.1",
+		"@xyflow/react": "^13.0.3",
 		"class-variance-authority": "^0.7.1",
 		"clsx": "^2.1.1",
 		"js-yaml": "^5.5.0",
