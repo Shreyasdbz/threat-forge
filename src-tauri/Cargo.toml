@@ -28,7 +28,7 @@ tauri-plugin-opener = "2"
 tauri-plugin-dialog = "2"
 tauri-plugin-clipboard-manager = "2"
 tauri-plugin-updater = "2"
-rmcp = { version = "2.2", features = ["server", "transport-io"] }
+rmcp = { version = "3.12", features = ["server", "transport-io"] }
 resvg = { version = "0.47", default-features = false, features = ["text"] }
 read-fonts = "0.47"
 skera = "0.10"
