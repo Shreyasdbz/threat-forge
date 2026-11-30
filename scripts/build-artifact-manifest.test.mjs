@@ -659,11 +659,15 @@ describe("build-artifact-manifest CLI", () => {
 		rmSync(workDir, { recursive: true, force: true });
 	});
 
-	const run = (args, env) => {
+	const run = (args, overrides) => {
+		const env = { ...process.env, GITHUB_SHA: "", ...overrides };
+		// Git hooks can export these even though this fixture runs outside the repository.
+		delete env.GIT_DIR;
+		delete env.GIT_WORK_TREE;
 		const result = spawnSync(process.execPath, [scriptPath, ...args], {
 			encoding: "utf8",
 			cwd: workDir,
-			env: { ...process.env, GITHUB_SHA: "", ...env },
+			env,
 		});
 		expect(result.stderr).toBe("");
 		expect(result.status).toBe(0);
