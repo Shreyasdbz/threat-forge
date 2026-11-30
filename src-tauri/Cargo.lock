@@ -5122,7 +5122,7 @@ name = "threat-forge"
 version = "0.3.0"
 dependencies = [
  "aes-gcm",
- "base64 0.22.1",
+ "base64 0.23.1",
  "cap-fs-ext",
  "cap-std",
  "chrono",
