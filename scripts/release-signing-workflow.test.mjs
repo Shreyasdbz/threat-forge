@@ -52,7 +52,7 @@ test("only the protected Windows job can mint Azure tokens; Apple credentials st
 	assert.equal(workflow.jobs.macos.environment, "Production");
 	assert.deepEqual(workflow.jobs["publish-draft"].environment, {
 		name: "Production",
-		url: "https://github.com/Shreyasdbz/threat-forge/releases/tag/${{ github.ref_name }}",
+		url: `https://github.com/Shreyasdbz/threat-forge/releases/tag/\${{ github.ref_name }}`,
 	});
 	assert.doesNotMatch(JSON.stringify(workflow), /AZURE_CLIENT_SECRET/);
 	for (const [name, job] of Object.entries(workflow.jobs)) {
@@ -81,15 +81,22 @@ test("native package verification precedes every signing-job asset upload and al
 		"github.event_name == 'push' && !contains(github.ref_name, '-signing.')",
 	);
 	assert.ok(Object.hasOwn(workflow.on, "workflow_dispatch"));
-	const publication = workflow.jobs["publish-draft"].steps.find((step) =>
+	const publishSteps = workflow.jobs["publish-draft"].steps;
+	const evidenceDownload = publishSteps.findIndex(
+		(step) => step.with?.pattern === "signing-evidence-*",
+	);
+	const publicationIndex = publishSteps.findIndex((step) =>
 		step.run?.includes("gh release create"),
 	);
-	assert.ok(
-		publication.run.indexOf("release-artifacts.mjs verify") <
-			publication.run.indexOf("gh release create"),
-	);
-	assert.match(publication.run, /--draft/);
-	assert.doesNotMatch(publication.run, /--clobber/);
+	assert.ok(evidenceDownload >= 0 && evidenceDownload < publicationIndex);
+	const publication = publishSteps[publicationIndex].run;
+	const create = publication.indexOf("gh release create");
+	for (const prerequisite of ["release-artifacts.mjs verify", "tar -czf", "gh api --paginate"]) {
+		const index = publication.indexOf(prerequisite);
+		assert.ok(index >= 0 && index < create, `${prerequisite} must precede draft creation`);
+	}
+	assert.match(publication, /gh release create .*--draft .*"\$evidence"/);
+	assert.doesNotMatch(publication, /--clobber|gh release upload/);
 	assert.ok(
 		workflow.jobs.windows.steps.some(
 			(step) => step.if?.includes("WINDOWS_SIGNING != 'true'") && step.run.startsWith("throw "),

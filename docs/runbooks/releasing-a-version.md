@@ -19,8 +19,8 @@ and the waiver has to say what users experience because of it.
 | Control | Current state | Tracking |
 |---------|---------------|----------|
 | Protected production deployment | Configured; one owner approval required, self-approval disabled, `v*` tags only | [#52](https://github.com/Shreyasdbz/threat-forge/issues/52) |
-| Windows Azure Artifact Signing | Protected [rehearsal 37157124605](https://github.com/Shreyasdbz/threat-forge/actions/runs/37157124605) passed native installer/payload/uninstaller checks and downloaded hashes. Workflow merge, rollout activation and clean-machine owner validation remain; WINDOWS_SIGNING is unset | [#50](https://github.com/Shreyasdbz/threat-forge/issues/50) |
-| macOS Developer ID and notarization | Both architectures passed protected [rehearsal 37157124605](https://github.com/Shreyasdbz/threat-forge/actions/runs/37157124605) and downloaded app/DMG trust checks. Workflow merge and clean-machine owner validation remain | [#51](https://github.com/Shreyasdbz/threat-forge/issues/51) |
+| Windows Azure Artifact Signing | [Rehearsal 37157124605](https://github.com/Shreyasdbz/threat-forge/actions/runs/37157124605) passed native installer, payload, uninstaller, and downloaded hash checks under the former repository owner. Rehearse under the current owner and complete clean-machine validation before activating `WINDOWS_SIGNING`. | [#50](https://github.com/Shreyasdbz/threat-forge/issues/50) |
+| macOS Developer ID and notarization | Both architectures passed historical [rehearsal 37157124605](https://github.com/Shreyasdbz/threat-forge/actions/runs/37157124605) and downloaded app/DMG trust checks. Clean-machine owner validation remains. | [#51](https://github.com/Shreyasdbz/threat-forge/issues/51) |
 | Tauri updater signing | Public key, private signing key, manifest, and update verification remain | [#49](https://github.com/Shreyasdbz/threat-forge/issues/49) |
 
 The `Production` environment gates Windows/macOS signing and draft publication after validation. Linux receives no Apple or Azure credentials. Windows alone has OIDC token permission and authenticates from protected environment variables; the workflow has no client-secret fallback. Legacy repository secrets remain until verified replacement and authorized retirement. Reserved `v<app-version>-signing.<number>` tag pushes and manual dispatch retain Actions artifacts without creating a release; only ordinary successful release-tag pushes can create a draft after every platform's downloaded hashes are verified. Manual dispatch also requires this workflow on the default branch.
@@ -202,6 +202,7 @@ users are being asked to install.
 | macOS build fails signing | Check the Apple Developer secrets and certificate validity tracked in issue #51 |
 | Windows build fails signing | Check Azure credentials, Artifact Signing metadata, and issue #50 |
 | Updater artifacts are absent | Expected until #49 lands. Publishing without them needs a recorded waiver |
-| A platform's artifact is missing from the draft | That platform's build or signing step failed. Read its job log; do not publish a partial release without saying so in the notes |
+| A platform build, signing check, or evidence download failed | Read the failing job log. The workflow stops before draft creation. |
+| A draft exists with missing assets or signing evidence | Keep it unpublished. Compare its assets with the verified outputs of that run. The workflow refuses to recreate drafts for an existing tag. Have the owner recover the missing assets from the verified run, then repeat the full draft verification before publishing. |
 | Release workflow doesn't trigger | Ensure tag matches `v*` pattern |
 | Binary too large | Check that `profile.release` settings are applied (LTO, strip, opt-level) |

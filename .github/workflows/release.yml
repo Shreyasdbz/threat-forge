@@ -196,10 +196,13 @@ jobs:
         shell: pwsh
         run: |
           $ErrorActionPreference = 'Stop'
-          az logout
-          if ($LASTEXITCODE -ne 0) { throw 'Azure logout failed.' }
-          $work = Join-Path $env:RUNNER_TEMP 'artifact-signing'
-          if (Test-Path -LiteralPath $work) { Remove-Item -LiteralPath $work -Recurse -Force }
+          try {
+            az logout
+            if ($LASTEXITCODE -ne 0) { throw 'Azure logout failed.' }
+          } finally {
+            $work = Join-Path $env:RUNNER_TEMP 'artifact-signing'
+            if (Test-Path -LiteralPath $work) { Remove-Item -LiteralPath $work -Recurse -Force }
+          }
 
   macos:
     name: Release (macos-latest, ${{ matrix.target }})
@@ -248,6 +251,15 @@ jobs:
           name: signing-evidence-${{ matrix.target }}
           path: ${{ runner.temp }}/macos-signing-evidence-${{ matrix.target }}
           if-no-files-found: error
+      - name: Retain notarization failure diagnostics
+        if: failure()
+        uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7
+        with:
+          name: notarization-failure-${{ matrix.target }}
+          path: |
+            ${{ runner.temp }}/macos-signing-evidence-${{ matrix.target }}/dmg-notarization.json
+            ${{ runner.temp }}/macos-signing-evidence-${{ matrix.target }}/dmg-notarization-log.json
+          if-no-files-found: ignore
 
   publish-draft:
     name: Upload verified draft release
@@ -268,6 +280,10 @@ jobs:
         with:
           pattern: release-*
           path: downloaded
+      - uses: actions/download-artifact@3e5f45b2cfb9172054b4087a40e8e0b5a5461e7c # v8
+        with:
+          pattern: signing-evidence-*
+          path: signing-evidence
       - name: Verify downloaded bytes and create a new draft
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
@@ -278,22 +294,29 @@ jobs:
           version=$(node -p 'require("./src-tauri/tauri.conf.json").version')
           [[ "$RELEASE_TAG" == "v$version" ]] || { echo 'Tag and configured version disagree'; exit 1; }
           assets=()
+          manifests=()
           for platform in linux windows aarch64-apple-darwin x86_64-apple-darwin; do
-            node scripts/release-artifacts.mjs verify "$platform" "downloaded/release-$platform" > "$RUNNER_TEMP/assets-$platform"
+            directory="downloaded/release-$platform"
+            node scripts/release-artifacts.mjs verify "$platform" "$directory" > "$RUNNER_TEMP/assets-$platform"
             while IFS= read -r path; do assets+=("$path"); done < "$RUNNER_TEMP/assets-$platform"
+            manifests+=("$directory/manifest.json")
           done
-          # Existing releases and assets must not be replaced by a rerun.
-          gh release create "$RELEASE_TAG" --verify-tag --draft --title "ThreatForge v$version" --notes 'Signed platform artifacts; owner validation is required before publication.' "${assets[@]}"
-      - uses: actions/download-artifact@3e5f45b2cfb9172054b4087a40e8e0b5a5461e7c # v8
-        with:
-          pattern: signing-evidence-*
-          path: signing-evidence
-      - name: Retain verification evidence with the draft
-        env:
-          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-          RELEASE_TAG: ${{ github.ref_name }}
-          GH_REPO: ${{ github.repository }}
-        run: |
-          set -euo pipefail
-          tar -czf "$RUNNER_TEMP/signing-evidence.tar.gz" signing-evidence downloaded/release-*/manifest.json
-          gh release upload "$RELEASE_TAG" "$RUNNER_TEMP/signing-evidence.tar.gz"
+          windows_evidence=signing-evidence/signing-evidence-windows
+          [[ -s "$windows_evidence/windows-signing-verification.txt" && -s "$windows_evidence/windows-signed-sha256.json" ]] ||
+            { echo 'Missing Windows signing evidence'; exit 1; }
+          macos_evidence=()
+          for target in aarch64-apple-darwin x86_64-apple-darwin; do
+            directory="signing-evidence/signing-evidence-$target"
+            [[ -s "$directory/SHA256SUMS" && -s "$directory/dmg-notarization.json" ]] ||
+              { echo "Missing macOS signing evidence for $target"; exit 1; }
+            macos_evidence+=("$directory")
+          done
+          evidence="$RUNNER_TEMP/signing-evidence.tar.gz"
+          tar -czf "$evidence" "$windows_evidence" "${macos_evidence[@]}" "${manifests[@]}"
+          # The authenticated release listing includes drafts as well as published releases.
+          existing_tags=$(gh api --paginate "repos/$GH_REPO/releases?per_page=100" --jq '.[].tag_name')
+          if grep -Fxq -- "$RELEASE_TAG" <<< "$existing_tags"; then
+            echo 'A release or draft already exists for this tag'
+            exit 1
+          fi
+          gh release create "$RELEASE_TAG" --verify-tag --draft --title "ThreatForge v$version" --notes 'Signed platform artifacts; owner validation is required before publication.' "${assets[@]}" "$evidence"

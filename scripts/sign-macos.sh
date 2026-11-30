@@ -20,12 +20,14 @@ changed=false
 cleanup() {
   local status=$?
   trap - EXIT
-  local paths=() path
+  local path
   if $changed; then
-    while IFS= read -r path; do paths+=("$path"); done < <(python3 -c 'import shlex,sys; print("\n".join(shlex.split(open(sys.argv[1]).read())))' "$work/search-list")
-    security list-keychains -d user -s "${paths[@]}" >/dev/null || status=1
-    path=$(python3 -c 'import shlex,sys; print(shlex.split(open(sys.argv[1]).read())[0])' "$work/default-keychain")
-    security default-keychain -d user -s "$path" >/dev/null || status=1
+    python3 -c 'import shlex, subprocess, sys; subprocess.run(["security", "list-keychains", "-d", "user", "-s", *shlex.split(open(sys.argv[1]).read())], check=True)' "$work/search-list" >/dev/null || status=1
+    if path=$(python3 -c 'import shlex,sys; print(shlex.split(open(sys.argv[1]).read())[0])' "$work/default-keychain"); then
+      security default-keychain -d user -s "$path" >/dev/null || status=1
+    else
+      status=1
+    fi
   fi
   if $created; then security delete-keychain "$keychain" >/dev/null || status=1; fi
   rm -rf "$work" || status=1
@@ -71,10 +73,12 @@ dmg="src-tauri/target/$1/release/bundle/dmg/Threat Forge_${version}_${suffix}.dm
 evidence="$RUNNER_TEMP/macos-signing-evidence-$1"
 mkdir -p "$evidence"
 codesign --force --timestamp --keychain "$keychain" --sign "$fingerprint" "$dmg"
-xcrun notarytool submit "$dmg" --key "$work/notary.p8" --key-id "$APPLE_API_KEY" --issuer "$APPLE_API_ISSUER" --wait --output-format json > "$evidence/dmg-notarization.json"
-if ! python3 -c 'import json,sys; result=json.load(open(sys.argv[1])); sys.exit(0 if result.get("status")=="Accepted" and result.get("id") else 1)' "$evidence/dmg-notarization.json"; then
-  submission_id=$(python3 -c 'import json,sys,uuid; print(uuid.UUID(json.load(open(sys.argv[1]))["id"]))' "$evidence/dmg-notarization.json")
-  xcrun notarytool log "$submission_id" --key "$work/notary.p8" --key-id "$APPLE_API_KEY" --issuer "$APPLE_API_ISSUER" > "$evidence/dmg-notarization-log.json"
+if ! xcrun notarytool submit "$dmg" --key "$work/notary.p8" --key-id "$APPLE_API_KEY" --issuer "$APPLE_API_ISSUER" --wait --output-format json > "$evidence/dmg-notarization.json" ||
+   ! python3 -c 'import json,sys; result=json.load(open(sys.argv[1])); sys.exit(0 if result.get("status")=="Accepted" and result.get("id") else 1)' "$evidence/dmg-notarization.json"; then
+  if submission_id=$(python3 -c 'import json,sys,uuid; print(uuid.UUID(json.load(open(sys.argv[1]))["id"]))' "$evidence/dmg-notarization.json" 2>/dev/null); then
+    xcrun notarytool log "$submission_id" --key "$work/notary.p8" --key-id "$APPLE_API_KEY" --issuer "$APPLE_API_ISSUER" > "$evidence/dmg-notarization-log.json" ||
+      printf 'Could not retrieve the notarization log\n' >&2
+  fi
   fail 'Final DMG notarization was not Accepted; inspect notarization evidence'
 fi
 xcrun stapler staple "$dmg"

@@ -1,5 +1,8 @@
 import assert from "node:assert/strict";
 import { spawnSync } from "node:child_process";
+import { cpSync, mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
 import { test } from "vitest";
 
 const run = (script, args, extra = {}) =>
@@ -36,4 +39,32 @@ test("verifier rejects an unapproved team before opening artifacts", () => {
 	});
 	assert.equal(result.status, 1);
 	assert.match(result.stderr, /Unexpected Apple team/);
+});
+
+test("verifier rejects a differently named archive before opening the app and DMG", () => {
+	const root = mkdtempSync(join(tmpdir(), "threatforge-macos-verify-"));
+	try {
+		mkdirSync(join(root, "scripts"));
+		const verifier = join(root, "scripts", "verify-macos-signing.sh");
+		cpSync("scripts/verify-macos-signing.sh", verifier);
+		const bundle = join(root, "src-tauri", "target", "aarch64-apple-darwin", "release", "bundle");
+		mkdirSync(join(bundle, "macos", "Threat Forge.app"), { recursive: true });
+		mkdirSync(join(bundle, "dmg"));
+		writeFileSync(join(root, "src-tauri", "tauri.conf.json"), '{"version":"1.2.3"}');
+		writeFileSync(join(bundle, "dmg", "Threat Forge_1.2.3_aarch64.dmg"), "");
+		writeFileSync(join(bundle, "macos", "alternate.app.tar.gz"), "");
+
+		const result = spawnSync("bash", [verifier, "aarch64-apple-darwin", join(root, "evidence")], {
+			encoding: "utf8",
+			env: {
+				PATH: process.env.PATH,
+				APPLE_TEAM_ID: "Q4N97LZS6U",
+				APPLE_SIGNING_IDENTITY: "Developer ID Application: Exit Zero Labs LLC (Q4N97LZS6U)",
+			},
+		});
+		assert.equal(result.status, 1);
+		assert.match(result.stderr, /Expected app archive is missing/);
+	} finally {
+		rmSync(root, { recursive: true, force: true });
+	}
 });
