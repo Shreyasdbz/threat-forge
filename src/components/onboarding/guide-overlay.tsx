@@ -25,11 +25,11 @@ export function GuideOverlay({
 
 	const measure = useCallback(() => {
 		const el = document.querySelector(targetSelector);
-		if (!el) {
+		const r = el?.getBoundingClientRect();
+		if (!r?.width || !r.height) {
 			setRect(null);
 			return;
 		}
-		const r = el.getBoundingClientRect();
 		setRect({
 			top: r.top - PADDING,
 			left: r.left - PADDING,
@@ -48,7 +48,18 @@ export function GuideOverlay({
 		};
 	}, [measure]);
 
-	if (!rect) return null;
+	if (!rect) {
+		return (
+			<div
+				data-testid="guide-overlay"
+				className="fixed inset-0 z-[9998] bg-black/60"
+				onClick={onClickOutside}
+				onKeyDown={(e) => {
+					if (e.key === "Escape") onClickOutside();
+				}}
+			/>
+		);
+	}
 
 	const vw = window.innerWidth;
 	const vh = window.innerHeight;

@@ -11,7 +11,7 @@ test.describe("Dirty State — New opens a tab, Close still guards", () => {
 		).toHaveAccessibleName(/unsaved changes/);
 	});
 
-	test("Cmd+N with unsaved changes opens a second tab and prompts nothing (#54)", async ({
+	test("the web New Model shortcut opens a second tab and prompts nothing (#54)", async ({
 		page,
 	}) => {
 		// After #54, New is non-destructive: it must not raise a discard dialog.
@@ -21,7 +21,11 @@ test.describe("Dirty State — New opens a tab, Close still guards", () => {
 			await dialog.dismiss();
 		});
 
+		const tabs = page.getByRole("tablist", { name: "Open documents" }).getByRole("tab");
+		await expect(page.getByTestId("btn-new")).toHaveAttribute("title", /⌘⌥N|Ctrl\+Alt\+N/);
 		await page.keyboard.press(`${modKey}+n`);
+		await expect(tabs).toHaveCount(1);
+		await page.keyboard.press(`${modKey}+Alt+n`);
 
 		// A second tab opened and is now the active, empty document.
 		await expect(
@@ -103,7 +107,7 @@ test.describe("Dirty State — New opens a tab, Close still guards", () => {
 			dialogAppeared = true;
 		});
 
-		await page.keyboard.press(`${modKey}+n`);
+		await page.keyboard.press(`${modKey}+Alt+n`);
 
 		// A second tab opens directly, with no dialog.
 		await expect(

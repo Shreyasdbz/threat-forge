@@ -23,11 +23,17 @@ test.describe("Onboarding guide auto-start (real browser, #141)", () => {
 		// This fails against the pre-#142 ref guard, whose timer never survived StrictMode replay.
 		const tooltip = page.getByTestId("guide-tooltip");
 		await expect(tooltip).toBeVisible();
-		await expect(tooltip).toHaveAttribute("aria-label", "The canvas");
-
-		await tooltip.getByRole("button", { name: "Skip" }).click();
+		await expect(tooltip).toHaveAttribute("aria-label", "Start a model");
+		await expect(page.getByTestId("guide-overlay")).toBeVisible();
+		await expect(tooltip.getByRole("button", { name: "Skip" })).toBeFocused();
+		await page.keyboard.press("Shift+Tab");
+		await expect(tooltip.getByRole("button", { name: "Next" })).toBeFocused();
+		await page.keyboard.press("Tab");
+		await expect(tooltip.getByRole("button", { name: "Skip" })).toBeFocused();
+		await page.keyboard.press("Escape");
 
 		await expect(tooltip).toBeHidden();
+		await expect(page.getByTestId("btn-new")).toBeFocused();
 		expect(await readOnboardingState(page)).toEqual(
 			expect.objectContaining({
 				dismissedGuideIds: expect.arrayContaining(["welcome"]),

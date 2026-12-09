@@ -1,4 +1,5 @@
 import { useEffect } from "react";
+import { isNewModelShortcut } from "@/lib/new-model-shortcut";
 import { requestGraphDeletion } from "@/lib/request-graph-deletion";
 import { showingSequence } from "@/lib/sequence-views";
 import { isTextEditing } from "@/lib/text-editing";
@@ -121,11 +122,13 @@ export function useKeyboardShortcuts() {
 
 			if (!mod) return;
 
+			if (isNewModelShortcut(e)) {
+				e.preventDefault();
+				void newModel();
+				return;
+			}
+
 			switch (e.key.toLowerCase()) {
-				case "n":
-					e.preventDefault();
-					void newModel();
-					break;
 				case "o":
 					e.preventDefault();
 					void openModel();

@@ -45,6 +45,7 @@ export function AppLayout() {
 	const commandPaletteOpen = useUiStore((s) => s.commandPaletteOpen);
 	const closeCommandPalette = useUiStore((s) => s.closeCommandPalette);
 	const [recoveryOpen, setRecoveryOpen] = useState(false);
+	const [compactPanel, setCompactPanel] = useState<"library" | "inspector" | null>(null);
 	const openRecovery = useCallback(() => setRecoveryOpen(true), []);
 	const activeDocumentId = useDocumentRegistry((s) => s.activeDocumentId);
 	const { interview } = useActiveStores();
@@ -136,12 +137,28 @@ export function AppLayout() {
 					<TopMenuBar />
 					<UpdateBar />
 
-					<div className="flex min-h-0 flex-1 flex-col overflow-y-auto md:flex-row md:overflow-hidden">
+					{activeDocumentId && !interviewVisible && (
+						<div className="flex shrink-0 gap-1 border-b border-editor-separator bg-editor-surface px-2 md:hidden">
+							{(["library", "inspector"] as const).map((panel) => (
+								<button
+									key={panel}
+									type="button"
+									aria-expanded={compactPanel === panel}
+									aria-controls={`editor-${panel}`}
+									onClick={() => setCompactPanel(compactPanel === panel ? null : panel)}
+									className="min-h-11 rounded-editor-control px-3 text-editor-body hover:bg-editor-hover aria-expanded:bg-editor-selection"
+								>
+									{panel === "library" ? "Add" : "Inspector"}
+								</button>
+							))}
+						</div>
+					)}
+					<div className="relative flex min-h-0 flex-1 overflow-hidden">
 						{/* Left sidebar — Component palette */}
-						{leftPanelOpen && (
+						{!interviewVisible && (
 							<aside
-								hidden={interviewVisible}
-								className="relative w-full shrink-0 border-b border-editor-separator bg-editor-grouped-background md:w-(--pane-width) md:border-b-0 md:border-r"
+								id="editor-library"
+								className={`${activeDocumentId && compactPanel === "library" ? "block" : "hidden"} ${leftPanelOpen ? "md:block" : "md:hidden"} absolute inset-y-0 left-0 z-20 w-full max-w-80 overflow-y-auto border-r border-editor-separator bg-editor-grouped-background shadow-lg md:relative md:z-auto md:w-(--pane-width) md:max-w-none md:shrink-0 md:overflow-visible md:shadow-none`}
 								style={{ "--pane-width": `${leftPanelWidth}px` } as React.CSSProperties}
 							>
 								<ComponentPalette />
@@ -154,7 +171,7 @@ export function AppLayout() {
 						{/* Main canvas area: the tab strip sits above the canvas, which becomes the tabpanel
 					    the tablist controls. The role/labelling go on the wrapper, not on <main>, so the
 					    main landmark survives (`#54` D4). */}
-						<main className="flex min-h-80 min-w-0 flex-1 flex-col overflow-hidden md:min-h-0">
+						<main className="flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden">
 							<div className="flex shrink-0 bg-editor-surface">
 								<div className="min-w-0 flex-1">
 									<DocumentTabStrip />
@@ -179,10 +196,10 @@ export function AppLayout() {
 						</main>
 
 						{/* Right panel — Properties / Threats */}
-						{rightPanelOpen && (
+						{!interviewVisible && (
 							<aside
-								hidden={interviewVisible}
-								className="relative h-96 w-full shrink-0 border-t border-editor-separator bg-editor-grouped-background md:h-auto md:w-(--pane-width) md:border-t-0 md:border-l"
+								id="editor-inspector"
+								className={`${activeDocumentId && compactPanel === "inspector" ? "block" : "hidden"} ${rightPanelOpen ? "md:block" : "md:hidden"} absolute inset-y-0 right-0 z-20 w-full max-w-80 border-l border-editor-separator bg-editor-grouped-background shadow-lg md:relative md:z-auto md:w-(--pane-width) md:max-w-none md:shrink-0 md:shadow-none`}
 								style={{ "--pane-width": `${rightPanelWidth}px` } as React.CSSProperties}
 							>
 								<div className="hidden md:block">

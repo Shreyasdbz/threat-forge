@@ -73,7 +73,7 @@ export function ComponentPalette() {
 	}, [filteredComponents]);
 
 	return (
-		<div data-testid="component-palette" className="flex min-h-0 flex-col md:h-full">
+		<div data-testid="component-palette" className="flex h-full min-h-96 flex-col md:min-h-0">
 			{/* Generic section */}
 			<div className="shrink-0 px-4 pt-4 pb-2">
 				<h2 className="text-editor-footnote text-editor-secondary-label">Generic</h2>
@@ -143,9 +143,8 @@ export function ComponentPalette() {
 			{/* Component list */}
 			<section
 				aria-label="Library components"
-				className="h-32 min-h-0 overflow-y-auto px-3 pb-4 md:h-auto md:flex-1"
-				// biome-ignore lint/a11y/noNoninteractiveTabindex: a scrollable region must be focusable for keyboard access
-				tabIndex={0}
+				className="min-h-0 flex-1 overflow-y-auto px-3 pb-4"
+				tabIndex={searchQuery ? undefined : 0}
 				onKeyDown={(event) => {
 					if (
 						event.target === event.currentTarget &&
@@ -254,7 +253,7 @@ function GenericPaletteItem({
 	const flow = useReactFlow();
 	const icon = type === "trust_boundary" ? undefined : resolveElementIcon({ type });
 
-	const handleDoubleClick = () => {
+	const insert = () => {
 		if (type === "trust_boundary") {
 			useCanvasStore
 				.getState()
@@ -265,11 +264,14 @@ function GenericPaletteItem({
 	};
 
 	return (
-		<div
+		<button
+			type="button"
 			data-testid={`palette-item-${type.replace(/_/g, "-")}`}
-			className="flex min-h-9 cursor-grab items-center gap-2 rounded-editor-control px-2 py-1 transition-colors duration-120 ease-editor hover:bg-editor-hover"
+			className="flex min-h-9 cursor-grab items-center gap-2 rounded-editor-control px-2 py-1 text-left transition-colors duration-120 ease-editor hover:bg-editor-hover focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-primary"
 			draggable
-			onDoubleClick={handleDoubleClick}
+			onClick={(event) => {
+				if (event.detail <= 1) insert();
+			}}
 			onDragStart={(e) => {
 				e.dataTransfer.setData("text/plain", type);
 				e.dataTransfer.effectAllowed = "copy";
@@ -295,17 +297,17 @@ function GenericPaletteItem({
 				}
 			}}
 		>
-			<div className="grid size-6 shrink-0 place-items-center">
+			<span className="grid size-6 shrink-0 place-items-center">
 				{icon ? (
 					<IconRenderer icon={icon} className="h-4 w-4 text-muted-foreground" />
 				) : (
 					<ShieldAlert className="h-4 w-4 text-muted-foreground" />
 				)}
-			</div>
-			<p title={description} className="min-w-0 truncate text-editor-body">
+			</span>
+			<span title={description} className="min-w-0 truncate text-editor-body">
 				{label}
-			</p>
-		</div>
+			</span>
+		</button>
 	);
 }
 
@@ -314,7 +316,7 @@ function LibraryPaletteItem({ component }: { component: ComponentEntry }) {
 	const flow = useReactFlow();
 	const icon = resolveElementIcon({ type: component.id });
 
-	const handleDoubleClick = () => {
+	const insert = () => {
 		const position = getComponentPosition(flow);
 		useCanvasStore
 			.getState()
@@ -322,11 +324,14 @@ function LibraryPaletteItem({ component }: { component: ComponentEntry }) {
 	};
 
 	return (
-		<div
+		<button
+			type="button"
 			data-testid={`palette-item-${component.id.replace(/_/g, "-")}`}
-			className="flex min-h-9 cursor-grab items-center gap-2 rounded-editor-control px-2 py-1 transition-colors duration-120 ease-editor hover:bg-editor-hover"
+			className="flex min-h-9 w-full cursor-grab items-center gap-2 rounded-editor-control px-2 py-1 text-left transition-colors duration-120 ease-editor hover:bg-editor-hover focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-primary"
 			draggable
-			onDoubleClick={handleDoubleClick}
+			onClick={(event) => {
+				if (event.detail <= 1) insert();
+			}}
 			onDragStart={(e) => {
 				e.dataTransfer.setData("text/plain", component.id);
 				e.dataTransfer.effectAllowed = "copy";
@@ -352,10 +357,10 @@ function LibraryPaletteItem({ component }: { component: ComponentEntry }) {
 					.addElement(draggedType, position, { icon: component.iconId, name: component.label });
 			}}
 		>
-			<div className="grid size-6 shrink-0 place-items-center">
+			<span className="grid size-6 shrink-0 place-items-center">
 				<IconRenderer icon={icon} className="size-4 text-muted-foreground" />
-			</div>
-			<p className="min-w-0 truncate text-editor-body">{component.label}</p>
-		</div>
+			</span>
+			<span className="min-w-0 truncate text-editor-body">{component.label}</span>
+		</button>
 	);
 }

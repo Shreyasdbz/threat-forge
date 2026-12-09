@@ -3,6 +3,7 @@
  * Each command has an id, label, category, optional shortcut, and action callback.
  */
 
+import { newModelShortcutKeys } from "@/lib/new-model-shortcut";
 import { listComponents } from "@/lib/registry/registry";
 import { useCanvasInstanceStore } from "@/stores/canvas-instance-store";
 import { useCanvasStore } from "@/stores/canvas-store";
@@ -67,6 +68,7 @@ export function buildCommands(deps: {
 	/** The open documents, in tab order, for the `Switch to:` list. */
 	openDocuments: readonly OpenDocumentCommandInfo[];
 }): Command[] {
+	const { macKeys, winKeys } = newModelShortcutKeys();
 	const commands: Command[] = [
 		...(deps.recoverWorkspace
 			? [
@@ -83,7 +85,7 @@ export function buildCommands(deps: {
 			id: "file:new",
 			label: "New Model",
 			category: "file",
-			shortcut: fmt("\u2318N", "Ctrl+N"),
+			shortcut: fmt(macKeys, winKeys),
 			action: deps.newModel,
 		},
 		{
