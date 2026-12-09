@@ -1,5 +1,6 @@
 import { beforeEach, describe, expect, it } from "vitest";
 import { buildLayoutFromModel } from "@/lib/model-layout-utils";
+import { analyzeStride } from "@/lib/stride-engine";
 import type { ThreatModel } from "@/types/threat-model";
 import { useCanvasInstanceStore } from "./canvas-instance-store";
 import { useCanvasStore } from "./canvas-store";
@@ -124,7 +125,7 @@ describe("canvas-store", () => {
 			focusable: false,
 			data: { architectureGroupId: "core", groupAccent: "#059669" },
 		});
-		expect(nodes[3]).toMatchObject({ parentId: "boundary-1", extent: "parent" });
+		expect(nodes[3]).toMatchObject({ parentId: "boundary-1" });
 		expect(edges[0].target).toBe("architecture-group:core");
 	});
 
@@ -282,7 +283,7 @@ describe("canvas-store", () => {
 
 		const processNode = useCanvasStore.getState().nodes.find((n) => n.id === "process-1");
 		expect(processNode?.parentId).toBe("boundary-1");
-		expect(processNode?.extent).toBe("parent");
+		expect(processNode?.extent).toBeUndefined();
 
 		const dataStoreNode = useCanvasStore.getState().nodes.find((n) => n.id === "data-store-1");
 		expect(dataStoreNode?.parentId).toBe("boundary-1");
@@ -564,7 +565,7 @@ describe("canvas-store", () => {
 		// The model should now have the post-drag position
 		const updatedModel = useModelStore.getState().model;
 		const updatedElement = updatedModel?.elements.find((e) => e.id === "process-1");
-		expect(updatedElement?.position).toEqual({ x: 500, y: 500 });
+		expect(updatedElement?.position).toEqual({ x: 520, y: 520 });
 		expect(useModelStore.getState().isDirty).toBe(true);
 	});
 
@@ -772,6 +773,43 @@ describe("canvas-store", () => {
 				.onNodesChange([{ id, type: "position", dragging: false, position }]);
 		}
 
+		it("commits create, drag and resize membership with stable world coordinates and undo", () => {
+			const model = createTestModel();
+			model.trust_boundaries = [];
+			model.elements[0].position = { x: 150, y: 120 };
+			model.elements[1].position = { x: 750, y: 120 };
+			useModelStore.getState().setModel(model, null);
+			useCanvasStore.getState().syncFromModel();
+			const current = () => useModelStore.getState().model as ThreatModel;
+			const members = () => current().trust_boundaries[0]?.contains;
+			const severities = () =>
+				analyzeStride(current())
+					.filter((threat) => threat.flow === "flow-1")
+					.map((t) => t.severity);
+			const noBoundary = severities();
+			useCanvasStore.getState().addTrustBoundary("Network", { x: 100, y: 100 });
+			expect(members()).toEqual(["process-1"]);
+			expect(current().elements[0].position).toEqual({ x: 50, y: 20 });
+			expect(severities()).not.toEqual(noBoundary);
+			dragNodeTo("data-store-1", { x: 380, y: 180 });
+			expect(members()).toEqual(["process-1", "data-store-1"]);
+			expect(current().elements[1].position).toEqual({ x: 280, y: 80 });
+			expect(severities()).toEqual(noBoundary);
+			useCanvasStore.getState().resizeTrustBoundary("boundary-1", { width: 220, height: 180 });
+			expect(members()).toEqual(["process-1"]);
+			expect(current().elements[1].position).toEqual({ x: 380, y: 180 });
+			const snapshot = useHistoryStore.getState().undo(current());
+			expect(snapshot?.trust_boundaries[0].contains).toEqual(["process-1", "data-store-1"]);
+			if (snapshot) restoreHistorySnapshot(snapshot);
+			useCanvasStore.getState().syncFromModel();
+			dragNodeTo("process-1", { x: -30, y: 20 });
+			expect(members()).toEqual(["data-store-1"]);
+			expect(current().elements[0].position).toEqual({ x: 70, y: 120 });
+			expect(
+				useCanvasStore.getState().nodes.find((node) => node.id === "process-1")?.parentId,
+			).toBeUndefined();
+		});
+
 		it("records one undo step and writes the dropped position into the model", () => {
 			useModelStore.getState().setModel(createTestModel(), null);
 			useCanvasStore.getState().syncFromModel();
@@ -780,7 +818,7 @@ describe("canvas-store", () => {
 
 			expect(useHistoryStore.getState().past).toHaveLength(1);
 			const element = useModelStore.getState().model?.elements.find((e) => e.id === "process-1");
-			expect(element?.position).toEqual({ x: 640, y: 480 });
+			expect(element?.position).toEqual({ x: 690, y: 530 });
 		});
 
 		it("leaves history and the model to the Alt+drag handler while an Alt+drag is active", () => {

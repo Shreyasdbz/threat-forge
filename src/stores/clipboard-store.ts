@@ -178,7 +178,6 @@ export const useClipboardStore = create<ClipboardState>((set, get) => ({
 			for (const nb of newBoundaries) {
 				if (nb.contains.includes(el.id)) {
 					node.parentId = nb.id;
-					node.extent = "parent";
 					// Adjust position to be relative to boundary
 					if (nb.position && el.position) {
 						node.position = {

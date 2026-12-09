@@ -238,7 +238,7 @@ export function projectCanvas(
 		const node = boundaryToNode(b, pos);
 		// Restore dimensions: saved layout > existing canvas > default
 		const saved = layoutPositions?.get(b.id);
-		const existing = existingNodes.get(b.id);
+		const existing = layout ? undefined : existingNodes.get(b.id);
 		const w =
 			saved?.width ?? existing?.width ?? (existing?.style as Record<string, unknown>)?.width;
 		const h =
@@ -280,7 +280,6 @@ export function projectCanvas(
 		// Parent to boundary if contained
 		if (parentBoundary) {
 			node.parentId = parentBoundary;
-			node.extent = "parent";
 		}
 
 		return node;

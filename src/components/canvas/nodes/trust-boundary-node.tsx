@@ -72,6 +72,9 @@ export function TrustBoundaryNode({ id, data, selected }: NodeProps) {
 			<NodeResizeControl
 				minWidth={200}
 				minHeight={150}
+				onResizeEnd={(_event, { width, height }) =>
+					useCanvasStore.getState().resizeTrustBoundary(id, { width, height })
+				}
 				className={cn(
 					"!bg-transparent !border-none group-hover:opacity-100",
 					!selected && "opacity-0",

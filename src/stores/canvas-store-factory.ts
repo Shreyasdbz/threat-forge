@@ -62,6 +62,7 @@ export interface CanvasState {
 		keyboard?: Pick<KeyboardEvent, "key" | "repeat">,
 	) => void;
 	resizeArchitectureGroup: (id: string, size: Size) => void;
+	resizeTrustBoundary: (id: string, size: Size) => void;
 	onEdgesChange: OnEdgesChange<DfdEdge>;
 	setViewport: (viewport: Viewport, passive?: boolean) => void;
 	setPendingLayout: (layout: DiagramLayout | null) => void;
@@ -128,6 +129,64 @@ function writePositionsToModel(model: ThreatModel, nodes: DfdNode[]): ThreatMode
 				size: { width: w, height: h },
 			};
 		}),
+	};
+}
+
+export function reconcileBoundaryMembership(
+	model: ThreatModel,
+	nodes: DfdNode[],
+	moved: ReadonlySet<string>,
+): { model: ThreatModel; nodes: DfdNode[] } {
+	const byId = new Map(nodes.map((node) => [node.id, node]));
+	const boundaries = model.trust_boundaries.flatMap((boundary) => {
+		const node = byId.get(boundary.id);
+		return node ? [{ node, rect: nodeToRect(node) }] : [];
+	});
+	const editedBoundaries = boundaries.filter(({ node }) => moved.has(node.id));
+	const transfers = new Map<string, DfdNode>();
+	for (const element of model.elements) {
+		const node = byId.get(element.id);
+		if (!node || element.type === "text") continue;
+		const parent = node.parentId ? byId.get(node.parentId) : undefined;
+		const x = node.position.x + (parent?.position.x ?? 0);
+		const y = node.position.y + (parent?.position.y ?? 0);
+		const encloses = ({ rect }: (typeof boundaries)[number]) =>
+			x >= rect.x && x <= rect.x + rect.width && y >= rect.y && y <= rect.y + rect.height;
+		if (
+			!moved.has(node.id) &&
+			!editedBoundaries.some((boundary) => boundary.node.id === parent?.id || encloses(boundary))
+		)
+			continue;
+		const target =
+			boundaries.find((boundary) => boundary.node.id === parent?.id && encloses(boundary)) ??
+			boundaries.find(encloses);
+		if (target?.node.id === node.parentId) continue;
+		transfers.set(node.id, {
+			...node,
+			parentId: target?.node.id,
+			position: { x: x - (target?.rect.x ?? 0), y: y - (target?.rect.y ?? 0) },
+		});
+	}
+	if (!transfers.size) return { model, nodes };
+	return {
+		nodes: nodes.map((node) => transfers.get(node.id) ?? node),
+		model: {
+			...model,
+			elements: model.elements.map((element) => {
+				const node = transfers.get(element.id);
+				return node ? { ...element, position: node.position } : element;
+			}),
+			trust_boundaries: model.trust_boundaries.map((boundary) => {
+				const contains = boundary.contains.filter((id) => !transfers.has(id));
+				for (const node of transfers.values()) {
+					if (node.parentId === boundary.id) contains.push(node.id);
+				}
+				return contains.length === boundary.contains.length &&
+					contains.every((id, index) => id === boundary.contains[index])
+					? boundary
+					: { ...boundary, contains };
+			}),
+		},
 	};
 }
 
@@ -261,8 +320,18 @@ export function createCanvasStore(deps: CanvasStoreDeps): StoreApi<CanvasState> 
 							});
 						}
 					}
-					if (keyboardMoved && key) lastKeyboardMove = { model: updated, key };
-					deps.model.setState({ model: updated, isDirty: true });
+					const reconciled = reconcileBoundaryMembership(
+						updated,
+						nodes,
+						new Set(
+							changes.flatMap((change) =>
+								change.type === "position" && change.dragging === false ? [change.id] : [],
+							),
+						),
+					);
+					if (reconciled.nodes !== nodes) set({ nodes: reconciled.nodes });
+					if (keyboardMoved && key) lastKeyboardMove = { model: reconciled.model, key };
+					deps.model.setState({ model: reconciled.model, isDirty: true });
 				}
 			}
 			if (hasDragEnd) preDragSnapshot = null;
@@ -305,6 +374,27 @@ export function createCanvasStore(deps: CanvasStoreDeps): StoreApi<CanvasState> 
 				}),
 				isDirty: true,
 			});
+		},
+		resizeTrustBoundary: (id, size) => {
+			const { model } = deps.model.getState();
+			const boundary = model?.trust_boundaries.find((candidate) => candidate.id === id);
+			const node = get().nodes.find((candidate) => candidate.id === id);
+			if (!model || !boundary || !node) return;
+			const nodes = get().nodes.map((candidate) =>
+				candidate.id === id
+					? { ...candidate, ...size, measured: size, style: { ...candidate.style, ...size } }
+					: candidate,
+			);
+			const updated = {
+				...model,
+				trust_boundaries: model.trust_boundaries.map((candidate) =>
+					candidate.id === id ? { ...candidate, position: node.position, size } : candidate,
+				),
+			};
+			const reconciled = reconcileBoundaryMembership(updated, nodes, new Set([id]));
+			deps.history.getState().pushSnapshot(model);
+			set({ nodes: reconciled.nodes });
+			deps.model.setState({ model: reconciled.model, isDirty: true });
 		},
 
 		onEdgesChange: (changes) => {
@@ -360,53 +450,21 @@ export function createCanvasStore(deps: CanvasStoreDeps): StoreApi<CanvasState> 
 
 			const newNode = elementToNode(newElement, position);
 
-			// Check if the drop position is inside a trust boundary
-			const boundaryNode = get().nodes.find((n) => {
-				if (!n.data.isBoundary) return false;
-				const bw = n.width ?? (n.style as Record<string, number> | undefined)?.width ?? 400;
-				const bh = n.height ?? (n.style as Record<string, number> | undefined)?.height ?? 300;
-				return (
-					position.x >= n.position.x &&
-					position.x <= n.position.x + bw &&
-					position.y >= n.position.y &&
-					position.y <= n.position.y + bh
-				);
-			});
-
-			if (boundaryNode) {
-				newNode.parentId = boundaryNode.id;
-				newNode.extent = "parent";
-				// Adjust position to be relative to the boundary
-				newNode.position = {
-					x: position.x - boundaryNode.position.x,
-					y: position.y - boundaryNode.position.y,
-				};
-			}
-
-			// Update canvas
-			set({ nodes: [...get().nodes, newNode] });
+			const nodes = [...get().nodes, newNode];
 
 			// Update model store
 			const model = deps.model.getState().model;
 			if (model) {
 				deps.history.getState().pushSnapshot(model);
-				// If dropped inside boundary, add to its contains array
-				let updatedBoundaries = model.trust_boundaries;
-				if (boundaryNode) {
-					updatedBoundaries = model.trust_boundaries.map((b) =>
-						b.id === boundaryNode.id ? { ...b, contains: [...b.contains, id] } : b,
-					);
-				}
-				deps.model.getState().setModel(
-					{
-						...model,
-						elements: [...model.elements, newElement],
-						trust_boundaries: updatedBoundaries,
-					},
-					deps.model.getState().filePath,
+				const reconciled = reconcileBoundaryMembership(
+					{ ...model, elements: [...model.elements, newElement] },
+					nodes,
+					new Set([id]),
 				);
+				set({ nodes: reconciled.nodes });
+				deps.model.getState().setModel(reconciled.model, deps.model.getState().filePath);
 				deps.model.getState().markDirty();
-			}
+			} else set({ nodes });
 
 			// Select the new element
 			deps.model.getState().setSelectedElement(id);
@@ -487,21 +545,24 @@ export function createCanvasStore(deps: CanvasStoreDeps): StoreApi<CanvasState> 
 
 			const newNode = boundaryToNode(newBoundary, position);
 			// Insert boundaries at the beginning so they render behind other nodes
-			set({ nodes: [newNode, ...get().nodes] });
+			const nodes = [newNode, ...get().nodes];
 
 			// Update model store
 			const model = deps.model.getState().model;
 			if (model) {
 				deps.history.getState().pushSnapshot(model);
-				deps.model.getState().setModel(
+				const reconciled = reconcileBoundaryMembership(
 					{
 						...model,
 						trust_boundaries: [...model.trust_boundaries, newBoundary],
 					},
-					deps.model.getState().filePath,
+					nodes,
+					new Set([id]),
 				);
+				set({ nodes: reconciled.nodes });
+				deps.model.getState().setModel(reconciled.model, deps.model.getState().filePath);
 				deps.model.getState().markDirty();
-			}
+			} else set({ nodes });
 		},
 
 		deleteSelected: (targets = selectedGraphItems(get(), deps.model.getState().selectedEdgeId)) => {
@@ -706,8 +767,14 @@ export function createCanvasStore(deps: CanvasStoreDeps): StoreApi<CanvasState> 
 					deps.history.getState().pushSnapshot(nudgeState.snapshot);
 				}
 				// Write final positions to model
-				const final = writePositionsToModel(currentModel, get().nodes);
-				deps.model.setState({ model: final, isDirty: true });
+				const nodes = get().nodes;
+				const reconciled = reconcileBoundaryMembership(
+					writePositionsToModel(currentModel, nodes),
+					nodes,
+					new Set(selectedNodes.map((node) => node.id)),
+				);
+				if (reconciled.nodes !== nodes) set({ nodes: reconciled.nodes });
+				deps.model.setState({ model: reconciled.model, isDirty: true });
 				nudgeState.snapshot = null;
 				nudgeState.timer = null;
 			}, 300);

@@ -21,6 +21,7 @@ import { requestGraphDeletion } from "@/lib/request-graph-deletion";
 import { useCanvasInstanceStore } from "@/stores/canvas-instance-store";
 import type { DfdEdge, DfdNode } from "@/stores/canvas-store";
 import { useCanvasStore } from "@/stores/canvas-store";
+import { reconcileBoundaryMembership } from "@/stores/canvas-store-factory";
 import { useDocumentRegistry } from "@/stores/document-registry";
 import { useHistoryStore } from "@/stores/history-store";
 import { useModelStore } from "@/stores/model-store";
@@ -377,8 +378,12 @@ export function DfdCanvas() {
 			return;
 		}
 
-		const dropPos = { x: node.position.x, y: node.position.y };
 		const store = useCanvasStore.getState();
+		const parent = store.nodes.find((candidate) => candidate.id === node.parentId);
+		const dropPos = {
+			x: node.position.x + (parent?.position.x ?? 0),
+			y: node.position.y + (parent?.position.y ?? 0),
+		};
 
 		// Move original back to its starting position, clone to the drop position
 		const updatedNodes = store.nodes.map((n) => {
@@ -403,8 +408,14 @@ export function DfdCanvas() {
 				if (el.id === info.cloneId) return { ...el, position: { ...dropPos } };
 				return el;
 			});
+			const reconciled = reconcileBoundaryMembership(
+				{ ...model, elements: updatedElements },
+				updatedNodes,
+				new Set([info.cloneId]),
+			);
+			if (reconciled.nodes !== updatedNodes) useCanvasStore.setState({ nodes: reconciled.nodes });
 			useModelStore.setState({
-				model: { ...model, elements: updatedElements },
+				model: reconciled.model,
 				isDirty: true,
 			});
 		}
