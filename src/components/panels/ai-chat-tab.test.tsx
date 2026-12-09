@@ -412,6 +412,7 @@ describe("AiChatTab fenced action rendering", () => {
 		});
 
 		expect(screen.getByRole("heading", { name: "Review proposed changes" })).toBeInTheDocument();
+		expect(screen.getByText(/These changes are not in the model yet/)).toBeInTheDocument();
 		expect(screen.getAllByRole("checkbox")).toHaveLength(2);
 		expect(screen.queryByText(/```actions/)).not.toBeInTheDocument();
 		expect(useModelStore.getState().model?.elements).toHaveLength(0);

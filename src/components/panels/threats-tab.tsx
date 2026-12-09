@@ -46,6 +46,7 @@ export function ThreatsTab() {
 	const selectedThreatId = useModelStore((s) => s.selectedThreatId);
 	const setSelectedThreat = useModelStore((s) => s.setSelectedThreat);
 	const isAnalyzing = useModelStore((s) => s.isAnalyzing);
+	const strideEmptyResult = useModelStore((s) => s.strideEmptyResult);
 	const analyzeThreats = useModelStore((s) => s.analyzeThreats);
 	const [filterByElement, setFilterByElement] = useState(false);
 
@@ -67,6 +68,8 @@ export function ThreatsTab() {
 		? model.elements.find((e) => e.id === selectedElementId)
 		: null;
 	const selectedFlow = model.data_flows.find((flow) => flow.id === selectedEdgeId);
+	const filtered = filterByElement && (selectedElement || selectedFlow);
+	const currentResult = strideEmptyResult?.model === model ? strideEmptyResult.status : null;
 
 	return (
 		<div className={cn("flex flex-col gap-3", threats.length > VIRTUALIZE_AFTER && "h-full")}>
@@ -121,13 +124,22 @@ export function ThreatsTab() {
 				</p>
 			)}
 
-			{hasElements && threats.length === 0 && (
-				<p className="text-editor-caption text-muted-foreground">
-					{filterByElement
-						? "No threats linked to this element."
-						: 'No threats identified yet. Click "Run STRIDE Analysis" to get started.'}
+			{hasElements && currentResult === "failed" && (
+				<p role="status" className="text-editor-caption text-muted-foreground">
+					STRIDE analysis couldn't finish. Try running it again.
 				</p>
 			)}
+			{hasElements &&
+				threats.length === 0 &&
+				(filtered || (!isAnalyzing && currentResult !== "failed")) && (
+					<p className="text-editor-caption text-muted-foreground">
+						{filtered
+							? "No findings match this filter. Turn it off to see all findings."
+							: currentResult === "no-findings"
+								? "No findings from this STRIDE run. Review the diagram for risks STRIDE may miss."
+								: "No current STRIDE results. Run STRIDE Analysis to review this diagram."}
+					</p>
+				)}
 
 			<FindingsList threats={threats} selectedId={selectedThreatId} onSelect={setSelectedThreat} />
 		</div>

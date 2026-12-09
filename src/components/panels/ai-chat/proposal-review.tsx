@@ -32,6 +32,9 @@ export function ProposalReviewPanel({
 				Review proposed changes
 			</h3>
 			<div className="min-h-0 overflow-auto px-2">
+				<p className="mb-2 text-muted-foreground">
+					These changes are not in the model yet. Review them before choosing Apply.
+				</p>
 				<details className="mb-2">
 					<summary className="min-h-editor-icon cursor-pointer py-1">
 						{included} of {review.operations.length} operations included
