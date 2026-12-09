@@ -49,6 +49,19 @@ export interface ChangelogEntry {
  */
 export const CHANGELOG: ChangelogEntry[] = [
 	{
+		version: "0.3.1",
+		date: "2026-12-09",
+		changes: [
+			"The macOS app now verifies signed updates before installing them. If you’re on 0.3.0, download 0.3.1 manually to get the updater.",
+			"Draw or resize a trust boundary around existing components, or drag them in and out. STRIDE review follows the updated membership. You can undo the edit.",
+			"HTML reports show architecture groups and actual element types. PNG exports keep full annotations and flow labels visible.",
+			"Tab stays inside the first-run tour, and Escape closes it. Press Enter on a Library search result to add it to the diagram.",
+			"In the browser, New Model is Ctrl+Alt+N (⌘⌥N on Mac). The desktop shortcut is unchanged.",
+			"On narrow screens, the canvas gets the space. Open Add or Inspector when you need it.",
+			"The API key safety note is larger and easier to read in the Daylight theme.",
+		],
+	},
+	{
 		version: "0.3.0",
 		date: "2026-07-26",
 		changes: [
