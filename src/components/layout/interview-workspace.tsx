@@ -76,9 +76,7 @@ export function InterviewWorkspace({ children }: { children: ReactNode }) {
 							onClick={() => {
 								discard();
 								modelStore.getState().selectSequence(null);
-								const ui = useUiStore.getState();
-								if (!ui.rightPanelOpen) ui.toggleRightPanel();
-								ui.setRightPanelTab("threats");
+								useUiStore.getState().openRightPanel("threats");
 							}}
 						>
 							Open STRIDE review

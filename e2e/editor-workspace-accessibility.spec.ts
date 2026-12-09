@@ -160,6 +160,17 @@ test("keeps the canvas primary and panels reachable in the compact editor", asyn
 	await expect(page.getByRole("tab", { name: "Properties" })).toBeInViewport();
 	await inspector.click();
 	await expect(page.getByTestId("right-panel")).toBeHidden();
+	await page.keyboard.press("ControlOrMeta+b");
+	await expect(add).toHaveAttribute("aria-expanded", "true");
+	await page.keyboard.press("2");
+	await expect(page.getByRole("tab", { name: "Threats" })).toHaveAttribute("aria-selected", "true");
+	await expect(add).toHaveAttribute("aria-expanded", "false");
+	await page.keyboard.press("ControlOrMeta+k");
+	const commandPalette = page.getByTestId("command-palette");
+	await commandPalette.getByRole("textbox").fill("Toggle Left Panel");
+	await page.keyboard.press("Enter");
+	await expect(add).toHaveAttribute("aria-expanded", "true");
+	await expect(inspector).toHaveAttribute("aria-expanded", "false");
 });
 
 test("search results can be added to the canvas with Enter", async ({ page }) => {

@@ -159,30 +159,21 @@ export function buildCommands(deps: {
 			label: "Go to Properties",
 			category: "navigate",
 			shortcut: "1",
-			action: () => {
-				if (!useUiStore.getState().rightPanelOpen) useUiStore.getState().toggleRightPanel();
-				useUiStore.getState().setRightPanelTab("properties");
-			},
+			action: () => useUiStore.getState().openRightPanel("properties"),
 		},
 		{
 			id: "navigate:threats",
 			label: "Go to Threats",
 			category: "navigate",
 			shortcut: "2",
-			action: () => {
-				if (!useUiStore.getState().rightPanelOpen) useUiStore.getState().toggleRightPanel();
-				useUiStore.getState().setRightPanelTab("threats");
-			},
+			action: () => useUiStore.getState().openRightPanel("threats"),
 		},
 		{
 			id: "navigate:ai",
 			label: "Go to AI Chat",
 			category: "navigate",
 			shortcut: fmt("\u2318L", "Ctrl+L"),
-			action: () => {
-				if (!useUiStore.getState().rightPanelOpen) useUiStore.getState().toggleRightPanel();
-				useUiStore.getState().setRightPanelTab("ai");
-			},
+			action: () => useUiStore.getState().openRightPanel("ai"),
 		},
 
 		// Canvas commands

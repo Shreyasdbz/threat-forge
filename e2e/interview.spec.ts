@@ -40,6 +40,7 @@ test("history shortcuts on proposal controls do not invalidate the preview", asy
 });
 
 test("can undo applied additions from the interview confirmation", async ({ page }) => {
+	await page.setViewportSize({ width: 390, height: 844 });
 	await page.goto("/app");
 	await openDocument(page, "tests/fixtures/thf/v1.1-sequence.thf");
 	const interview = await buildOfflineInterview(page);
@@ -48,6 +49,7 @@ test("can undo applied additions from the interview confirmation", async ({ page
 	await expect(confirmation).toBeVisible();
 	await page.keyboard.press("ControlOrMeta+z");
 	await confirmation.getByRole("button", { name: "Open STRIDE review" }).click();
+	await expect(page.getByRole("tab", { name: "Threats" })).toHaveAttribute("aria-selected", "true");
 	const worker = page.locator(".react-flow__node").filter({ hasText: "Billing worker" });
 	await expect(worker).toHaveCount(0);
 	await page.keyboard.press("ControlOrMeta+Shift+z");

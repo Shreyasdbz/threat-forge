@@ -45,7 +45,9 @@ export function AppLayout() {
 	const commandPaletteOpen = useUiStore((s) => s.commandPaletteOpen);
 	const closeCommandPalette = useUiStore((s) => s.closeCommandPalette);
 	const [recoveryOpen, setRecoveryOpen] = useState(false);
-	const [compactPanel, setCompactPanel] = useState<"library" | "inspector" | null>(null);
+	const compactPanel = useUiStore((s) => s.compactPanel);
+	const toggleLeftPanel = useUiStore((s) => s.toggleLeftPanel);
+	const toggleRightPanel = useUiStore((s) => s.toggleRightPanel);
 	const openRecovery = useCallback(() => setRecoveryOpen(true), []);
 	const activeDocumentId = useDocumentRegistry((s) => s.activeDocumentId);
 	const { interview } = useActiveStores();
@@ -145,7 +147,7 @@ export function AppLayout() {
 									type="button"
 									aria-expanded={compactPanel === panel}
 									aria-controls={`editor-${panel}`}
-									onClick={() => setCompactPanel(compactPanel === panel ? null : panel)}
+									onClick={panel === "library" ? toggleLeftPanel : toggleRightPanel}
 									className="min-h-11 rounded-editor-control px-3 text-editor-body hover:bg-editor-hover aria-expanded:bg-editor-selection"
 								>
 									{panel === "library" ? "Add" : "Inspector"}

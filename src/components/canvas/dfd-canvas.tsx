@@ -508,11 +508,7 @@ export function DfdCanvas() {
 				<button
 					type="button"
 					className="absolute left-3 top-3 z-10 flex items-center gap-2 rounded-md border border-border bg-card px-2.5 py-1.5 text-xs font-medium text-muted-foreground shadow-sm hover:text-foreground"
-					onClick={() => {
-						const ui = useUiStore.getState();
-						if (!ui.rightPanelOpen) ui.toggleRightPanel();
-						ui.setRightPanelTab("architecture");
-					}}
+					onClick={() => useUiStore.getState().openRightPanel("architecture")}
 				>
 					<Layers3 className="size-3.5 text-primary" aria-hidden="true" />
 					{layerCount} {layerCount === 1 ? "layer" : "layers"} · {groups.length}{" "}

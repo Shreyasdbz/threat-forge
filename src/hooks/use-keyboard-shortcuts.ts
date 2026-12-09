@@ -15,7 +15,7 @@ import { useFileOperations } from "./use-file-operations";
 
 export function useKeyboardShortcuts() {
 	const { newModel, openModel, saveModel, saveModelAs, exportAsHtml } = useFileOperations();
-	const setRightPanelTab = useUiStore((s) => s.setRightPanelTab);
+	const openRightPanel = useUiStore((s) => s.openRightPanel);
 
 	useEffect(() => {
 		function handleKeyDown(e: KeyboardEvent) {
@@ -51,18 +51,15 @@ export function useKeyboardShortcuts() {
 						return;
 					case "1":
 						e.preventDefault();
-						useUiStore.getState().rightPanelOpen || useUiStore.getState().toggleRightPanel();
-						setRightPanelTab("properties");
+						openRightPanel("properties");
 						return;
 					case "2":
 						e.preventDefault();
-						useUiStore.getState().rightPanelOpen || useUiStore.getState().toggleRightPanel();
-						setRightPanelTab("threats");
+						openRightPanel("threats");
 						return;
 					case "3":
 						e.preventDefault();
-						useUiStore.getState().rightPanelOpen || useUiStore.getState().toggleRightPanel();
-						setRightPanelTab("ai");
+						openRightPanel("ai");
 						return;
 					case "Escape":
 						// Close dialogs first, then deselect
@@ -187,10 +184,7 @@ export function useKeyboardShortcuts() {
 						e.preventDefault();
 						if (e.shiftKey) {
 							// Cmd+Shift+I — open AI tab in right panel
-							if (!useUiStore.getState().rightPanelOpen) {
-								useUiStore.getState().toggleRightPanel();
-							}
-							setRightPanelTab("ai");
+							openRightPanel("ai");
 						} else {
 							// Cmd+I — toggle right panel
 							useUiStore.getState().toggleRightPanel();
@@ -205,8 +199,7 @@ export function useKeyboardShortcuts() {
 					} else {
 						// Cmd+L — focus AI chat
 						e.preventDefault();
-						useUiStore.getState().rightPanelOpen || useUiStore.getState().toggleRightPanel();
-						setRightPanelTab("ai");
+						openRightPanel("ai");
 					}
 					break;
 				case "0":
@@ -260,5 +253,5 @@ export function useKeyboardShortcuts() {
 
 		window.addEventListener("keydown", handleKeyDown);
 		return () => window.removeEventListener("keydown", handleKeyDown);
-	}, [newModel, openModel, saveModel, saveModelAs, exportAsHtml, setRightPanelTab]);
+	}, [newModel, openModel, saveModel, saveModelAs, exportAsHtml, openRightPanel]);
 }
