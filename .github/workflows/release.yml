@@ -281,15 +281,10 @@ jobs:
             ${{ runner.temp }}/macos-signing-evidence-${{ matrix.target }}/dmg-notarization-log.json
           if-no-files-found: ignore
 
-  publish-draft:
+  assemble-macos:
     name: Assemble verified macOS release
     needs: [macos]
     runs-on: ubuntu-latest
-    environment:
-      name: Production
-      url: https://github.com/Shreyasdbz/threat-forge/releases/tag/${{ github.ref_name }}
-    permissions:
-      contents: write
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
@@ -326,21 +321,49 @@ jobs:
           name: macos-updater-feed
           path: ${{ runner.temp }}/latest.json
           if-no-files-found: error
-      - name: Create a new macOS draft
+      - name: Stage verified draft assets
         if: github.event_name == 'push' && !contains(github.ref_name, '-signing.')
+        run: |
+          set -euo pipefail
+          mapfile -t assets < "$RUNNER_TEMP/macos-assets"
+          mkdir "$RUNNER_TEMP/macos-draft-assets"
+          cp -- "${assets[@]}" "$RUNNER_TEMP/signing-evidence.tar.gz" "$RUNNER_TEMP/latest.json" "$RUNNER_TEMP/macos-draft-assets/"
+      - uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7
+        if: github.event_name == 'push' && !contains(github.ref_name, '-signing.')
+        with:
+          name: macos-draft-assets
+          path: ${{ runner.temp }}/macos-draft-assets
+          if-no-files-found: error
+
+  publish-draft:
+    name: Create verified macOS draft
+    if: github.event_name == 'push' && !contains(github.ref_name, '-signing.')
+    needs: [assemble-macos]
+    runs-on: ubuntu-latest
+    environment:
+      name: Production
+      url: https://github.com/Shreyasdbz/threat-forge/releases/tag/${{ github.ref_name }}
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@3e5f45b2cfb9172054b4087a40e8e0b5a5461e7c # v8
+        with:
+          name: macos-draft-assets
+          path: draft-assets
+      - name: Create a new macOS draft
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           RELEASE_TAG: ${{ github.ref_name }}
           GH_REPO: ${{ github.repository }}
         run: |
           set -euo pipefail
-          version=$(node -p 'require("./src-tauri/tauri.conf.json").version')
-          [[ "$RELEASE_TAG" == "v$version" ]] || { echo 'Tag and configured version disagree'; exit 1; }
-          mapfile -t assets < "$RUNNER_TEMP/macos-assets"
+          version=$(jq -er '.version' draft-assets/latest.json)
+          [[ "$RELEASE_TAG" == "v$version" ]] || { echo 'Tag and verified feed version disagree'; exit 1; }
+          [[ -s draft-assets/signing-evidence.tar.gz ]] || { echo 'Missing signing evidence'; exit 1; }
           # The authenticated release listing includes drafts as well as published releases.
           existing_tags=$(gh api --paginate "repos/$GH_REPO/releases?per_page=100" --jq '.[].tag_name')
           if grep -Fxq -- "$RELEASE_TAG" <<< "$existing_tags"; then
             echo 'A release or draft already exists for this tag'
             exit 1
           fi
-          gh release create "$RELEASE_TAG" --verify-tag --draft --title "ThreatForge v$version" --notes 'Signed macOS artifacts; owner validation is required before publication.' "${assets[@]}" "$RUNNER_TEMP/signing-evidence.tar.gz" "$RUNNER_TEMP/latest.json"
+          gh release create "$RELEASE_TAG" --verify-tag --draft --title "ThreatForge v$version" --notes 'Signed macOS artifacts; owner validation is required before publication.' draft-assets/*

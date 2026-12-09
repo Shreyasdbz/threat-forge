@@ -32,11 +32,7 @@ test("tag validation accepts the configured release and reserved rehearsal tags,
 			0,
 		);
 	}
-	assert.match(
-		workflow.jobs["publish-draft"].steps.find((step) => step.name === "Create a new macOS draft")
-			.if,
-		/!contains\(github.ref_name, '-signing\.'\)/,
-	);
+	assert.match(workflow.jobs["publish-draft"].if, /!contains\(github.ref_name, '-signing\.'\)/);
 	const gate = workflow.jobs.windows.steps.find(
 		(entry) => entry.name === "Require verified rollout for release pushes",
 	);
@@ -79,36 +75,44 @@ test("native package verification precedes asset uploads and only macOS gates th
 			if (step.uses?.startsWith("actions/upload-artifact@")) assert.ok(index > verifier);
 		}
 	}
-	assert.deepEqual(workflow.jobs["publish-draft"].needs, ["macos"]);
+	const assembly = workflow.jobs["assemble-macos"];
+	const draft = workflow.jobs["publish-draft"];
+	assert.deepEqual(assembly.needs, ["macos"]);
+	assert.deepEqual(draft.needs, ["assemble-macos"]);
+	assert.equal(assembly.permissions ?? workflow.permissions.contents, "read");
+	assert.equal(draft.permissions.contents, "write");
+	assert.equal(assembly.environment, undefined);
 	assert.ok(Object.hasOwn(workflow.on, "workflow_dispatch"));
-	const publishSteps = workflow.jobs["publish-draft"].steps;
-	const evidenceDownload = publishSteps.findIndex(
+	const evidenceDownload = assembly.steps.findIndex(
 		(step) => step.with?.pattern === "signing-evidence-*-apple-darwin",
 	);
-	const publicationIndex = publishSteps.findIndex((step) =>
-		step.run?.includes("gh release create"),
-	);
-	assert.ok(evidenceDownload >= 0 && evidenceDownload < publicationIndex);
-	const publicationStep = publishSteps[publicationIndex];
-	assert.equal(
-		publicationStep.if,
-		"github.event_name == 'push' && !contains(github.ref_name, '-signing.')",
-	);
+	const publicationIndex = draft.steps.findIndex((step) => step.run?.includes("gh release create"));
+	assert.ok(publicationIndex >= 0);
+	const publicationStep = draft.steps[publicationIndex];
+	assert.equal(draft.if, "github.event_name == 'push' && !contains(github.ref_name, '-signing.')");
 	const publication = publicationStep.run;
 	const create = publication.indexOf("gh release create");
 	assert.ok(
 		publication.indexOf("gh api --paginate") >= 0 &&
 			publication.indexOf("gh api --paginate") < create,
 	);
-	const assemblyIndex = publishSteps.findIndex((step) =>
+	const assemblyIndex = assembly.steps.findIndex((step) =>
 		step.run?.includes("macos-updater.mjs manifest"),
 	);
-	assert.ok(assemblyIndex > evidenceDownload && assemblyIndex < publicationIndex);
-	assert.match(publishSteps[assemblyIndex].run, /tar -czf/);
-	assert.match(
-		publication,
-		/gh release create .*--draft .*signing-evidence\.tar\.gz.*latest\.json/,
+	const feedIndex = assembly.steps.findIndex((step) => step.with?.name === "macos-updater-feed");
+	const stagingIndex = assembly.steps.findIndex(
+		(step) => step.name === "Stage verified draft assets",
 	);
+	const draftUpload = assembly.steps.findIndex((step) => step.with?.name === "macos-draft-assets");
+	const draftDownload = draft.steps.findIndex((step) => step.with?.name === "macos-draft-assets");
+	assert.ok(evidenceDownload >= 0 && evidenceDownload < assemblyIndex);
+	assert.ok(
+		assemblyIndex < feedIndex && assemblyIndex < stagingIndex && stagingIndex < draftUpload,
+	);
+	assert.ok(draftDownload >= 0 && draftDownload < publicationIndex);
+	assert.match(assembly.steps[assemblyIndex].run, /tar -czf/);
+	assert.match(assembly.steps[stagingIndex].run, /cp .*signing-evidence\.tar\.gz.*latest\.json/);
+	assert.match(publication, /gh release create .*--draft .*draft-assets\/\*/);
 	assert.doesNotMatch(publication, /--clobber|gh release upload/);
 	assert.ok(
 		workflow.jobs.windows.steps.some(
