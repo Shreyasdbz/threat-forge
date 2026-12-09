@@ -90,6 +90,28 @@ export const githubReleaseSchema = z.object({
 /** The narrowed release payload the Worker returns and the frontend consumes. */
 export type GithubRelease = z.infer<typeof githubReleaseSchema>;
 
+export const releasePlatforms = ["macos", "windows", "linux"] as const;
+export type ReleasePlatform = (typeof releasePlatforms)[number];
+
+export function releaseAssetPlatform(filename: string): ReleasePlatform | undefined {
+	const name = filename.toLowerCase();
+	if (name.endsWith(".dmg")) return "macos";
+	if (name.endsWith(".exe") || name.endsWith(".msi")) return "windows";
+	if (name.endsWith(".deb") || name.endsWith(".appimage") || name.endsWith(".rpm")) return "linux";
+}
+
+const platformFallbackSchema = githubReleaseSchema.pick({ tag_name: true, assets: true });
+const downloadReleaseSchema = githubReleaseSchema.extend({
+	platform_fallbacks: z.partialRecord(z.enum(releasePlatforms), platformFallbackSchema).optional(),
+});
+
+export type DownloadRelease = z.infer<typeof downloadReleaseSchema>;
+
+export function parseDownloadRelease(raw: unknown): DownloadRelease | null {
+	const result = downloadReleaseSchema.safeParse(raw);
+	return result.success ? result.data : null;
+}
+
 /**
  * Validate and narrow an untrusted value to the release contract. Returns `null`
  * when the value does not match, so callers can fail closed without exposing the

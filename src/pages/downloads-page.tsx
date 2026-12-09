@@ -2,7 +2,7 @@ import { Apple, Download, Monitor } from "lucide-react";
 import type { ReactNode } from "react";
 import { Link } from "react-router-dom";
 import { useLatestRelease } from "@/hooks/use-latest-release";
-import type { OsType, PlatformAssets, ReleaseAsset } from "@/lib/github-releases";
+import type { LatestRelease, OsType, PlatformAssets, ReleaseAsset } from "@/lib/github-releases";
 import { formatBytes } from "@/lib/github-releases";
 import { FIRST_RUN_HELP_ANCHOR } from "./shared/first-run-help";
 import { PageShell } from "./shared/page-shell";
@@ -60,7 +60,13 @@ export function DownloadsPage() {
 						</div>
 					)}
 
-					{release && <AllPlatforms assets={release.assets} detectedOs={detectedOs} />}
+					{release && (
+						<AllPlatforms
+							assets={release.assets}
+							fallbackVersions={release.fallbackVersions}
+							detectedOs={detectedOs}
+						/>
+					)}
 
 					{/* Rendered for the resolved and the failed branch alike: the failed branch still
 					    sends people to GitHub to download the very same builds. */}
@@ -98,7 +104,15 @@ function LoadingSkeleton() {
 	);
 }
 
-function AllPlatforms({ assets, detectedOs }: { assets: PlatformAssets; detectedOs: OsType }) {
+function AllPlatforms({
+	assets,
+	fallbackVersions,
+	detectedOs,
+}: {
+	assets: PlatformAssets;
+	fallbackVersions: LatestRelease["fallbackVersions"];
+	detectedOs: OsType;
+}) {
 	return (
 		<div className="mt-12">
 			<div className="grid gap-6 sm:grid-cols-3">
@@ -107,6 +121,7 @@ function AllPlatforms({ assets, detectedOs }: { assets: PlatformAssets; detected
 					title="macOS"
 					icon={<Apple className="h-6 w-6" />}
 					assets={assets.macos}
+					fallbackVersion={fallbackVersions?.macos}
 					highlighted={detectedOs === "macos"}
 				/>
 				<PlatformCard
@@ -114,6 +129,7 @@ function AllPlatforms({ assets, detectedOs }: { assets: PlatformAssets; detected
 					title="Windows"
 					icon={<Monitor className="h-6 w-6" />}
 					assets={assets.windows}
+					fallbackVersion={fallbackVersions?.windows}
 					highlighted={detectedOs === "windows"}
 				/>
 				<PlatformCard
@@ -121,6 +137,7 @@ function AllPlatforms({ assets, detectedOs }: { assets: PlatformAssets; detected
 					title="Linux"
 					icon={<Monitor className="h-6 w-6" />}
 					assets={assets.linux}
+					fallbackVersion={fallbackVersions?.linux}
 					highlighted={detectedOs === "linux"}
 				/>
 			</div>
@@ -133,12 +150,14 @@ function PlatformCard({
 	title,
 	icon,
 	assets,
+	fallbackVersion,
 	highlighted,
 }: {
 	os: Exclude<OsType, "unknown">;
 	title: string;
 	icon: ReactNode;
 	assets: ReleaseAsset[];
+	fallbackVersion: string | undefined;
 	highlighted: boolean;
 }) {
 	const primary = assets[0];
@@ -163,6 +182,11 @@ function PlatformCard({
 				<p className="mt-4 text-sm text-muted-foreground">No builds available yet.</p>
 			) : (
 				<>
+					{fallbackVersion && (
+						<p className="mt-2 text-sm text-muted-foreground">
+							Latest for {title}: {fallbackVersion}
+						</p>
+					)}
 					{highlighted && primary && (
 						<a
 							href={primary.downloadUrl}

@@ -1,12 +1,20 @@
-import { type GithubRelease, parseGithubRelease } from "../src/lib/github-release-schema";
+import {
+	type DownloadRelease,
+	type GithubRelease,
+	parseDownloadRelease,
+	parseGithubRelease,
+	type ReleasePlatform,
+	releaseAssetPlatform,
+	releasePlatforms,
+} from "../src/lib/github-release-schema";
 
 /**
  * Fixed upstream endpoint. The client cannot influence the URL, path, method, or
- * headers of this request — the route only ever asks GitHub for this repository's
- * latest release, so it cannot be turned into an open proxy.
+ * headers of these requests — the route only asks GitHub for this repository's
+ * releases, so it cannot be turned into an open proxy.
  */
-const GITHUB_LATEST_RELEASE_URL =
-	"https://api.github.com/repos/Shreyasdbz/threat-forge/releases/latest";
+const GITHUB_RELEASES_URL = "https://api.github.com/repos/Shreyasdbz/threat-forge/releases";
+const GITHUB_LATEST_RELEASE_URL = `${GITHUB_RELEASES_URL}/latest`;
 
 /** The one path this Worker owns; everything else delegates to static assets. */
 export const LATEST_RELEASE_PATH = "/api/latest-release";
@@ -213,6 +221,59 @@ async function fetchUpstreamRelease(): Promise<GithubRelease | null> {
 	return release;
 }
 
+async function addPlatformFallbacks(latest: GithubRelease): Promise<DownloadRelease> {
+	const latestDate = Date.parse(latest.published_at ?? "");
+	const available = new Set(latest.assets.map((asset) => releaseAssetPlatform(asset.name)));
+	const missing = releasePlatforms.filter((platform) => !available.has(platform));
+	if (!Number.isFinite(latestDate) || missing.length === 0) return latest;
+
+	const signal = AbortSignal.timeout(UPSTREAM_TIMEOUT_MS);
+	const fallbacks: NonNullable<DownloadRelease["platform_fallbacks"]> = {};
+	const newestDates: Partial<Record<ReleasePlatform, number>> = {};
+	const pageSize = 100;
+	try {
+		for (let page = 1; ; page++) {
+			const response = await fetch(`${GITHUB_RELEASES_URL}?per_page=${pageSize}&page=${page}`, {
+				headers: UPSTREAM_HEADERS,
+				signal,
+			});
+			if (!response.ok) throw new Error("Release history request failed");
+			const raw: unknown = await response.json();
+			if (!Array.isArray(raw)) throw new Error("Invalid release history");
+			const entries: unknown[] = raw;
+			for (const entry of entries) {
+				if (
+					!entry ||
+					typeof entry !== "object" ||
+					!("draft" in entry) ||
+					entry.draft !== false ||
+					!("prerelease" in entry) ||
+					entry.prerelease !== false
+				)
+					continue;
+				const candidate = parseGithubRelease(entry);
+				if (!candidate || candidate.tag_name === latest.tag_name) continue;
+				const published = Date.parse(candidate.published_at ?? "");
+				if (!Number.isFinite(published) || published >= latestDate) continue;
+				for (const platform of missing) {
+					if (published <= (newestDates[platform] ?? Number.NEGATIVE_INFINITY)) continue;
+					const assets = candidate.assets.filter(
+						(asset) => releaseAssetPlatform(asset.name) === platform,
+					);
+					if (assets.length === 0) continue;
+					newestDates[platform] = published;
+					fallbacks[platform] = { tag_name: candidate.tag_name, assets };
+				}
+			}
+			if (raw.length < pageSize) break;
+		}
+	} catch {
+		console.warn("latest-release: release history unavailable");
+		return latest;
+	}
+	return Object.keys(fallbacks).length ? { ...latest, platform_fallbacks: fallbacks } : latest;
+}
+
 /**
  * Does a stored response still hold something this contract accepts?
  *
@@ -225,7 +286,7 @@ async function fetchUpstreamRelease(): Promise<GithubRelease | null> {
  */
 async function storedReleaseIsValid(stored: Response): Promise<boolean> {
 	try {
-		return parseGithubRelease(await stored.clone().json()) !== null;
+		return parseDownloadRelease(await stored.clone().json()) !== null;
 	} catch {
 		return false;
 	}
@@ -242,7 +303,7 @@ async function storedReleaseIsValid(stored: Response): Promise<boolean> {
  * module's private memory — and the cost is one `JSON.parse` of a few kilobytes on
  * a path that only runs while GitHub is refusing us.
  */
-async function readLastKnownGood(cache: Cache, key: Request): Promise<GithubRelease | null> {
+async function readLastKnownGood(cache: Cache, key: Request): Promise<DownloadRelease | null> {
 	const stored = await cache.match(key);
 	if (!stored) {
 		return null;
@@ -256,7 +317,7 @@ async function readLastKnownGood(cache: Cache, key: Request): Promise<GithubRele
 		return null;
 	}
 
-	const release = parseGithubRelease(raw);
+	const release = parseDownloadRelease(raw);
 	if (!release) {
 		logUnavailable("fallback-unreadable");
 		return null;
@@ -323,8 +384,8 @@ export async function handleLatestRelease(
 		logUnavailable("freshness-unreadable");
 	}
 
-	const release = await fetchUpstreamRelease();
-	if (!release) {
+	const latest = await fetchUpstreamRelease();
+	if (!latest) {
 		const lastKnownGood = await readLastKnownGood(cache, fallbackKey);
 		if (!lastKnownGood) {
 			return errorResponse(502);
@@ -347,6 +408,7 @@ export async function handleLatestRelease(
 		});
 	}
 
+	const release = await addPlatformFallbacks(latest);
 	const response = jsonResponse(release, {
 		status: 200,
 		headers: {

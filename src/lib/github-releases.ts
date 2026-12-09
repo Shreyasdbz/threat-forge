@@ -1,4 +1,9 @@
-import { parseGithubRelease } from "./github-release-schema";
+import {
+	parseDownloadRelease,
+	type ReleasePlatform,
+	releaseAssetPlatform,
+	releasePlatforms,
+} from "./github-release-schema";
 
 /**
  * Same-origin release endpoint served by the site's Cloudflare Worker
@@ -11,7 +16,7 @@ export const LATEST_RELEASE_ENDPOINT = "/api/latest-release";
 const CACHE_KEY = "tf-latest-release-v2";
 const CACHE_TTL_MS = 5 * 60 * 1000; // 5 minutes
 
-export type OsType = "macos" | "windows" | "linux" | "unknown";
+export type OsType = ReleasePlatform | "unknown";
 
 export interface ReleaseAsset {
 	name: string;
@@ -30,6 +35,7 @@ export interface LatestRelease {
 	publishedAt: string;
 	releaseUrl: string;
 	assets: PlatformAssets;
+	fallbackVersions?: Partial<Record<ReleasePlatform, string>>;
 }
 
 /**
@@ -56,20 +62,13 @@ export function categorizeAssets(
 	const result: PlatformAssets = { macos: [], windows: [], linux: [] };
 
 	for (const asset of assets) {
-		const name = asset.name.toLowerCase();
-		const entry: ReleaseAsset = {
+		const platform = releaseAssetPlatform(asset.name);
+		if (!platform) continue;
+		result[platform].push({
 			name: asset.name,
 			downloadUrl: asset.browser_download_url,
 			size: asset.size,
-		};
-
-		if (name.endsWith(".dmg")) {
-			result.macos.push(entry);
-		} else if (name.endsWith(".exe") || name.endsWith(".msi")) {
-			result.windows.push(entry);
-		} else if (name.endsWith(".deb") || name.endsWith(".appimage") || name.endsWith(".rpm")) {
-			result.linux.push(entry);
-		}
+		});
 	}
 
 	return result;
@@ -105,7 +104,7 @@ export async function fetchLatestRelease(): Promise<LatestRelease> {
 
 	// The Worker already validated the upstream JSON; re-validate the response
 	// here so a malformed body fails closed instead of rendering "unknown".
-	const parsed = parseGithubRelease(await response.json());
+	const parsed = parseDownloadRelease(await response.json());
 	if (!parsed) {
 		throw new Error("Release lookup returned malformed data");
 	}
@@ -115,6 +114,15 @@ export async function fetchLatestRelease(): Promise<LatestRelease> {
 		releaseUrl: parsed.html_url,
 		assets: categorizeAssets(parsed.assets),
 	};
+	for (const platform of releasePlatforms) {
+		const fallback = parsed.platform_fallbacks?.[platform];
+		if (!fallback || release.assets[platform].length > 0) continue;
+		const assets = categorizeAssets(fallback.assets)[platform];
+		if (assets.length === 0) continue;
+		release.assets[platform] = assets;
+		release.fallbackVersions ??= {};
+		release.fallbackVersions[platform] = fallback.tag_name;
+	}
 
 	// Cache result
 	const cacheEntry: CachedRelease = {
