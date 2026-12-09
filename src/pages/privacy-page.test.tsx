@@ -6,10 +6,8 @@ import tauriConfigSource from "../../src-tauri/tauri.conf.json?raw";
 import { PrivacyPage } from "./privacy-page";
 
 /**
- * The privacy page states what the desktop app sends over the network, and that is only true
- * for one particular updater configuration. The two live in files nobody would think to change
- * together, so each assertion reads the real `tauri.conf.json` and only demands something of
- * the copy when the configuration makes the claim checkable (#259).
+ * Read the desktop updater configuration so changes to its endpoint or signing key
+ * surface in the tests for the privacy policy (#259).
  */
 
 const tauriConfigSchema = z.object({
@@ -61,13 +59,14 @@ describe("Privacy page auto-updater section", () => {
 		expect(text).not.toContain("no personally identifiable information is transmitted");
 	});
 
-	it("describes updates as unavailable for as long as releases are unsigned", () => {
-		expect(
-			updater.pubkey,
-			"a signing pubkey was configured — the privacy copy still says updates are not switched on",
-		).toBe("");
-
+	it("explains signature verification and the manual download option", () => {
+		expect(updater.pubkey.trim(), "privacy policy describes a built-in public key").not.toBe("");
 		const text = privacyText();
-		expect(text).toContain("Automatic updates are not switched on yet");
+		expect(text).toContain(
+			"Before installing an update, the app verifies its signature against the public key built into the app.",
+		);
+		expect(text).toContain(
+			"If no signed update is available, you can download the latest release from threatforge.dev.",
+		);
 	});
 });
