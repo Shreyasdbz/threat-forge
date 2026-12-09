@@ -23,7 +23,7 @@ and the waiver has to say what users experience because of it.
 | macOS Developer ID and notarization | Both architectures passed historical [rehearsal 37157124605](https://github.com/Shreyasdbz/threat-forge/actions/runs/37157124605) and downloaded app/DMG trust checks. Clean-machine owner validation remains. | [#51](https://github.com/Shreyasdbz/threat-forge/issues/51) |
 | Tauri updater signing | Public key, private signing key, manifest, and update verification remain | [#49](https://github.com/Shreyasdbz/threat-forge/issues/49) |
 
-The `Production` environment gates Windows/macOS signing and draft publication after validation. Linux receives no Apple or Azure credentials. Windows alone has OIDC token permission and authenticates from protected environment variables; the workflow has no client-secret fallback. Legacy repository secrets remain until verified replacement and authorized retirement. Reserved `v<app-version>-signing.<number>` tag pushes and manual dispatch retain Actions artifacts without creating a release; only ordinary successful release-tag pushes can create a draft after every platform's downloaded hashes are verified. Manual dispatch also requires this workflow on the default branch.
+The `Production` environment gates Windows/macOS signing and macOS draft creation after validation. Linux receives no Apple or Azure credentials. Windows alone has OIDC token permission and authenticates from protected environment variables; the workflow has no client-secret fallback. Only the two macOS builds gate the macOS draft. Linux and Windows artifacts remain in Actions; they are not attached to this draft. Reserved `v<app-version>-signing.<number>` tag pushes and manual dispatch retain Actions artifacts without creating a release. Manual dispatch also requires this workflow on the default branch.
 
 ### Recorded waivers
 
@@ -153,8 +153,8 @@ Monitor the workflow at: `Actions > Release > vX.Y.Z`.
 ### 8. Verify the Release
 
 1. Check GitHub Releases page for the draft release
-2. Confirm the draft carries all expected containers: Linux deb/rpm/AppImage, Windows NSIS/MSI, and both macOS DMGs/app archives. Signing or verification failure prevents draft creation; an unset WINDOWS_SIGNING also blocks ordinary push-triggered publication. A protected rehearsal signs Windows regardless of this rollout switch, uploads Actions artifacts and creates no release. Use a separately approved reserved `v<app-version>-signing.<number>` tag for pre-merge proof. Download those artifacts for first activation; never enable the switch merely because a build step exited successfully.
-3. Download binaries for each platform and smoke test:
+2. Confirm the draft carries both macOS DMGs, both notarized app archives and their updater signatures, signing evidence, and one `latest.json`. A macOS signing or verification failure prevents draft creation. `WINDOWS_SIGNING` controls the independent Windows job only. A protected rehearsal uploads Actions artifacts and creates no release. Use a separately approved reserved `v<app-version>-signing.<number>` tag and verify the downloads before enabling Windows signing.
+3. Smoke-test the macOS draft downloads and, when qualifying the independent Windows build, its Actions downloads:
    - On Windows, verify both installer signatures, intended publisher, timestamps, installed main/helper and actual NSIS uninstaller. Observe clean-machine SmartScreen/UAC presentation; a valid signature does not guarantee immediate reputation.
    - On macOS, verify both architecture downloads, app/DMG notarization tickets and Gatekeeper acceptance. Launch with quarantine active on clean compatible Macs without an override. The historical v0.3.0 waiver does not authorize new unsigned builds.
    - App launches without errors
@@ -162,16 +162,14 @@ Monitor the workflow at: `Actions > Release > vX.Y.Z`.
    - Import a `.tm7` file (File > Import) — elements, flows, boundaries, and threats appear on canvas
    - AI chat works (with valid API key): model selector, chat sessions, stop generating, markdown rendering
    - STRIDE analysis runs
-4. Verify release checksums, signing evidence, and workflow logs are retained with the draft
-   release. Updater artifacts are absent until #49 lands; releasing without them requires a
-   recorded waiver in [Release Readiness](#release-readiness).
+4. Verify the macOS checksums and signing evidence and follow [Rehearsing macOS updates](rehearsing-macos-updates.md) before first publication. Linux and Windows do not yet have updater entries.
 5. Write the release notes and publish the draft release (click "Publish release" on GitHub)
 6. Deploy the website so `/downloads` resolves the new release — see
    [Deploying the website](deploying-the-website.md)
 
 ### 9. Post-Release
 
-- Once #49 enables updater publication, verify its manifest and separately signed updater bundles. Platform signing alone does not enable the updater.
+- Fetch `/releases/latest/download/latest.json` after publishing the release as latest. Check its version, both macOS entries, and their download URLs.
 - Announce on relevant channels
 - Close related GitHub milestones/issues
 
@@ -201,7 +199,7 @@ users are being asked to install.
 | Production deployment is waiting | The owner who did not push the tag must approve the protected environment |
 | macOS build fails signing | Check the Apple Developer secrets and certificate validity tracked in issue #51 |
 | Windows build fails signing | Check Azure credentials, Artifact Signing metadata, and issue #50 |
-| Updater artifacts are absent | Expected until #49 lands. Publishing without them needs a recorded waiver |
+| Updater endpoint returns 404 | Confirm the release is public and marked latest, contains `latest.json`, and is not a draft or prerelease. Use the rehearsal feed before publication. |
 | A platform build, signing check, or evidence download failed | Read the failing job log. The workflow stops before draft creation. |
 | A draft exists with missing assets or signing evidence | Keep it unpublished. Compare its assets with the verified outputs of that run. The workflow refuses to recreate drafts for an existing tag. Have the owner recover the missing assets from the verified run, then repeat the full draft verification before publishing. |
 | Release workflow doesn't trigger | Ensure tag matches `v*` pattern |

@@ -21,6 +21,18 @@ dmg="$base/dmg/Threat Forge_${version}_${suffix}.dmg"
 archive="$base/macos/Threat.Forge_${suffix}.app.tar.gz"
 [[ -d "$app" && -f "$dmg" ]] || fail 'Expected app and DMG are missing'
 [[ -f "$archive" ]] || fail 'Expected app archive is missing'
+# Tauri's tar extractor strips one path component and does not restore AppleDouble metadata.
+python3 - "$archive" <<'PYTHON'
+import pathlib, sys, tarfile
+with tarfile.open(sys.argv[1], "r:gz") as archive:
+    for member in archive.getmembers():
+        path = pathlib.PurePosixPath(member.name)
+        if (path.is_absolute() or not path.parts or path.parts[0] != "Threat Forge.app"
+                or any(part == ".." or part.startswith("._") for part in path.parts)
+                or not (member.isfile() or member.isdir())
+                or (len(path.parts) == 1 and not member.isdir())):
+            raise SystemExit("App archive contains an unexpected entry")
+PYTHON
 mkdir -p "$2"
 evidence=$(cd "$2" && pwd)
 verify_code() {
@@ -69,17 +81,6 @@ mounted=true
 verify_app "$mount_dir/Threat Forge.app" mounted
 shasum -a 256 "$dmg" > "$evidence/SHA256SUMS"
 archive_dir=$(mktemp -d "${TMPDIR:-/tmp}/threatforge-archive.XXXXXX")
-# Only the archive just created from the verified app is a release candidate.
-python3 - "$archive" <<'PYTHON'
-import pathlib, sys, tarfile
-with tarfile.open(sys.argv[1], "r:gz") as archive:
-    members = archive.getmembers()
-    for member in members:
-        path = pathlib.PurePosixPath(member.name)
-        if path.is_absolute() or ".." in path.parts or not path.parts or path.parts[0] not in ("Threat Forge.app", "._Threat Forge.app") or not (member.isfile() or member.isdir()):
-            raise SystemExit("App archive contains an unexpected entry")
-PYTHON
-# BSD tar restores AppleDouble metadata, including the stapled app ticket.
 tar -xzf "$archive" -C "$archive_dir"
 verify_app "$archive_dir/Threat Forge.app" archive
 shasum -a 256 "$archive" >> "$evidence/SHA256SUMS"

@@ -32,7 +32,11 @@ test("tag validation accepts the configured release and reserved rehearsal tags,
 			0,
 		);
 	}
-	assert.match(workflow.jobs["publish-draft"].if, /!contains\(github.ref_name, '-signing\.'\)/);
+	assert.match(
+		workflow.jobs["publish-draft"].steps.find((step) => step.name === "Create a new macOS draft")
+			.if,
+		/!contains\(github.ref_name, '-signing\.'\)/,
+	);
 	const gate = workflow.jobs.windows.steps.find(
 		(entry) => entry.name === "Require verified rollout for release pushes",
 	);
@@ -64,7 +68,7 @@ test("only the protected Windows job can mint Azure tokens; Apple credentials st
 	);
 });
 
-test("native package verification precedes every signing-job asset upload and all platforms gate the draft", () => {
+test("native package verification precedes asset uploads and only macOS gates the draft", () => {
 	for (const platform of ["windows", "macos"]) {
 		const steps = workflow.jobs[platform].steps;
 		const verifier = steps.findIndex((step) =>
@@ -75,33 +79,63 @@ test("native package verification precedes every signing-job asset upload and al
 			if (step.uses?.startsWith("actions/upload-artifact@")) assert.ok(index > verifier);
 		}
 	}
-	assert.deepEqual(workflow.jobs["publish-draft"].needs, ["linux", "windows", "macos"]);
-	assert.equal(
-		workflow.jobs["publish-draft"].if,
-		"github.event_name == 'push' && !contains(github.ref_name, '-signing.')",
-	);
+	assert.deepEqual(workflow.jobs["publish-draft"].needs, ["macos"]);
 	assert.ok(Object.hasOwn(workflow.on, "workflow_dispatch"));
 	const publishSteps = workflow.jobs["publish-draft"].steps;
 	const evidenceDownload = publishSteps.findIndex(
-		(step) => step.with?.pattern === "signing-evidence-*",
+		(step) => step.with?.pattern === "signing-evidence-*-apple-darwin",
 	);
 	const publicationIndex = publishSteps.findIndex((step) =>
 		step.run?.includes("gh release create"),
 	);
 	assert.ok(evidenceDownload >= 0 && evidenceDownload < publicationIndex);
-	const publication = publishSteps[publicationIndex].run;
+	const publicationStep = publishSteps[publicationIndex];
+	assert.equal(
+		publicationStep.if,
+		"github.event_name == 'push' && !contains(github.ref_name, '-signing.')",
+	);
+	const publication = publicationStep.run;
 	const create = publication.indexOf("gh release create");
-	for (const prerequisite of ["release-artifacts.mjs verify", "tar -czf", "gh api --paginate"]) {
-		const index = publication.indexOf(prerequisite);
-		assert.ok(index >= 0 && index < create, `${prerequisite} must precede draft creation`);
-	}
-	assert.match(publication, /gh release create .*--draft .*"\$evidence"/);
+	assert.ok(
+		publication.indexOf("gh api --paginate") >= 0 &&
+			publication.indexOf("gh api --paginate") < create,
+	);
+	const assemblyIndex = publishSteps.findIndex((step) =>
+		step.run?.includes("macos-updater.mjs manifest"),
+	);
+	assert.ok(assemblyIndex > evidenceDownload && assemblyIndex < publicationIndex);
+	assert.match(publishSteps[assemblyIndex].run, /tar -czf/);
+	assert.match(
+		publication,
+		/gh release create .*--draft .*signing-evidence\.tar\.gz.*latest\.json/,
+	);
 	assert.doesNotMatch(publication, /--clobber|gh release upload/);
 	assert.ok(
 		workflow.jobs.windows.steps.some(
 			(step) => step.if?.includes("WINDOWS_SIGNING != 'true'") && step.run.startsWith("throw "),
 		),
 	);
+});
+
+test("macOS signs the native-verified bytes, verifies with the public key and uploads only afterward", () => {
+	const steps = workflow.jobs.macos.steps;
+	const native = steps.findIndex((step) => step.run?.includes("sign-macos.sh"));
+	const signer = steps.findIndex((step) => step.run?.includes("signer sign --app-version"));
+	const verify = steps.findIndex((step) => step.run?.includes("macos-updater.mjs verify"));
+	const collect = steps.findIndex((step) => step.run?.includes("release-artifacts.mjs collect"));
+	assert.ok(native >= 0 && native < signer && signer < verify && verify < collect);
+	const privateKeySteps = Object.values(workflow.jobs).flatMap((job) =>
+		job.steps.filter((step) => JSON.stringify(step).includes("secrets.TAURI_SIGNING_PRIVATE_KEY")),
+	);
+	assert.deepEqual(privateKeySteps, [steps[signer]]);
+	const { endpoints, pubkey, requireSignedVersion } = JSON.parse(
+		readFileSync("src-tauri/tauri.conf.json", "utf8"),
+	).plugins.updater;
+	assert.deepEqual(endpoints, [
+		"https://github.com/Shreyasdbz/threat-forge/releases/latest/download/latest.json",
+	]);
+	assert.ok(pubkey);
+	assert.equal(requireSignedVersion, true);
 });
 
 test("third-party release actions use immutable commit pins and signing jobs never cache target outputs", () => {

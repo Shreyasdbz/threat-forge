@@ -30,6 +30,7 @@
 			"endpoints": [
 				"https://github.com/Shreyasdbz/threat-forge/releases/latest/download/latest.json"
 			],
+			"requireSignedVersion": true,
 			"pubkey": "dW50cnVzdGVkIGNvbW1lbnQ6IG1pbmlzaWduIHB1YmxpYyBrZXk6IDVCMjYzOUVDNkJERDVDQkYKUldTL1hOMXI3RGttVzBPdlkwZWREQkNia0VKaGhLYW5aL0dZQkM1UStJVXlFcTc1WFBqTVRDNEcK"
 		}
 	},

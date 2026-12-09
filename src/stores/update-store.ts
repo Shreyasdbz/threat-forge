@@ -63,8 +63,7 @@ export const useUpdateStore = create<UpdateState>()(
 					});
 				} catch (err) {
 					// A failed check is recorded as one, not passed off as a check that found
-					// nothing. The app cannot install an update until releases are signed, so this
-					// is the expected path today and the user is entitled to know it (#259).
+					// nothing (#259).
 					// The timestamp is still written, because it throttles the retry.
 					const message = err instanceof Error ? err.message : String(err);
 					set({ lastCheckTime: Date.now(), checkError: message });

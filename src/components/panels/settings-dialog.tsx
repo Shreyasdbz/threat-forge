@@ -325,9 +325,9 @@ function UpdatesSection() {
 
 			<div className="border-t border-border pt-4">
 				<p className="text-editor-caption text-muted-foreground">
-					Threat Forge looks for a new version when you open it, at most once a day. Installing one
-					needs a signed release, and releases are not signed yet, so the check has nothing valid to
-					find. New versions are a download from threatforge.dev until that changes.
+					Threat Forge checks for updates when you open it, at most once a day. The app verifies an
+					update's signature before installing it. If no signed update is available for your
+					platform, visit threatforge.dev for downloads.
 				</p>
 			</div>
 		</div>

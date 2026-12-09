@@ -166,11 +166,16 @@ describe("SettingsDialog", () => {
 			expect(screen.queryByText(/running the latest version/)).not.toBeInTheDocument();
 		});
 
-		it("does not promise signature verification that no release carries", () => {
+		it("explains signature verification and the fallback when no signed update is available", () => {
 			openUpdates();
 
 			expect(screen.queryByText(/verified with a cryptographic signature/)).not.toBeInTheDocument();
-			expect(screen.getByText(/releases are not signed yet/)).toBeInTheDocument();
+			expect(
+				screen.getByText(/verifies an update's signature before installing it/),
+			).toBeInTheDocument();
+			expect(
+				screen.getByText(/no signed update is available for your platform/),
+			).toBeInTheDocument();
 		});
 	});
 });
