@@ -21,7 +21,7 @@ import type { IconEntry, IconProvenance } from "@/lib/registry/types";
 const LUCIDE: IconProvenance = {
 	project: "Lucide",
 	sourceUrl: "https://github.com/lucide-icons/lucide",
-	sourceRef: "1.84.0",
+	sourceRef: "1.89.0",
 	license: "ISC",
 	copyright: "Copyright (c) 2026 Lucide Icons and Contributors",
 };
@@ -30,7 +30,7 @@ const LUCIDE: IconProvenance = {
 const FEATHER_VIA_LUCIDE: IconProvenance = {
 	project: "Feather (via Lucide)",
 	sourceUrl: "https://github.com/lucide-icons/lucide",
-	sourceRef: "1.84.0",
+	sourceRef: "1.89.0",
 	license: "MIT",
 	copyright: "Copyright (c) 2013-present Cole Bemis",
 };
