@@ -852,6 +852,38 @@ describe("canvas-store", () => {
 			expect(updated?.elements[0].position).toEqual({ x: -30, y: 50 });
 		});
 
+		it("only changes members whose centers cross a boundary during a resize", () => {
+			const model = createTestModel();
+			model.trust_boundaries[0].position = { x: 100, y: 100 };
+			model.trust_boundaries[0].size = { width: 400, height: 300 };
+			model.trust_boundaries[0].contains = ["process-1"];
+			model.elements[0].position = { x: 380, y: 50 };
+			model.elements[1].position = { x: 450, y: 150 };
+			useModelStore.getState().setModel(model, null);
+			const canvas = useCanvasStore.getState();
+			canvas.syncFromModel();
+			const members = () => useModelStore.getState().model?.trust_boundaries[0].contains;
+			const resize = (width: number) => {
+				canvas.onNodesChange([
+					{
+						id: "boundary-1",
+						type: "dimensions",
+						resizing: true,
+						setAttributes: true,
+						dimensions: { width, height: 300 },
+					},
+				]);
+				canvas.resizeTrustBoundary("boundary-1", { width, height: 300 });
+			};
+
+			resize(450);
+			expect(members()).toEqual(["process-1"]);
+			resize(500);
+			expect(members()).toEqual(["process-1", "data-store-1"]);
+			resize(470);
+			expect(members()).toEqual(["data-store-1"]);
+		});
+
 		it("restores boundary dimensions and membership on undo without diagrams", () => {
 			const model = createTestModel();
 			model.diagrams = [];
