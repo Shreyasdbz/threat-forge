@@ -49,6 +49,11 @@ export interface ChangelogEntry {
  */
 export const CHANGELOG: ChangelogEntry[] = [
 	{
+		version: "0.3.1",
+		date: "2026-12-09",
+		changes: ["Download and install signed updates from the macOS app"],
+	},
+	{
 		version: "0.3.0",
 		date: "2026-07-26",
 		changes: [
