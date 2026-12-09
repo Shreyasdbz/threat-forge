@@ -314,6 +314,23 @@ describe("clipboard-store", () => {
 			});
 		});
 
+		it("does not claim original elements when pasting a boundary", () => {
+			const model = createTestModel();
+			model.elements[1].position = { x: 300, y: 300 };
+			useModelStore.getState().setModel(model, null);
+			useCanvasStore.getState().syncFromModel();
+			selectNodes("boundary-1");
+			useClipboardStore.getState().copySelected();
+			useClipboardStore.getState().paste();
+
+			const pasted = useModelStore.getState().model;
+			expect(pasted?.trust_boundaries.map(({ contains }) => contains)).toEqual([
+				["el-1", "el-2"],
+				[],
+			]);
+			expect(pasted?.elements[1].position).toEqual({ x: 300, y: 300 });
+		});
+
 		it("increments offset on multiple pastes", () => {
 			setupCanvas();
 			selectNodes("el-1");

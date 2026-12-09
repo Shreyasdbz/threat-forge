@@ -199,7 +199,7 @@ export const useClipboardStore = create<ClipboardState>((set, get) => ({
 				trust_boundaries: [...model.trust_boundaries, ...newBoundaries],
 			},
 			[...newBoundaryNodes, ...deselectedOld, ...newElementNodes],
-			new Set([...newBoundaryNodes, ...newElementNodes].map((node) => node.id)),
+			new Set(newElementNodes.map((node) => node.id)),
 		);
 
 		useCanvasStore.setState({
