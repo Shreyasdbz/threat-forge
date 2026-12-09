@@ -93,7 +93,8 @@ test.describe("Accessibility audit", () => {
 		await setReduceMotion(page, true);
 		const settings = page.getByTestId("settings-dialog");
 
-		const reducedMotionTip = await tip.innerText();
+		const reducedMotionTip = (await tip.textContent()) ?? "";
+		expect(reducedMotionTip.trim()).not.toBe("");
 		await page.clock.runFor(7400);
 		await expect(tip).toHaveText(reducedMotionTip);
 		await expect
@@ -217,7 +218,8 @@ test.describe("Accessibility audit", () => {
 		const tip = page.getByTestId("rotating-tip-contrast-target");
 		await expect(tip).toBeVisible();
 		await setReduceMotion(page, true);
-		const initialTip = await tip.innerText();
+		const initialTip = (await tip.textContent()) ?? "";
+		expect(initialTip.trim()).not.toBe("");
 		await page.clock.pauseAt(await page.evaluate(() => Date.now() + 1000));
 		await setReduceMotion(page, false);
 		await expect
