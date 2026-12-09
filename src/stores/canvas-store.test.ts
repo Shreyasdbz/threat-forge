@@ -1,8 +1,12 @@
 import { beforeEach, describe, expect, it } from "vitest";
+import { boundaryToNode, elementToNode } from "@/lib/canvas-projection";
+import { captureCanvasIntoModel } from "@/lib/model-capture";
 import { buildLayoutFromModel } from "@/lib/model-layout-utils";
+import { analyzeStride } from "@/lib/stride-engine";
 import type { ThreatModel } from "@/types/threat-model";
 import { useCanvasInstanceStore } from "./canvas-instance-store";
 import { useCanvasStore } from "./canvas-store";
+import { reconcileBoundaryMembership } from "./canvas-store-factory";
 import { restoreHistorySnapshot, useHistoryStore } from "./history-store";
 import { useModelStore } from "./model-store";
 
@@ -68,6 +72,53 @@ describe("canvas-store", () => {
 		useHistoryStore.setState({ past: [], future: [] });
 	});
 
+	it.each([
+		["drag out of inner into outer", "inner", 80, 240, 200, 200, "element", "outer"],
+		["drag stale member into inner", "outer", 460, 80, 200, 200, "element", "inner"],
+		["drag inside both chooses smaller", "outer", 80, 90, 200, 200, "element", "inner"],
+		["drag out of every boundary", "outer", 240, 460, 200, 200, "element", undefined],
+		["grow without reaching stale member", "inner", 240, 240, 200, 300, "inner", "inner"],
+		["grow around existing member", "outer", 140, 140, 200, 300, "inner", "inner"],
+		["shrink inner into outer", "inner", 140, 140, 300, 200, "inner", "outer"],
+		["leave non-smallest boundary", "inner", 80, 80, 200, 200, "outer", "inner"],
+		["paste member into overlap", "outer", 80, 80, 200, 200, "paste", "inner"],
+		["paste boundary leaves original alone", "outer", 80, 80, 200, 200, "none", "outer"],
+	] as const)("reconciles %s", (_name, parent, oldX, x, oldWidth, width, edit, expected) => {
+		const model = createTestModel();
+		const element = model.elements[0];
+		model.elements = [element];
+		const boundary = (id: string, width: number) => ({
+			id,
+			name: id,
+			contains: id === parent ? [element.id] : [],
+			size: { width, height: 200 },
+		});
+		model.trust_boundaries = [boundary("outer", 400), boundary("inner", width)];
+		const makeNodes = (left: number, innerWidth: number) => [
+			boundaryToNode(boundary("outer", 400), { x: 0, y: 0 }),
+			boundaryToNode(boundary("inner", innerWidth), { x: 20, y: 0 }),
+			{
+				...elementToNode(element, { x: left - (parent === "inner" ? 20 : 0), y: 40 }),
+				parentId: parent,
+			},
+		];
+		const edited = edit === "element" || edit === "paste" ? element.id : edit;
+		const result = reconcileBoundaryMembership(
+			model,
+			makeNodes(x, width),
+			new Set(edit === "none" ? [] : [edited]),
+			edit === "paste" ? [] : makeNodes(oldX, oldWidth),
+		);
+
+		expect(
+			result.model.trust_boundaries.filter((b) => b.contains.includes(element.id)).map((b) => b.id),
+		).toEqual(expected ? [expected] : []);
+		expect(result.nodes[2]).toMatchObject({
+			parentId: expected,
+			position: { x: x - (expected === "inner" ? 20 : 0), y: 40 },
+		});
+	});
+
 	it("syncs nodes and edges from model store", () => {
 		useModelStore.getState().setModel(createTestModel(), null);
 		useCanvasStore.getState().syncFromModel();
@@ -124,7 +175,7 @@ describe("canvas-store", () => {
 			focusable: false,
 			data: { architectureGroupId: "core", groupAccent: "#059669" },
 		});
-		expect(nodes[3]).toMatchObject({ parentId: "boundary-1", extent: "parent" });
+		expect(nodes[3]).toMatchObject({ parentId: "boundary-1" });
 		expect(edges[0].target).toBe("architecture-group:core");
 	});
 
@@ -282,7 +333,7 @@ describe("canvas-store", () => {
 
 		const processNode = useCanvasStore.getState().nodes.find((n) => n.id === "process-1");
 		expect(processNode?.parentId).toBe("boundary-1");
-		expect(processNode?.extent).toBe("parent");
+		expect(processNode?.extent).toBeUndefined();
 
 		const dataStoreNode = useCanvasStore.getState().nodes.find((n) => n.id === "data-store-1");
 		expect(dataStoreNode?.parentId).toBe("boundary-1");
@@ -426,6 +477,32 @@ describe("canvas-store", () => {
 		expect(boundary?.contains).toContain("comp-2");
 	});
 
+	it("adds and duplicates elements by their center while preserving their world position", () => {
+		const model = createTestModel();
+		model.trust_boundaries[0].position = { x: 100, y: 100 };
+		useModelStore.getState().setModel(model, null);
+		useCanvasStore.getState().syncFromModel();
+		const canvas = useCanvasStore.getState();
+		canvas.addElement("microservice", { x: 80, y: 150 });
+		const copy = canvas.duplicateElement("comp-2", { offset: { x: 10, y: 10 } });
+
+		const current = useModelStore.getState().model;
+		expect(current?.trust_boundaries[0].contains).toEqual([
+			"process-1",
+			"data-store-1",
+			"comp-2",
+			copy,
+		]);
+		expect(current?.elements.find((element) => element.id === "comp-2")?.position).toEqual({
+			x: -20,
+			y: 50,
+		});
+		expect(current?.elements.find((element) => element.id === copy)?.position).toEqual({
+			x: -10,
+			y: 60,
+		});
+	});
+
 	it("reads inline positions from model via pending layout", () => {
 		const model = createTestModel();
 		// Set inline positions on elements
@@ -564,7 +641,7 @@ describe("canvas-store", () => {
 		// The model should now have the post-drag position
 		const updatedModel = useModelStore.getState().model;
 		const updatedElement = updatedModel?.elements.find((e) => e.id === "process-1");
-		expect(updatedElement?.position).toEqual({ x: 500, y: 500 });
+		expect(updatedElement?.position).toEqual({ x: 520, y: 520 });
 		expect(useModelStore.getState().isDirty).toBe(true);
 	});
 
@@ -772,6 +849,120 @@ describe("canvas-store", () => {
 				.onNodesChange([{ id, type: "position", dragging: false, position }]);
 		}
 
+		it("commits create, drag and resize membership with stable world coordinates and undo", () => {
+			const model = createTestModel();
+			model.trust_boundaries = [];
+			model.elements[0].position = { x: 150, y: 120 };
+			model.elements[1].position = { x: 750, y: 120 };
+			useModelStore.getState().setModel(model, null);
+			useCanvasStore.getState().syncFromModel();
+			const current = () => useModelStore.getState().model as ThreatModel;
+			const members = () => current().trust_boundaries[0]?.contains;
+			const severities = () =>
+				analyzeStride(current())
+					.filter((threat) => threat.flow === "flow-1")
+					.map((t) => t.severity);
+			const noBoundary = severities();
+			useCanvasStore.getState().addTrustBoundary("Network", { x: 100, y: 100 });
+			expect(members()).toEqual(["process-1"]);
+			expect(current().elements[0].position).toEqual({ x: 50, y: 20 });
+			expect(severities()).not.toEqual(noBoundary);
+			dragNodeTo("data-store-1", { x: 380, y: 180 });
+			expect(members()).toEqual(["process-1", "data-store-1"]);
+			expect(current().elements[1].position).toEqual({ x: 280, y: 80 });
+			expect(severities()).toEqual(noBoundary);
+			useCanvasStore.getState().resizeTrustBoundary("boundary-1", { width: 220, height: 180 });
+			expect(members()).toEqual(["process-1"]);
+			expect(current().elements[1].position).toEqual({ x: 380, y: 180 });
+			const snapshot = useHistoryStore.getState().undo(current());
+			expect(snapshot?.trust_boundaries[0].contains).toEqual(["process-1", "data-store-1"]);
+			if (snapshot) restoreHistorySnapshot(snapshot);
+			useCanvasStore.getState().syncFromModel();
+			dragNodeTo("process-1", { x: -110, y: 20 });
+			expect(members()).toEqual(["data-store-1"]);
+			expect(current().elements[0].position).toEqual({ x: -10, y: 120 });
+			expect(
+				useCanvasStore.getState().nodes.find((node) => node.id === "process-1")?.parentId,
+			).toBeUndefined();
+		});
+
+		it("keeps a TM7-style member whose center remains inside when the boundary expands", () => {
+			const model = createTestModel();
+			model.trust_boundaries[0].position = { x: 100, y: 100 };
+			model.trust_boundaries[0].size = { width: 400, height: 300 };
+			model.elements[0].position = { x: -30, y: 50 };
+			useModelStore.getState().setModel(model, null);
+			useCanvasStore.getState().syncFromModel();
+
+			useCanvasStore.getState().resizeTrustBoundary("boundary-1", { width: 450, height: 350 });
+
+			const updated = useModelStore.getState().model;
+			expect(updated?.trust_boundaries[0].contains).toContain("process-1");
+			expect(updated?.elements[0].position).toEqual({ x: -30, y: 50 });
+		});
+
+		it("only changes members whose centers cross a boundary during a resize", () => {
+			const model = createTestModel();
+			model.trust_boundaries[0].position = { x: 100, y: 100 };
+			model.trust_boundaries[0].size = { width: 400, height: 300 };
+			model.trust_boundaries[0].contains = ["process-1"];
+			model.elements[0].position = { x: 380, y: 50 };
+			model.elements[1].position = { x: 450, y: 150 };
+			useModelStore.getState().setModel(model, null);
+			const canvas = useCanvasStore.getState();
+			canvas.syncFromModel();
+			const members = () => useModelStore.getState().model?.trust_boundaries[0].contains;
+			const resize = (width: number) => {
+				canvas.onNodesChange([
+					{
+						id: "boundary-1",
+						type: "dimensions",
+						resizing: true,
+						setAttributes: true,
+						dimensions: { width, height: 300 },
+					},
+				]);
+				canvas.resizeTrustBoundary("boundary-1", { width, height: 300 });
+			};
+
+			resize(450);
+			expect(members()).toEqual(["process-1"]);
+			resize(500);
+			expect(members()).toEqual(["process-1", "data-store-1"]);
+			resize(470);
+			expect(members()).toEqual(["data-store-1"]);
+		});
+
+		it("restores boundary dimensions and membership on undo without diagrams", () => {
+			const model = createTestModel();
+			model.diagrams = [];
+			model.trust_boundaries[0].size = { width: 400, height: 300 };
+			model.elements[0].position = { x: 225, y: 150 };
+			useModelStore.getState().setModel(model, null);
+			useCanvasStore.getState().syncFromModel();
+			useCanvasStore.getState().resizeTrustBoundary("boundary-1", { width: 200, height: 180 });
+			const resized = useModelStore.getState().model;
+			if (!resized) throw new Error("Missing resized model");
+			expect(resized.trust_boundaries[0].contains).not.toContain("process-1");
+
+			const snapshot = useHistoryStore.getState().undo(resized);
+			if (!snapshot) throw new Error("Missing undo snapshot");
+			restoreHistorySnapshot(snapshot);
+			expect(useModelStore.getState().model?.trust_boundaries[0].contains).toContain("process-1");
+			expect(
+				useCanvasStore.getState().nodes.find((node) => node.id === "boundary-1"),
+			).toMatchObject({
+				width: 400,
+				height: 300,
+				style: { width: 400, height: 300 },
+			});
+			const saved = captureCanvasIntoModel(snapshot, useCanvasStore.getState());
+			expect(saved.trust_boundaries[0]).toMatchObject({
+				size: { width: 400, height: 300 },
+				contains: ["process-1", "data-store-1"],
+			});
+		});
+
 		it("records one undo step and writes the dropped position into the model", () => {
 			useModelStore.getState().setModel(createTestModel(), null);
 			useCanvasStore.getState().syncFromModel();
@@ -780,7 +971,7 @@ describe("canvas-store", () => {
 
 			expect(useHistoryStore.getState().past).toHaveLength(1);
 			const element = useModelStore.getState().model?.elements.find((e) => e.id === "process-1");
-			expect(element?.position).toEqual({ x: 640, y: 480 });
+			expect(element?.position).toEqual({ x: 690, y: 530 });
 		});
 
 		it("leaves history and the model to the Alt+drag handler while an Alt+drag is active", () => {

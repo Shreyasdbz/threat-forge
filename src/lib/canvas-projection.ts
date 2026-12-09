@@ -236,20 +236,17 @@ export function projectCanvas(
 	const boundaryNodes: DfdNode[] = model.trust_boundaries.map((b, i) => {
 		const pos = resolvePosition(b.id, b.position, { x: 50 + i * 450, y: 50 });
 		const node = boundaryToNode(b, pos);
-		// Restore dimensions: saved layout > existing canvas > default
+		// Restore dimensions: saved layout > inline model > default
 		const saved = layoutPositions?.get(b.id);
-		const existing = existingNodes.get(b.id);
-		const w =
-			saved?.width ?? existing?.width ?? (existing?.style as Record<string, unknown>)?.width;
-		const h =
-			saved?.height ?? existing?.height ?? (existing?.style as Record<string, unknown>)?.height;
+		const w = saved?.width ?? node.width;
+		const h = saved?.height ?? node.height;
 		if (w != null && h != null) {
-			node.width = w as number;
-			node.height = h as number;
+			node.width = w;
+			node.height = h;
 			node.style = {
 				...node.style,
-				width: w as number,
-				height: h as number,
+				width: w,
+				height: h,
 			};
 		}
 		return node;
@@ -280,7 +277,6 @@ export function projectCanvas(
 		// Parent to boundary if contained
 		if (parentBoundary) {
 			node.parentId = parentBoundary;
-			node.extent = "parent";
 		}
 
 		return node;
