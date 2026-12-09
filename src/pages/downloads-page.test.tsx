@@ -143,6 +143,24 @@ describe("DownloadsPage", () => {
 		expect(screen.getByText("No builds available yet.")).toBeInTheDocument();
 	});
 
+	it("labels older platform installers without changing the latest release heading", () => {
+		mockDetectedOs = "windows";
+		mockReleaseData = {
+			...mockRelease,
+			version: "v0.2.1",
+			fallbackVersions: { windows: "v0.2.0", linux: "v0.1.9" },
+		};
+
+		renderDownloadsPage();
+		expect(screen.getByRole("link", { name: "v0.2.1" })).toBeInTheDocument();
+		expect(screen.getByText("Latest for Windows: v0.2.0")).toBeInTheDocument();
+		expect(screen.getByText("Latest for Linux: v0.1.9")).toBeInTheDocument();
+		expect(screen.getByRole("link", { name: "Download for Windows" })).toHaveAttribute(
+			"href",
+			mockRelease.assets.windows[0].downloadUrl,
+		);
+	});
+
 	describe("first-run guidance", () => {
 		it("links to the first-run help section on the support page", () => {
 			renderDownloadsPage();

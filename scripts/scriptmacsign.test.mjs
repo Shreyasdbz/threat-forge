@@ -41,7 +41,7 @@ test("verifier rejects an unapproved team before opening artifacts", () => {
 	assert.match(result.stderr, /Unexpected Apple team/);
 });
 
-test("verifier rejects a differently named archive before opening the app and DMG", () => {
+test("verifier rejects a differently named archive and AppleDouble sidecars before native checks", () => {
 	const root = mkdtempSync(join(tmpdir(), "threatforge-macos-verify-"));
 	try {
 		mkdirSync(join(root, "scripts"));
@@ -54,16 +54,35 @@ test("verifier rejects a differently named archive before opening the app and DM
 		writeFileSync(join(bundle, "dmg", "Threat Forge_1.2.3_aarch64.dmg"), "");
 		writeFileSync(join(bundle, "macos", "alternate.app.tar.gz"), "");
 
-		const result = spawnSync("bash", [verifier, "aarch64-apple-darwin", join(root, "evidence")], {
+		const args = [verifier, "aarch64-apple-darwin", join(root, "evidence")];
+		const options = {
 			encoding: "utf8",
 			env: {
 				PATH: process.env.PATH,
 				APPLE_TEAM_ID: "Q4N97LZS6U",
 				APPLE_SIGNING_IDENTITY: "Developer ID Application: Exit Zero Labs LLC (Q4N97LZS6U)",
 			},
-		});
+		};
+		const result = spawnSync("bash", args, options);
 		assert.equal(result.status, 1);
 		assert.match(result.stderr, /Expected app archive is missing/);
+
+		const staging = join(bundle, "macos");
+		writeFileSync(join(staging, "._Threat Forge.app"), "AppleDouble fixture");
+		assert.equal(
+			spawnSync("tar", [
+				"-czf",
+				join(staging, "Threat.Forge_aarch64.app.tar.gz"),
+				"-C",
+				staging,
+				"Threat Forge.app",
+				"._Threat Forge.app",
+			]).status,
+			0,
+		);
+		const sidecar = spawnSync("bash", args, options);
+		assert.equal(sidecar.status, 1);
+		assert.match(sidecar.stderr, /App archive contains an unexpected entry/);
 	} finally {
 		rmSync(root, { recursive: true, force: true });
 	}

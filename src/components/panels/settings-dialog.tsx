@@ -268,6 +268,8 @@ function AppearanceSection() {
 
 function UpdatesSection() {
 	const isChecking = useUpdateStore((s) => s.isChecking);
+	const isInstalling = useUpdateStore((s) => s.isInstalling);
+	const restartRequired = useUpdateStore((s) => s.restartRequired);
 	const updateAvailable = useUpdateStore((s) => s.updateAvailable);
 	const lastCheckTime = useUpdateStore((s) => s.lastCheckTime);
 	const checkError = useUpdateStore((s) => s.checkError);
@@ -293,7 +295,7 @@ function UpdatesSection() {
 				</div>
 				<button
 					type="button"
-					disabled={isChecking}
+					disabled={isChecking || isInstalling || restartRequired}
 					onClick={() => void checkForUpdate()}
 					className="flex items-center gap-1.5 rounded border border-border px-3 py-1.5 text-editor-body text-foreground transition-colors hover:bg-accent disabled:opacity-50"
 				>
@@ -317,7 +319,12 @@ function UpdatesSection() {
 				</div>
 			)}
 
-			{!updateAvailable && lastCheckTime && !isChecking && !checkError && (
+			{restartRequired && (
+				<p className="text-editor-caption text-muted-foreground">
+					Update installed. Quit and reopen Threat Forge to start using it.
+				</p>
+			)}
+			{!restartRequired && !updateAvailable && lastCheckTime && !isChecking && !checkError && (
 				<p className="text-editor-caption text-muted-foreground">
 					You&apos;re running the latest version.
 				</p>
@@ -325,9 +332,9 @@ function UpdatesSection() {
 
 			<div className="border-t border-border pt-4">
 				<p className="text-editor-caption text-muted-foreground">
-					Threat Forge looks for a new version when you open it, at most once a day. Installing one
-					needs a signed release, and releases are not signed yet, so the check has nothing valid to
-					find. New versions are a download from threatforge.dev until that changes.
+					Threat Forge checks for updates when you open it, at most once a day. The app verifies an
+					update's signature before installing it. If no signed update is available for your
+					platform, visit threatforge.dev for downloads.
 				</p>
 			</div>
 		</div>
