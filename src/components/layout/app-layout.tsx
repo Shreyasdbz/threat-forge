@@ -50,6 +50,8 @@ export function AppLayout() {
 	const toggleRightPanel = useUiStore((s) => s.toggleRightPanel);
 	const openRecovery = useCallback(() => setRecoveryOpen(true), []);
 	const activeDocumentId = useDocumentRegistry((s) => s.activeDocumentId);
+	const [guidedDocumentId, setGuidedDocumentId] = useState<string | null>(null);
+	const guided = guidedDocumentId !== null && guidedDocumentId === activeDocumentId;
 	const { interview } = useActiveStores();
 	const interviewVisible = useStore(interview, (state) => state.visible);
 	const keyboardShortcutsDialogOpen = useUiStore((s) => s.keyboardShortcutsDialogOpen);
@@ -62,7 +64,7 @@ export function AppLayout() {
 	// availability; the autosave hook only writes once it reports available.
 	useWorkspaceRestore();
 	useWorkspacePersistence();
-	useOnboardingTriggers();
+	useOnboardingTriggers(guided);
 	useWindowTitle();
 	// Window/application close guards. Returns the desktop close-summary modal (or null).
 	const closeGuardModal = useCloseGuard();
@@ -192,7 +194,7 @@ export function AppLayout() {
 									: {})}
 							>
 								<InterviewWorkspace>
-									<Canvas />
+									<Canvas guided={guided} onGuidedDocument={setGuidedDocumentId} />
 								</InterviewWorkspace>
 							</div>
 						</main>

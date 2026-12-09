@@ -9,18 +9,20 @@ async function readOnboardingState(page: Page): Promise<unknown> {
 	});
 }
 
-test.describe("Onboarding guide auto-start (real browser, #141)", () => {
-	// The shared fixture suppresses both guides for deterministic workflow specs. These tests
-	// use plain Playwright contexts and seed only what each first-run contract requires.
-	test("welcome guide auto-starts when eligible under StrictMode and can be dismissed", async ({
+test.describe("First-run onboarding", () => {
+	test("the launcher does not start a tour; the manual welcome tour still traps focus", async ({
 		page,
 	}) => {
+		await page.clock.install();
 		await page.goto("/app");
 		await expect(page.getByTestId("whats-new-overlay")).toBeHidden();
-
+		await expect(page.getByTestId("btn-empty-new")).toBeVisible();
+		await page.clock.runFor(1000);
+		await expect(page.getByTestId("guide-overlay")).toBeHidden();
 		expect(await page.evaluate(() => localStorage.getItem("threatforge-onboarding"))).toBeNull();
 
-		// This fails against the pre-#142 ref guard, whose timer never survived StrictMode replay.
+		await page.getByTestId("btn-guide-picker").press("Enter");
+		await page.getByRole("button", { name: /Welcome to Threat Forge/ }).press("Enter");
 		const tooltip = page.getByTestId("guide-tooltip");
 		await expect(tooltip).toBeVisible();
 		await expect(tooltip).toHaveAttribute("aria-label", "Start a model");
@@ -40,6 +42,38 @@ test.describe("Onboarding guide auto-start (real browser, #141)", () => {
 			}),
 		);
 	});
+
+	for (const width of [1280, 390]) {
+		test(`runs the first Cloud Service review by keyboard at ${width}px`, async ({ page }) => {
+			await page.setViewportSize({ width, height: 844 });
+			await page.clock.install();
+			await page.goto("/app");
+			const open = page.getByTestId("btn-empty-open");
+			await expect(open).toBeVisible();
+			await expect(page.getByTestId("btn-empty-new")).toBeEnabled();
+			await expect(page.getByRole("heading", { name: "Architecture starters" })).toBeVisible();
+			await expect(page.getByRole("heading", { name: "Templates with findings" })).toBeVisible();
+			await open.focus();
+			await page.keyboard.press("Tab");
+			await expect(page.getByRole("button", { name: "Try Cloud Service" })).toBeFocused();
+			await page.keyboard.press("Enter");
+
+			const review = page.getByRole("button", { name: "Run first STRIDE review" });
+			await expect(review).toBeFocused();
+			await page.clock.runFor(1000);
+			await expect(page.getByTestId("guide-overlay")).toBeHidden();
+			await expect(page.getByTestId("tab-threats")).not.toHaveAttribute(
+				"aria-description",
+				/identified/,
+			);
+			if (width === 390) await expect(page.getByTestId("right-panel")).toBeHidden();
+
+			await page.keyboard.press("Enter");
+			await expect(page.getByTestId("tab-threats")).toBeFocused();
+			await expect(page.getByRole("button", { name: /Spoofing of Orders API/ })).toBeVisible();
+			await expect(review).toBeHidden();
+		});
+	}
 
 	test("dfd-basics guide auto-starts after the first model is created and can be dismissed through its UI", async ({
 		page,
