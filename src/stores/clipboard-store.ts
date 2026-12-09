@@ -67,10 +67,17 @@ export const useClipboardStore = create<ClipboardState>((set, get) => ({
 			} else {
 				const element = model.elements.find((e) => e.id === node.id);
 				if (element) {
+					const parent =
+						node.parentId && !selectedIds.has(node.parentId)
+							? nodes.find((candidate) => candidate.id === node.parentId)
+							: undefined;
 					elements.push({
 						...element,
 						technologies: element.technologies ? [...element.technologies] : [],
-						position: { x: node.position.x, y: node.position.y },
+						position: {
+							x: node.position.x + (parent?.position.x ?? 0),
+							y: node.position.y + (parent?.position.y ?? 0),
+						},
 					});
 				}
 			}
@@ -125,12 +132,16 @@ export const useClipboardStore = create<ClipboardState>((set, get) => ({
 		}
 
 		// Clone elements with new IDs and offset positions — deep-clone mutable arrays
+		const copiedMembers = new Set(clipboard.boundaries.flatMap((boundary) => boundary.contains));
 		const newElements: Element[] = clipboard.elements.map((el) => ({
 			...el,
 			id: idMap.get(el.id) ?? el.id,
 			name: isFirstPaste ? `${el.name} (copy)` : el.name,
 			technologies: el.technologies ? [...el.technologies] : [],
-			position: el.position ? { x: el.position.x + offset, y: el.position.y + offset } : undefined,
+			position:
+				el.position && !copiedMembers.has(el.id)
+					? { x: el.position.x + offset, y: el.position.y + offset }
+					: el.position,
 		}));
 
 		// Clone boundaries with new IDs, remapped contains, offset positions
@@ -178,13 +189,6 @@ export const useClipboardStore = create<ClipboardState>((set, get) => ({
 			for (const nb of newBoundaries) {
 				if (nb.contains.includes(el.id)) {
 					node.parentId = nb.id;
-					// Adjust position to be relative to boundary
-					if (nb.position && el.position) {
-						node.position = {
-							x: el.position.x - nb.position.x,
-							y: el.position.y - nb.position.y,
-						};
-					}
 					break;
 				}
 			}
