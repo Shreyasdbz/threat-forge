@@ -21,6 +21,7 @@ import { useFileOperations } from "@/hooks/use-file-operations";
 import { documentDisplayTitle } from "@/lib/document-display-title";
 import { type DiagramFormat, saveDiagram } from "@/lib/export/diagram-export";
 import { captureCanvasIntoModel } from "@/lib/model-capture";
+import { newModelShortcutKeys } from "@/lib/new-model-shortcut";
 import { requestGraphDeletion } from "@/lib/request-graph-deletion";
 import { sequenceDiagrams, showingSequence } from "@/lib/sequence-views";
 import { useCanvasStore } from "@/stores/canvas-store";
@@ -94,6 +95,7 @@ export function TopMenuBar() {
 	const displayTitle = isDirty ? `${title} *` : title;
 	const isMac = navigator.platform.includes("Mac");
 	const modKey = isMac ? "\u2318" : "Ctrl+";
+	const { macKeys, winKeys } = newModelShortcutKeys();
 
 	const commitTitle = useCallback(() => {
 		const newTitle = titleInputRef.current?.value.trim();
@@ -149,7 +151,7 @@ export function TopMenuBar() {
 				<MenuButton
 					testId="btn-new"
 					icon={IconFilePlus}
-					tooltip={keytipsVisible ? `New Model (${modKey}N)` : "New Model"}
+					tooltip={keytipsVisible ? `New Model (${isMac ? macKeys : winKeys})` : "New Model"}
 					onClick={() => void newModel()}
 				/>
 				<MenuButton
@@ -254,7 +256,7 @@ export function TopMenuBar() {
 			)}
 
 			{/* View toggles */}
-			<div className="flex shrink-0 items-center gap-0.5">
+			<div className="hidden shrink-0 items-center gap-0.5 md:flex">
 				{model && <span aria-hidden="true" className="mr-1 h-4 w-px bg-editor-separator" />}
 				<MenuButton
 					testId="btn-toggle-left-panel"

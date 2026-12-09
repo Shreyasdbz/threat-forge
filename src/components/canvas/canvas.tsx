@@ -77,8 +77,7 @@ export function Canvas() {
 								}));
 								selectSequence(null);
 								useModelStore.getState().setSelectedEdge(id);
-								if (!useUiStore.getState().rightPanelOpen) useUiStore.getState().toggleRightPanel();
-								useUiStore.getState().setRightPanelTab("threats");
+								useUiStore.getState().openRightPanel("threats");
 							}}
 						/>
 					</div>

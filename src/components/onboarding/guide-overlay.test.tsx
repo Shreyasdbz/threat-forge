@@ -42,12 +42,15 @@ describe("GuideOverlay", () => {
 		document.body.removeChild(target);
 	});
 
-	it("returns null when target element not found", () => {
-		const { container } = render(
+	it("keeps the backdrop dismissible when the target is not found", () => {
+		render(
 			<GuideOverlay targetSelector="[data-testid='nonexistent']" onClickOutside={onClickOutside} />,
 		);
 
-		expect(container.innerHTML).toBe("");
+		const overlay = screen.getByTestId("guide-overlay");
+		expect(overlay.querySelector("svg")).toBeNull();
+		fireEvent.click(overlay);
+		expect(onClickOutside).toHaveBeenCalledOnce();
 	});
 
 	it("calls onClickOutside when clicking overlay", () => {

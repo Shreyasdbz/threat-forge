@@ -1,3 +1,4 @@
+import { Dialog } from "@base-ui/react/dialog";
 import { useOnboardingStore } from "@/stores/onboarding-store";
 import { GuideOverlay } from "./guide-overlay";
 import { GuideTooltip } from "./guide-tooltip";
@@ -19,16 +20,23 @@ export function GuideProvider() {
 	if (!step) return null;
 
 	return (
-		<>
-			<GuideOverlay targetSelector={step.targetSelector} onClickOutside={dismissGuide} />
-			<GuideTooltip
-				step={step}
-				stepIndex={activeStepIndex}
-				totalSteps={activeGuide.steps.length}
-				onNext={nextStep}
-				onPrev={prevStep}
-				onDismiss={dismissGuide}
-			/>
-		</>
+		<Dialog.Root
+			open
+			onOpenChange={(open) => {
+				if (!open) dismissGuide();
+			}}
+		>
+			<Dialog.Portal>
+				<GuideOverlay targetSelector={step.targetSelector} onClickOutside={dismissGuide} />
+				<GuideTooltip
+					step={step}
+					stepIndex={activeStepIndex}
+					totalSteps={activeGuide.steps.length}
+					onNext={nextStep}
+					onPrev={prevStep}
+					onDismiss={dismissGuide}
+				/>
+			</Dialog.Portal>
+		</Dialog.Root>
 	);
 }

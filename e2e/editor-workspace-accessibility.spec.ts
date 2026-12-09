@@ -1,5 +1,5 @@
-import { expect, test } from "./fixtures";
-import { assertNoSeriousAccessibilityViolations } from "./support/accessibility";
+import { createModel, expect, test } from "./fixtures";
+import { assertNoSeriousAccessibilityViolations, scanAccessibility } from "./support/accessibility";
 import { openDocument } from "./support/interactions";
 
 const fixture = "tests/fixtures/thf/architecture-canonical-full.thf";
@@ -115,10 +115,11 @@ test("reflows editor chrome at a 200% zoom-equivalent viewport", async ({ page }
 	await page.setViewportSize({ width: 720, height: 450 });
 	await page.goto("/app");
 	await openDocument(page, fixture);
+	await page.getByRole("button", { name: "Inspector", exact: true }).click();
 	const tabs = page.getByRole("tablist", { name: "Inspector" });
 	await tabs.getByRole("tab", { name: "Architecture" }).scrollIntoViewIfNeeded();
 	await expect(tabs).toBeInViewport();
-	await expect(page.getByRole("main")).toHaveCSS("min-height", "320px");
+	await expect(page.getByRole("main")).toBeInViewport();
 	expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(720);
 });
 
@@ -138,28 +139,67 @@ test("scrolls the focused inspector without moving the selected canvas node", as
 	await expect(nodeWrapper).toHaveCSS("transform", position);
 });
 
-test("keeps library results reachable below the fixed controls in the stacked editor", async ({
-	page,
-}) => {
-	await page.setViewportSize({ width: 720, height: 450 });
+test("keeps the canvas primary and panels reachable in the compact editor", async ({ page }) => {
+	await page.setViewportSize({ width: 390, height: 844 });
 	await page.goto("/app");
 	await openDocument(page, fixture);
+	const add = page.getByRole("button", { name: "Add", exact: true });
+	const inspector = page.getByRole("button", { name: "Inspector", exact: true });
+	await expect(add).toBeInViewport();
+	await expect(inspector).toBeInViewport();
+	await expect(page.getByTestId("component-palette")).toBeHidden();
+	await expect(page.getByTestId("right-panel")).toBeHidden();
+	await expect(page.getByRole("main")).toBeInViewport();
+	await add.click();
 	const results = page.getByRole("region", { name: "Library components" });
 	await results.hover();
-	const { height, bottom, canvasTop } = await results.evaluate((element) => {
-		const bounds = element.getBoundingClientRect();
-		const canvas = document.querySelector("main");
-		if (!canvas) throw new Error("Canvas is missing");
-		return {
-			height: bounds.height,
-			bottom: bounds.bottom,
-			canvasTop: canvas.getBoundingClientRect().top,
-		};
-	});
-	expect(height).toBeGreaterThanOrEqual(40);
-	expect(bottom).toBeLessThanOrEqual(canvasTop);
 	await page.mouse.wheel(0, 300);
 	await expect.poll(() => results.evaluate((element) => element.scrollTop)).toBeGreaterThan(0);
+	await inspector.click();
+	await expect(results).toBeHidden();
+	await expect(page.getByRole("tab", { name: "Properties" })).toBeInViewport();
+	await inspector.click();
+	await expect(page.getByTestId("right-panel")).toBeHidden();
+	await page.keyboard.press("ControlOrMeta+b");
+	await expect(add).toHaveAttribute("aria-expanded", "true");
+	await page.keyboard.press("2");
+	await expect(page.getByRole("tab", { name: "Threats" })).toHaveAttribute("aria-selected", "true");
+	await expect(add).toHaveAttribute("aria-expanded", "false");
+	await page.keyboard.press("ControlOrMeta+k");
+	const commandPalette = page.getByTestId("command-palette");
+	await commandPalette.getByRole("textbox").fill("Toggle Left Panel");
+	await page.keyboard.press("Enter");
+	await expect(add).toHaveAttribute("aria-expanded", "true");
+	await expect(inspector).toHaveAttribute("aria-expanded", "false");
+});
+
+test("search results can be added to the canvas with Enter", async ({ page }) => {
+	await page.goto("/app");
+	await createModel(page);
+	await page.getByRole("textbox", { name: "Search components" }).fill("browser");
+	await page.keyboard.press("Tab");
+	await expect(page.getByRole("button", { name: "Web Browser" })).toBeFocused();
+	await page.keyboard.press("Enter");
+	await expect(page.locator(".react-flow__node")).toHaveCount(1);
+	await expect(page.locator(".react-flow__node")).toContainText("Web Browser");
+});
+
+test("the browser key disclosure has readable contrast in Daylight", async ({ page }) => {
+	await page.emulateMedia({ colorScheme: "light" });
+	await page.goto("/app");
+	await page.getByTestId("btn-settings-dialog").click();
+	const settings = page.getByRole("dialog", { name: "Settings" });
+	await settings.getByRole("button", { name: "AI", exact: true }).click();
+	const disclosure = settings.getByText(/API keys are encrypted before/);
+	await expect(disclosure).toHaveCSS("font-size", "13px");
+	await disclosure.scrollIntoViewIfNeeded();
+	const scan = await scanAccessibility(page, {
+		include: ['[data-testid="key-storage-disclosure"]'],
+	});
+	expect(
+		[...scan.violations, ...scan.incomplete].filter(({ id }) => id === "color-contrast"),
+	).toEqual([]);
+	expect(scan.passes.find(({ id }) => id === "color-contrast")?.nodes).toHaveLength(1);
 });
 
 test("reopens both dialogs after a native dismissal request", async ({ page }) => {
