@@ -82,7 +82,10 @@ function strideCounts(threats: Threat[]): Partial<Record<StrideCategory, number>
 }
 
 /** Get bounding box of all positioned entities for diagram scaling. */
-function getDiagramBounds(model: ThreatModel): {
+function getDiagramBounds(
+	model: ThreatModel,
+	positions: Iterable<NonNullable<Element["position"]>>,
+): {
 	minX: number;
 	minY: number;
 	maxX: number;
@@ -93,12 +96,11 @@ function getDiagramBounds(model: ThreatModel): {
 	let maxX = Number.NEGATIVE_INFINITY;
 	let maxY = Number.NEGATIVE_INFINITY;
 
-	for (const el of model.elements) {
-		if (!el.position) continue;
-		minX = Math.min(minX, el.position.x);
-		minY = Math.min(minY, el.position.y);
-		maxX = Math.max(maxX, el.position.x + 160);
-		maxY = Math.max(maxY, el.position.y + 60);
+	for (const { x, y } of positions) {
+		minX = Math.min(minX, x);
+		minY = Math.min(minY, y);
+		maxX = Math.max(maxX, x + 160);
+		maxY = Math.max(maxY, y + 60);
 	}
 	for (const b of [...model.trust_boundaries, ...(model.groups ?? [])]) {
 		if (!b.position) continue;
@@ -117,13 +119,25 @@ function getDiagramBounds(model: ThreatModel): {
 
 /** Render the diagram section as positioned HTML + SVG arrows. */
 function renderDiagram(model: ThreatModel): string {
-	const bounds = getDiagramBounds(model);
+	const parents = new Map(
+		model.trust_boundaries.flatMap((boundary) =>
+			boundary.contains.map((id) => [id, boundary.position] as const),
+		),
+	);
+	const positions = new Map(
+		model.elements.flatMap(({ id, position }) => {
+			if (!position) return [];
+			const parent = parents.get(id);
+			return [
+				[id, { x: position.x + (parent?.x ?? 0), y: position.y + (parent?.y ?? 0) }] as const,
+			];
+		}),
+	);
+	const bounds = getDiagramBounds(model, positions.values());
 	const width = bounds.maxX - bounds.minX;
 	const height = bounds.maxY - bounds.minY;
 	const ox = bounds.minX;
 	const oy = bounds.minY;
-
-	const elementMap = new Map(model.elements.map((e) => [e.id, e]));
 
 	const groupsHtml = (model.groups ?? [])
 		.map(({ name, position, size }) => {
@@ -150,14 +164,15 @@ function renderDiagram(model: ThreatModel): string {
 	// Render elements
 	let elementsHtml = "";
 	for (const el of model.elements) {
-		if (!el.position) continue;
+		const position = positions.get(el.id);
+		if (!position) continue;
 		const shapeClass =
 			el.type === "external_entity"
 				? "dg-el-external-entity"
 				: el.type === "data_store"
 					? "dg-el-data-store"
 					: "dg-el-process";
-		elementsHtml += `<div class="dg-element ${shapeClass}" style="left:${el.position.x - ox}px;top:${el.position.y - oy}px;">
+		elementsHtml += `<div class="dg-element ${shapeClass}" style="left:${position.x - ox}px;top:${position.y - oy}px;">
 			<div class="dg-el-name">${escapeHtml(el.name)}</div>
 			<div class="dg-el-type">${escapeHtml(elementTypeLabel(el))}</div>
 		</div>\n`;
@@ -166,14 +181,14 @@ function renderDiagram(model: ThreatModel): string {
 	// Render data flow arrows as SVG
 	let flowsSvg = "";
 	for (const flow of model.data_flows) {
-		const src = elementMap.get(flow.from);
-		const tgt = elementMap.get(flow.to);
-		if (!src?.position || !tgt?.position) continue;
+		const src = positions.get(flow.from);
+		const tgt = positions.get(flow.to);
+		if (!src || !tgt) continue;
 
-		const x1 = src.position.x - ox + 80;
-		const y1 = src.position.y - oy + 30;
-		const x2 = tgt.position.x - ox + 80;
-		const y2 = tgt.position.y - oy + 30;
+		const x1 = src.x - ox + 80;
+		const y1 = src.y - oy + 30;
+		const x2 = tgt.x - ox + 80;
+		const y2 = tgt.y - oy + 30;
 
 		const label = flow.flow_number != null ? `${flow.flow_number}. ${flow.name}` : flow.name;
 		const mx = (x1 + x2) / 2;

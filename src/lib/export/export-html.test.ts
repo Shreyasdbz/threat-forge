@@ -111,6 +111,21 @@ function makeModel(overrides: Partial<ThreatModel> = {}): ThreatModel {
 }
 
 describe("generateHtmlReport", () => {
+	it("positions a boundary member and its flow endpoints relative to the boundary origin", () => {
+		const model = makeModel();
+		model.trust_boundaries[0].position = { x: 500, y: 200 };
+		model.trust_boundaries[0].contains = ["web-app"];
+		model.elements[0].position = { x: 20, y: 30 };
+		model.elements[1].position = { x: 800, y: 300 };
+		model.elements[2].position = { x: 1000, y: 300 };
+
+		const html = generateHtmlReport(model);
+		expect(html).toMatch(/class="dg-boundary" style="left:40px;top:40px;/);
+		expect(html).toMatch(
+			/class="dg-element dg-el-process" style="left:60px;top:70px;">\s*<div class="dg-el-name">Web Application/,
+		);
+		expect(html).toContain('<line x1="140" y1="100" x2="420" y2="170"');
+	});
 	it("produces valid HTML with doctype", () => {
 		const html = generateHtmlReport(makeModel());
 		expect(html).toContain("<!DOCTYPE html>");
