@@ -119,7 +119,7 @@ export function useKeyboardShortcuts() {
 
 			if (!mod) return;
 
-			if (isNewModelShortcut(e)) {
+			if (!isInputFocused && isNewModelShortcut(e)) {
 				e.preventDefault();
 				void newModel();
 				return;

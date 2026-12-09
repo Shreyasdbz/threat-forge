@@ -5,12 +5,16 @@ export function newModelShortcutKeys(desktop = isTauri()) {
 }
 
 export function isNewModelShortcut(
-	event: Pick<KeyboardEvent, "altKey" | "code" | "ctrlKey" | "metaKey" | "shiftKey">,
+	event: Pick<
+		KeyboardEvent,
+		"altKey" | "code" | "ctrlKey" | "getModifierState" | "metaKey" | "shiftKey"
+	>,
 	desktop = isTauri(),
 ): boolean {
 	return (
 		event.code === "KeyN" &&
 		(event.metaKey || event.ctrlKey) &&
+		!event.getModifierState("AltGraph") &&
 		!event.shiftKey &&
 		event.altKey === !desktop
 	);

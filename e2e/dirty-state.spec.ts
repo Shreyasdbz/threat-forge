@@ -25,6 +25,11 @@ test.describe("Dirty State — New opens a tab, Close still guards", () => {
 		await expect(page.getByTestId("btn-new")).toHaveAttribute("title", /⌘⌥N|Ctrl\+Alt\+N/);
 		await page.keyboard.press(`${modKey}+n`);
 		await expect(tabs).toHaveCount(1);
+		const search = page.getByTestId("palette-search");
+		await search.focus();
+		await page.keyboard.press(`${modKey}+Alt+n`);
+		await expect(tabs).toHaveCount(1);
+		await search.blur();
 		await page.keyboard.press(`${modKey}+Alt+n`);
 
 		// A second tab opened and is now the active, empty document.
