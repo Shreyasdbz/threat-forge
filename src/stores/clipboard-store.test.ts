@@ -265,13 +265,70 @@ describe("clipboard-store", () => {
 
 		it("offsets positions by 50*pasteCount", () => {
 			setupCanvas();
-			selectNodes("el-1");
+			selectNodes("el-3");
 			useClipboardStore.getState().copySelected();
 			useClipboardStore.getState().paste();
 
 			const nodes = useCanvasStore.getState().nodes;
-			const pastedNode = nodes.find((n) => n.data.label === "Web App (copy)");
-			expect(pastedNode?.position).toEqual({ x: 150, y: 150 });
+			const pastedNode = nodes.find((n) => n.data.label === "API Gateway (copy)");
+			expect(pastedNode?.position).toEqual({ x: 550, y: 150 });
+		});
+
+		it("reconciles membership when pasting a component without its boundary", () => {
+			setupCanvas();
+			selectNodes("el-1");
+			useClipboardStore.getState().copySelected();
+			useClipboardStore.getState().paste();
+
+			const model = useModelStore.getState().model;
+			const member = model?.elements.find((element) => element.name === "Web App (copy)");
+			expect(model?.trust_boundaries[0].contains).toContain(member?.id);
+			expect(member?.position).toEqual({ x: 150, y: 150 });
+			expect(useCanvasStore.getState().nodes.find((node) => node.id === member?.id)).toMatchObject({
+				parentId: "boundary-1",
+				position: { x: 150, y: 150 },
+			});
+		});
+
+		it("offsets a pasted boundary without moving its member within it", () => {
+			const model = createTestModel();
+			model.trust_boundaries[0].position = { x: 400, y: 600 };
+			model.elements[1].position = { x: 250, y: 240 };
+			useModelStore.getState().setModel(model, null);
+			useCanvasStore.getState().syncFromModel();
+			selectNodes("boundary-1", "el-1");
+			useClipboardStore.getState().copySelected();
+			useClipboardStore.getState().paste();
+
+			const pasted = useModelStore.getState().model;
+			const boundary = pasted?.trust_boundaries.find(
+				(entry) => entry.name === "Internal Network (copy)",
+			);
+			const member = pasted?.elements.find((entry) => entry.name === "Web App (copy)");
+			expect(boundary?.position).toEqual({ x: 450, y: 650 });
+			expect(boundary?.contains).toEqual([member?.id]);
+			expect(member?.position).toEqual({ x: 100, y: 100 });
+			expect(useCanvasStore.getState().nodes.find((node) => node.id === member?.id)).toMatchObject({
+				parentId: boundary?.id,
+				position: { x: 100, y: 100 },
+			});
+		});
+
+		it("does not claim original elements when pasting a boundary", () => {
+			const model = createTestModel();
+			model.elements[1].position = { x: 300, y: 300 };
+			useModelStore.getState().setModel(model, null);
+			useCanvasStore.getState().syncFromModel();
+			selectNodes("boundary-1");
+			useClipboardStore.getState().copySelected();
+			useClipboardStore.getState().paste();
+
+			const pasted = useModelStore.getState().model;
+			expect(pasted?.trust_boundaries.map(({ contains }) => contains)).toEqual([
+				["el-1", "el-2"],
+				[],
+			]);
+			expect(pasted?.elements[1].position).toEqual({ x: 300, y: 300 });
 		});
 
 		it("increments offset on multiple pastes", () => {

@@ -1,5 +1,5 @@
 import { readFile } from "node:fs/promises";
-import { expect, test } from "./fixtures";
+import { expect, test, waitForCanvasSettled } from "./fixtures";
 import { openDocument, saveDocument } from "./support/interactions";
 
 const starters = [
@@ -9,6 +9,51 @@ const starters = [
 	["desktop-app", "Workspace Service", "Local storage format"],
 	["ai-application", "Inference Gateway", "Inference API"],
 ] as const;
+
+test("an existing boundary member can be dragged out and back in", async ({ page }) => {
+	await page.goto("/app");
+	const source = await readFile("src/lib/architecture-starters/cloud-service.thf", "utf8");
+	const chooser = page.waitForEvent("filechooser");
+	await page.getByTestId("btn-open").click();
+	await (await chooser).setFiles({
+		name: "boundary.thf",
+		mimeType: "application/yaml",
+		buffer:
+			Buffer.from(`${source.replace("position: { x: 360, y: 120 }", "position: { x: 40, y: 180 }")}
+trust_boundaries:
+  - id: network
+    name: Network
+    contains: [processor]
+    position: { x: 320, y: 0 }
+    size: { width: 320, height: 270 }
+`),
+	});
+	const node = page.getByTestId("node-processor");
+	const boundary = page.locator('.react-flow__node[data-id="network"]');
+	await expect(node).toBeVisible();
+	await waitForCanvasSettled(page, 6);
+	const area = await boundary.boundingBox();
+	const original = await node.boundingBox();
+	if (!area || !original) throw new Error("Boundary and member must be visible");
+	const outsideX = area.x - original.width / 2 - 16;
+	const y = original.y + original.height / 2;
+	const startX = original.x + original.width / 2;
+	const drag = async (from: number, to: number) => {
+		await page.mouse.move(from, y);
+		await page.mouse.down();
+		await page.mouse.move(to, y, { steps: 10 });
+		await page.mouse.up();
+	};
+	const showMembership = async (name: string) => {
+		await boundary.getByRole("button", { name: "Network" }).press("Enter");
+		await expect(page.locator("dl").filter({ hasText: "Contains" }).locator("dd")).toHaveText(name);
+	};
+
+	await drag(startX, outsideX);
+	await showMembership("No elements");
+	await drag(outsideX, startX);
+	await showMembership("Orders API");
+});
 
 for (const [id, component, relationship] of starters) {
 	test(`opens and exports the ${id} architecture starter`, async ({ page }) => {

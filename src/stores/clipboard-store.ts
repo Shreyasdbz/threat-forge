@@ -2,6 +2,7 @@ import { create } from "zustand";
 import { requestGraphDeletion } from "@/lib/request-graph-deletion";
 import type { DataFlow, Element, TrustBoundary } from "@/types/threat-model";
 import { boundaryToNode, elementToNode, flowToEdge, useCanvasStore } from "./canvas-store";
+import { reconcileBoundaryMembership } from "./canvas-store-factory";
 import { useHistoryStore } from "./history-store";
 import { useModelStore } from "./model-store";
 
@@ -67,10 +68,17 @@ export const useClipboardStore = create<ClipboardState>((set, get) => ({
 			} else {
 				const element = model.elements.find((e) => e.id === node.id);
 				if (element) {
+					const parent =
+						node.parentId && !selectedIds.has(node.parentId)
+							? nodes.find((candidate) => candidate.id === node.parentId)
+							: undefined;
 					elements.push({
 						...element,
 						technologies: element.technologies ? [...element.technologies] : [],
-						position: { x: node.position.x, y: node.position.y },
+						position: {
+							x: node.position.x + (parent?.position.x ?? 0),
+							y: node.position.y + (parent?.position.y ?? 0),
+						},
 					});
 				}
 			}
@@ -125,12 +133,16 @@ export const useClipboardStore = create<ClipboardState>((set, get) => ({
 		}
 
 		// Clone elements with new IDs and offset positions — deep-clone mutable arrays
+		const copiedMembers = new Set(clipboard.boundaries.flatMap((boundary) => boundary.contains));
 		const newElements: Element[] = clipboard.elements.map((el) => ({
 			...el,
 			id: idMap.get(el.id) ?? el.id,
 			name: isFirstPaste ? `${el.name} (copy)` : el.name,
 			technologies: el.technologies ? [...el.technologies] : [],
-			position: el.position ? { x: el.position.x + offset, y: el.position.y + offset } : undefined,
+			position:
+				el.position && !copiedMembers.has(el.id)
+					? { x: el.position.x + offset, y: el.position.y + offset }
+					: el.position,
 		}));
 
 		// Clone boundaries with new IDs, remapped contains, offset positions
@@ -155,17 +167,6 @@ export const useClipboardStore = create<ClipboardState>((set, get) => ({
 		// Push one history snapshot for undo
 		useHistoryStore.getState().pushSnapshot(model);
 
-		// Update model store
-		useModelStore.setState({
-			model: {
-				...model,
-				elements: [...model.elements, ...newElements],
-				data_flows: [...model.data_flows, ...newFlows],
-				trust_boundaries: [...model.trust_boundaries, ...newBoundaries],
-			},
-			isDirty: true,
-		});
-
 		// Build canvas nodes for pasted items — boundaries first, then elements
 		const newBoundaryNodes = newBoundaries.map((b) => {
 			const node = boundaryToNode(b, b.position ?? { x: offset, y: offset });
@@ -178,14 +179,6 @@ export const useClipboardStore = create<ClipboardState>((set, get) => ({
 			for (const nb of newBoundaries) {
 				if (nb.contains.includes(el.id)) {
 					node.parentId = nb.id;
-					node.extent = "parent";
-					// Adjust position to be relative to boundary
-					if (nb.position && el.position) {
-						node.position = {
-							x: el.position.x - nb.position.x,
-							y: el.position.y - nb.position.y,
-						};
-					}
 					break;
 				}
 			}
@@ -198,11 +191,22 @@ export const useClipboardStore = create<ClipboardState>((set, get) => ({
 		// then existing nodes, then new element nodes at end
 		const canvasState = useCanvasStore.getState();
 		const deselectedOld = canvasState.nodes.map((n) => ({ ...n, selected: false }));
+		const reconciled = reconcileBoundaryMembership(
+			{
+				...model,
+				elements: [...model.elements, ...newElements],
+				data_flows: [...model.data_flows, ...newFlows],
+				trust_boundaries: [...model.trust_boundaries, ...newBoundaries],
+			},
+			[...newBoundaryNodes, ...deselectedOld, ...newElementNodes],
+			new Set(newElementNodes.map((node) => node.id)),
+		);
 
 		useCanvasStore.setState({
-			nodes: [...newBoundaryNodes, ...deselectedOld, ...newElementNodes],
+			nodes: reconciled.nodes,
 			edges: [...canvasState.edges, ...newEdges],
 		});
+		useModelStore.setState({ model: reconciled.model, isDirty: true });
 
 		set({ pasteCount: newCount });
 	},

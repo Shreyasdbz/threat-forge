@@ -61,7 +61,7 @@ follow this rule.
 
 Layout data (positions, sizes, colors, viewport) is stored **inline** on each entity:
 
-- `elements[].position` — `{x, y}` canvas position
+- `elements[].position` — `{x, y}` relative to the trust boundary that lists the element in `contains`, or absolute on the canvas if the element is not a member
 - `elements[].size` — optional `{width, height}` layout dimensions; omitted for default sizing
 - `trust_boundaries[].position` — `{x, y}` canvas position
 - `trust_boundaries[].size` — `{width, height}` boundary dimensions
