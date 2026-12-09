@@ -246,6 +246,25 @@ pub fn parse_tm7(xml: &str) -> Result<ThreatModel, Tm7Error> {
         }
     }
 
+    let member_origins: HashMap<_, _> = thf_boundaries
+        .iter()
+        .filter_map(|boundary| {
+            boundary
+                .position
+                .as_ref()
+                .map(|position| (boundary, position))
+        })
+        .flat_map(|(boundary, position)| boundary.contains.iter().map(move |id| (id, position)))
+        .collect();
+    for element in &mut thf_elements {
+        if let (Some(position), Some(origin)) =
+            (&mut element.position, member_origins.get(&element.id))
+        {
+            position.x -= origin.x;
+            position.y -= origin.y;
+        }
+    }
+
     // Data flows
     let mut thf_flows: Vec<DataFlow> = Vec::new();
     let mut flow_counter: u32 = 0;
@@ -1479,9 +1498,17 @@ mod tests {
 
         assert_eq!(model.elements[1].name, "Web Application");
         assert_eq!(model.elements[1].element_type, "process");
+        assert_eq!(
+            model.elements[1].position,
+            Some(Position { x: 227.0, y: 68.0 })
+        );
 
         assert_eq!(model.elements[2].name, "SQL Database");
         assert_eq!(model.elements[2].element_type, "data_store");
+        assert_eq!(
+            model.elements[2].position,
+            Some(Position { x: 462.0, y: 67.0 })
+        );
 
         // Trust boundaries
         assert_eq!(model.trust_boundaries.len(), 1);
