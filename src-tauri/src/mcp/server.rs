@@ -45,7 +45,7 @@ fn document_revision(path: &Path, content_revision: &str) -> String {
     hash.update(path.as_os_str().as_encoded_bytes());
     hash.update([0]);
     hash.update(content_revision);
-    format!("{:x}", hash.finalize())
+    hex::encode(hash.finalize())
 }
 
 fn preview_revision(document_revision: &str, layouts: &LegacyLayouts) -> Result<String, ErrorData> {
@@ -57,7 +57,7 @@ fn preview_revision(document_revision: &str, layouts: &LegacyLayouts) -> Result<
     let mut hash = Sha256::new();
     hash.update(document_revision);
     hash.update(layout_bytes);
-    Ok(format!("preview:{:x}", hash.finalize()))
+    Ok(format!("preview:{}", hex::encode(hash.finalize())))
 }
 
 const WORKFLOW_PROMPTS: [(&str, &str, &str); 2] = [
@@ -1479,8 +1479,8 @@ impl ThreatForgeServer {
 
 #[tool_handler(router = self.tool_router)]
 impl ServerHandler for ThreatForgeServer {
-    fn get_info(&self) -> ServerInfo {
-        // `ServerInfo` and `Implementation` are `#[non_exhaustive]`, so they are
+    fn get_info(&self) -> ServerConfig {
+        // `ServerConfig` and `Implementation` are `#[non_exhaustive]`, so they are
         // built through their constructors rather than struct literals.
         //
         // rmcp echoes back any protocol version it recognises, so the version
@@ -1493,7 +1493,7 @@ impl ServerHandler for ThreatForgeServer {
             .map(|tool| tool.name)
             .collect::<Vec<_>>();
         tools.sort_unstable();
-        ServerInfo::new(ServerCapabilities::builder().enable_tools().enable_resources().enable_prompts().build())
+        ServerConfig::new(ServerCapabilities::builder().enable_tools().enable_resources().enable_prompts().build())
             .with_protocol_version(ProtocolVersion::V_2024_11_05)
             .with_server_info(
                 Implementation::new("threatforge-mcp", env!("CARGO_PKG_VERSION"))
@@ -1522,7 +1522,7 @@ impl ServerHandler for ThreatForgeServer {
         &self,
         request: ReadResourceRequestParams,
         _: RequestContext<RoleServer>,
-    ) -> Result<ReadResourceResult, ErrorData> {
+    ) -> Result<ReadResourceResponse, ErrorData> {
         let mime_type = match request.uri.as_str() {
             MODEL_RESOURCE => "application/yaml",
             DIAGRAM_RESOURCE => "image/svg+xml",
@@ -1546,11 +1546,10 @@ impl ServerHandler for ThreatForgeServer {
                 .and_then(|scene| scene.svg())
                 .map_err(mcp_err)?
         };
-        Ok(ReadResourceResult::new(vec![ResourceContents::text(
-            text,
-            request.uri,
-        )
-        .with_mime_type(mime_type)]))
+        Ok(ReadResourceResult::new(vec![
+            ResourceContents::text(text, request.uri).with_mime_type(mime_type)
+        ])
+        .into())
     }
 
     async fn list_prompts(
@@ -1571,14 +1570,15 @@ impl ServerHandler for ThreatForgeServer {
         &self,
         request: GetPromptRequestParams,
         _: RequestContext<RoleServer>,
-    ) -> Result<GetPromptResult, ErrorData> {
+    ) -> Result<GetPromptResponse, ErrorData> {
         let (_, description, text) = WORKFLOW_PROMPTS
             .iter()
             .find(|(name, _, _)| *name == request.name)
             .ok_or_else(|| ErrorData::invalid_params("Unknown ThreatForge prompt.", None))?;
         Ok(
             GetPromptResult::new(vec![PromptMessage::new_text(Role::User, *text)])
-                .with_description(*description),
+                .with_description(*description)
+                .into(),
         )
     }
 }

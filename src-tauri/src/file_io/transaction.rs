@@ -127,7 +127,7 @@ fn parse_document_with_revision(
 }
 
 fn revision(bytes: &[u8]) -> String {
-    format!("{:x}", Sha256::digest(bytes))
+    hex::encode(Sha256::digest(bytes))
 }
 
 fn alias_free_yaml(bytes: &[u8]) -> bool {
