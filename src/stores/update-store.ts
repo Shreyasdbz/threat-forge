@@ -15,6 +15,7 @@ interface UpdateState {
 	isInstalling: boolean;
 	/** Available update info, if any */
 	updateAvailable: UpdateInfo | null;
+	restartRequired: boolean;
 	/** Timestamp (ms) of the last update check */
 	lastCheckTime: number | null;
 	/** Version the user chose to skip */
@@ -42,6 +43,7 @@ export const useUpdateStore = create<UpdateState>()(
 			isChecking: false,
 			isInstalling: false,
 			updateAvailable: null,
+			restartRequired: false,
 			lastCheckTime: null,
 			skippedVersion: null,
 			dismissed: false,
@@ -49,7 +51,8 @@ export const useUpdateStore = create<UpdateState>()(
 			checkError: null,
 
 			checkForUpdate: async () => {
-				if (!isTauri() || get().isChecking) return;
+				const { isChecking, isInstalling, restartRequired } = get();
+				if (!isTauri() || isChecking || isInstalling || restartRequired) return;
 
 				set({ isChecking: true });
 				try {
@@ -73,12 +76,14 @@ export const useUpdateStore = create<UpdateState>()(
 			},
 
 			installUpdate: async () => {
-				if (!isTauri() || get().isInstalling) return;
+				const { isChecking, isInstalling, restartRequired } = get();
+				if (!isTauri() || isChecking || isInstalling || restartRequired) return;
 
 				set({ isInstalling: true, installError: null });
 				try {
 					const { invoke } = await import("@tauri-apps/api/core");
 					await invoke("install_update");
+					set({ updateAvailable: null, restartRequired: true, checkError: null });
 				} catch (err) {
 					const message = err instanceof Error ? err.message : String(err);
 					set({ installError: message });

@@ -268,6 +268,8 @@ function AppearanceSection() {
 
 function UpdatesSection() {
 	const isChecking = useUpdateStore((s) => s.isChecking);
+	const isInstalling = useUpdateStore((s) => s.isInstalling);
+	const restartRequired = useUpdateStore((s) => s.restartRequired);
 	const updateAvailable = useUpdateStore((s) => s.updateAvailable);
 	const lastCheckTime = useUpdateStore((s) => s.lastCheckTime);
 	const checkError = useUpdateStore((s) => s.checkError);
@@ -293,7 +295,7 @@ function UpdatesSection() {
 				</div>
 				<button
 					type="button"
-					disabled={isChecking}
+					disabled={isChecking || isInstalling || restartRequired}
 					onClick={() => void checkForUpdate()}
 					className="flex items-center gap-1.5 rounded border border-border px-3 py-1.5 text-editor-body text-foreground transition-colors hover:bg-accent disabled:opacity-50"
 				>
@@ -317,7 +319,12 @@ function UpdatesSection() {
 				</div>
 			)}
 
-			{!updateAvailable && lastCheckTime && !isChecking && !checkError && (
+			{restartRequired && (
+				<p className="text-editor-caption text-muted-foreground">
+					Update installed. Quit and reopen Threat Forge to start using it.
+				</p>
+			)}
+			{!restartRequired && !updateAvailable && lastCheckTime && !isChecking && !checkError && (
 				<p className="text-editor-caption text-muted-foreground">
 					You&apos;re running the latest version.
 				</p>

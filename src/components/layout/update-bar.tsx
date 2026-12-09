@@ -6,11 +6,20 @@ export function UpdateBar() {
 	const skippedVersion = useUpdateStore((s) => s.skippedVersion);
 	const dismissed = useUpdateStore((s) => s.dismissed);
 	const isInstalling = useUpdateStore((s) => s.isInstalling);
+	const isChecking = useUpdateStore((s) => s.isChecking);
+	const restartRequired = useUpdateStore((s) => s.restartRequired);
 	const installError = useUpdateStore((s) => s.installError);
 	const installUpdate = useUpdateStore((s) => s.installUpdate);
 	const dismissUpdate = useUpdateStore((s) => s.dismissUpdate);
 	const skipVersion = useUpdateStore((s) => s.skipVersion);
 
+	if (restartRequired) {
+		return (
+			<div role="status" className="border-b border-primary/20 bg-primary/5 px-4 py-1.5 text-sm">
+				Update installed. Quit and reopen Threat Forge to start using it.
+			</div>
+		);
+	}
 	if (!updateAvailable || dismissed) return null;
 	if (skippedVersion === updateAvailable.version) return null;
 
@@ -28,7 +37,7 @@ export function UpdateBar() {
 			<div className="flex items-center gap-1.5">
 				<button
 					type="button"
-					disabled={isInstalling}
+					disabled={isChecking || isInstalling}
 					onClick={() => void installUpdate()}
 					className="rounded border border-primary/30 bg-primary px-2.5 py-0.5 text-xs font-medium text-primary-foreground transition-colors hover:bg-primary/90 disabled:opacity-50"
 				>

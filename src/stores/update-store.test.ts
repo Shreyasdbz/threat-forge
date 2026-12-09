@@ -17,6 +17,7 @@ function resetStore(): void {
 		isChecking: false,
 		isInstalling: false,
 		updateAvailable: null,
+		restartRequired: false,
 		lastCheckTime: null,
 		skippedVersion: null,
 		dismissed: false,

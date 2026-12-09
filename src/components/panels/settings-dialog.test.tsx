@@ -1,4 +1,4 @@
-import { fireEvent, render, screen, within } from "@testing-library/react";
+import { act, fireEvent, render, screen, within } from "@testing-library/react";
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
 import { useSettingsStore } from "@/stores/settings-store";
 import { useUpdateStore } from "@/stores/update-store";
@@ -144,6 +144,7 @@ describe("SettingsDialog", () => {
 				isChecking: false,
 				isInstalling: false,
 				updateAvailable: null,
+				restartRequired: false,
 				lastCheckTime: Date.now(),
 				skippedVersion: null,
 				dismissed: false,
@@ -164,6 +165,16 @@ describe("SettingsDialog", () => {
 			// is how the privacy page came to describe an updater that works (#259).
 			expect(screen.getByText(/Last attempt failed/)).toBeInTheDocument();
 			expect(screen.queryByText(/running the latest version/)).not.toBeInTheDocument();
+		});
+
+		it("prompts for a restart instead of offering another check after installation", () => {
+			useUpdateStore.setState({ restartRequired: true, checkError: null });
+			openUpdates();
+
+			expect(screen.getByText(/Quit and reopen Threat Forge/)).toBeInTheDocument();
+			expect(screen.getByRole("button", { name: "Check Now" })).toBeDisabled();
+			expect(screen.queryByText(/running the latest version/)).not.toBeInTheDocument();
+			act(() => useUpdateStore.setState({ restartRequired: false }));
 		});
 
 		it("explains signature verification and the fallback when no signed update is available", () => {
