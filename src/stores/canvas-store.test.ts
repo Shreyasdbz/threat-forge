@@ -1,4 +1,5 @@
 import { beforeEach, describe, expect, it } from "vitest";
+import { captureCanvasIntoModel } from "@/lib/model-capture";
 import { buildLayoutFromModel } from "@/lib/model-layout-utils";
 import { analyzeStride } from "@/lib/stride-engine";
 import type { ThreatModel } from "@/types/threat-model";
@@ -808,6 +809,36 @@ describe("canvas-store", () => {
 			expect(
 				useCanvasStore.getState().nodes.find((node) => node.id === "process-1")?.parentId,
 			).toBeUndefined();
+		});
+
+		it("restores boundary dimensions and membership on undo without diagrams", () => {
+			const model = createTestModel();
+			model.diagrams = [];
+			model.trust_boundaries[0].size = { width: 400, height: 300 };
+			model.elements[0].position = { x: 225, y: 150 };
+			useModelStore.getState().setModel(model, null);
+			useCanvasStore.getState().syncFromModel();
+			useCanvasStore.getState().resizeTrustBoundary("boundary-1", { width: 200, height: 180 });
+			const resized = useModelStore.getState().model;
+			if (!resized) throw new Error("Missing resized model");
+			expect(resized.trust_boundaries[0].contains).not.toContain("process-1");
+
+			const snapshot = useHistoryStore.getState().undo(resized);
+			if (!snapshot) throw new Error("Missing undo snapshot");
+			restoreHistorySnapshot(snapshot);
+			expect(useModelStore.getState().model?.trust_boundaries[0].contains).toContain("process-1");
+			expect(
+				useCanvasStore.getState().nodes.find((node) => node.id === "boundary-1"),
+			).toMatchObject({
+				width: 400,
+				height: 300,
+				style: { width: 400, height: 300 },
+			});
+			const saved = captureCanvasIntoModel(snapshot, useCanvasStore.getState());
+			expect(saved.trust_boundaries[0]).toMatchObject({
+				size: { width: 400, height: 300 },
+				contains: ["process-1", "data-store-1"],
+			});
 		});
 
 		it("records one undo step and writes the dropped position into the model", () => {
