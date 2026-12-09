@@ -1,10 +1,12 @@
 import { beforeEach, describe, expect, it } from "vitest";
+import { boundaryToNode, elementToNode } from "@/lib/canvas-projection";
 import { captureCanvasIntoModel } from "@/lib/model-capture";
 import { buildLayoutFromModel } from "@/lib/model-layout-utils";
 import { analyzeStride } from "@/lib/stride-engine";
 import type { ThreatModel } from "@/types/threat-model";
 import { useCanvasInstanceStore } from "./canvas-instance-store";
 import { useCanvasStore } from "./canvas-store";
+import { reconcileBoundaryMembership } from "./canvas-store-factory";
 import { restoreHistorySnapshot, useHistoryStore } from "./history-store";
 import { useModelStore } from "./model-store";
 
@@ -68,6 +70,53 @@ describe("canvas-store", () => {
 		});
 		useModelStore.setState({ model: null, filePath: null, isDirty: false });
 		useHistoryStore.setState({ past: [], future: [] });
+	});
+
+	it.each([
+		["drag out of inner into outer", "inner", 80, 240, 200, 200, "element", "outer"],
+		["drag stale member into inner", "outer", 460, 80, 200, 200, "element", "inner"],
+		["drag inside both chooses smaller", "outer", 80, 90, 200, 200, "element", "inner"],
+		["drag out of every boundary", "outer", 240, 460, 200, 200, "element", undefined],
+		["grow without reaching stale member", "inner", 240, 240, 200, 300, "inner", "inner"],
+		["grow around existing member", "outer", 140, 140, 200, 300, "inner", "inner"],
+		["shrink inner into outer", "inner", 140, 140, 300, 200, "inner", "outer"],
+		["leave non-smallest boundary", "inner", 80, 80, 200, 200, "outer", "inner"],
+		["paste member into overlap", "outer", 80, 80, 200, 200, "paste", "inner"],
+		["paste boundary leaves original alone", "outer", 80, 80, 200, 200, "none", "outer"],
+	] as const)("reconciles %s", (_name, parent, oldX, x, oldWidth, width, edit, expected) => {
+		const model = createTestModel();
+		const element = model.elements[0];
+		model.elements = [element];
+		const boundary = (id: string, width: number) => ({
+			id,
+			name: id,
+			contains: id === parent ? [element.id] : [],
+			size: { width, height: 200 },
+		});
+		model.trust_boundaries = [boundary("outer", 400), boundary("inner", width)];
+		const makeNodes = (left: number, innerWidth: number) => [
+			boundaryToNode(boundary("outer", 400), { x: 0, y: 0 }),
+			boundaryToNode(boundary("inner", innerWidth), { x: 20, y: 0 }),
+			{
+				...elementToNode(element, { x: left - (parent === "inner" ? 20 : 0), y: 40 }),
+				parentId: parent,
+			},
+		];
+		const edited = edit === "element" || edit === "paste" ? element.id : edit;
+		const result = reconcileBoundaryMembership(
+			model,
+			makeNodes(x, width),
+			new Set(edit === "none" ? [] : [edited]),
+			edit === "paste" ? [] : makeNodes(oldX, oldWidth),
+		);
+
+		expect(
+			result.model.trust_boundaries.filter((b) => b.contains.includes(element.id)).map((b) => b.id),
+		).toEqual(expected ? [expected] : []);
+		expect(result.nodes[2]).toMatchObject({
+			parentId: expected,
+			position: { x: x - (expected === "inner" ? 20 : 0), y: 40 },
+		});
 	});
 
 	it("syncs nodes and edges from model store", () => {

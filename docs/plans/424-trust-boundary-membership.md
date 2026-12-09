@@ -24,3 +24,14 @@ No format migration or new permissions. Preserve browser/desktop parity, text es
 ## Verification and owner validation
 
 Canvas and history tests, targeted Chromium boundary test, then npm run ci:local. Inspect membership in Properties before/after and review crossings in STRIDE.
+
+## Replan log
+
+- 2026-12-09 — Use the element center for containment. On an element edit (including add,
+  duplicate and paste), assign the smallest containing boundary by area, or none. For a
+  boundary edit, compare containment before and after: an entry changes membership only
+  when the edited boundary is now the smallest fit; an exit reselects the smallest
+  remaining fit, or none. Otherwise preserve recorded membership, including imports
+  whose stencil sizes differ from editor nodes. For equal areas prefer the current
+  parent, then model order. Paste only reconciles pasted elements. Preserve world
+  positions when writing boundary-relative positions.

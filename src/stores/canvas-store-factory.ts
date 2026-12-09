@@ -170,22 +170,31 @@ export function reconcileBoundaryMembership(
 	for (const element of model.elements) {
 		const node = byId.get(element.id);
 		if (!node || element.type === "text") continue;
-		const candidates = moved.has(node.id) ? boundaries : editedBoundaries;
-		if (!candidates.length) continue;
+		const elementMoved = moved.has(node.id);
+		if (!elementMoved && !editedBoundaries.length) continue;
 		const center = elementCenter(node, byId);
-		const previousNode = previousById.get(node.id);
-		const previousCenter = previousNode && elementCenter(previousNode, previousById);
-		const wasInside = ({ previousRect }: (typeof boundaries)[number]) =>
-			previousRect && previousCenter && containsCenter(previousRect, previousCenter);
-		const currentParent = candidates.find((boundary) => boundary.node.id === node.parentId);
-		if (
-			node.parentId &&
-			(!currentParent || !wasInside(currentParent) || containsCenter(currentParent.rect, center))
-		)
-			continue;
-		const target = candidates.find(
-			(boundary) => containsCenter(boundary.rect, center) && !wasInside(boundary),
-		);
+		let target: (typeof boundaries)[number] | undefined;
+		let smallestArea = Infinity;
+		for (const boundary of boundaries) {
+			if (!containsCenter(boundary.rect, center)) continue;
+			const area = boundary.rect.width * boundary.rect.height;
+			if (area < smallestArea || (area === smallestArea && boundary.node.id === node.parentId)) {
+				target = boundary;
+				smallestArea = area;
+			}
+		}
+		if (!elementMoved) {
+			const previousNode = previousById.get(node.id);
+			const previousCenter = previousNode && elementCenter(previousNode, previousById);
+			const changed = editedBoundaries.some((boundary) => {
+				const wasInside =
+					!!previousCenter &&
+					!!boundary.previousRect &&
+					containsCenter(boundary.previousRect, previousCenter);
+				return wasInside ? !containsCenter(boundary.rect, center) : boundary === target;
+			});
+			if (!changed) continue;
+		}
 		if (target?.node.id === node.parentId) continue;
 		const parent = node.parentId ? byId.get(node.parentId) : undefined;
 		const x = node.position.x + (parent?.position.x ?? 0);
