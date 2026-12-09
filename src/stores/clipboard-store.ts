@@ -2,6 +2,7 @@ import { create } from "zustand";
 import { requestGraphDeletion } from "@/lib/request-graph-deletion";
 import type { DataFlow, Element, TrustBoundary } from "@/types/threat-model";
 import { boundaryToNode, elementToNode, flowToEdge, useCanvasStore } from "./canvas-store";
+import { reconcileBoundaryMembership } from "./canvas-store-factory";
 import { useHistoryStore } from "./history-store";
 import { useModelStore } from "./model-store";
 
@@ -166,17 +167,6 @@ export const useClipboardStore = create<ClipboardState>((set, get) => ({
 		// Push one history snapshot for undo
 		useHistoryStore.getState().pushSnapshot(model);
 
-		// Update model store
-		useModelStore.setState({
-			model: {
-				...model,
-				elements: [...model.elements, ...newElements],
-				data_flows: [...model.data_flows, ...newFlows],
-				trust_boundaries: [...model.trust_boundaries, ...newBoundaries],
-			},
-			isDirty: true,
-		});
-
 		// Build canvas nodes for pasted items — boundaries first, then elements
 		const newBoundaryNodes = newBoundaries.map((b) => {
 			const node = boundaryToNode(b, b.position ?? { x: offset, y: offset });
@@ -201,11 +191,22 @@ export const useClipboardStore = create<ClipboardState>((set, get) => ({
 		// then existing nodes, then new element nodes at end
 		const canvasState = useCanvasStore.getState();
 		const deselectedOld = canvasState.nodes.map((n) => ({ ...n, selected: false }));
+		const reconciled = reconcileBoundaryMembership(
+			{
+				...model,
+				elements: [...model.elements, ...newElements],
+				data_flows: [...model.data_flows, ...newFlows],
+				trust_boundaries: [...model.trust_boundaries, ...newBoundaries],
+			},
+			[...newBoundaryNodes, ...deselectedOld, ...newElementNodes],
+			new Set([...newBoundaryNodes, ...newElementNodes].map((node) => node.id)),
+		);
 
 		useCanvasStore.setState({
-			nodes: [...newBoundaryNodes, ...deselectedOld, ...newElementNodes],
+			nodes: reconciled.nodes,
 			edges: [...canvasState.edges, ...newEdges],
 		});
+		useModelStore.setState({ model: reconciled.model, isDirty: true });
 
 		set({ pasteCount: newCount });
 	},

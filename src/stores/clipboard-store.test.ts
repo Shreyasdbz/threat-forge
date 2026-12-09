@@ -265,13 +265,29 @@ describe("clipboard-store", () => {
 
 		it("offsets positions by 50*pasteCount", () => {
 			setupCanvas();
-			selectNodes("el-1");
+			selectNodes("el-3");
 			useClipboardStore.getState().copySelected();
 			useClipboardStore.getState().paste();
 
 			const nodes = useCanvasStore.getState().nodes;
-			const pastedNode = nodes.find((n) => n.data.label === "Web App (copy)");
-			expect(pastedNode?.position).toEqual({ x: 200, y: 200 });
+			const pastedNode = nodes.find((n) => n.data.label === "API Gateway (copy)");
+			expect(pastedNode?.position).toEqual({ x: 550, y: 150 });
+		});
+
+		it("reconciles membership when pasting a component without its boundary", () => {
+			setupCanvas();
+			selectNodes("el-1");
+			useClipboardStore.getState().copySelected();
+			useClipboardStore.getState().paste();
+
+			const model = useModelStore.getState().model;
+			const member = model?.elements.find((element) => element.name === "Web App (copy)");
+			expect(model?.trust_boundaries[0].contains).toContain(member?.id);
+			expect(member?.position).toEqual({ x: 150, y: 150 });
+			expect(useCanvasStore.getState().nodes.find((node) => node.id === member?.id)).toMatchObject({
+				parentId: "boundary-1",
+				position: { x: 150, y: 150 },
+			});
 		});
 
 		it("offsets a pasted boundary without moving its member within it", () => {
@@ -308,7 +324,7 @@ describe("clipboard-store", () => {
 			const nodes = useCanvasStore.getState().nodes;
 			// Second paste — name is NOT "(copy)" anymore
 			const secondPaste = nodes[nodes.length - 1];
-			expect(secondPaste.position).toEqual({ x: 250, y: 250 });
+			expect(secondPaste.position).toEqual({ x: 200, y: 200 });
 		});
 
 		it("remaps edge source/target to new IDs", () => {
