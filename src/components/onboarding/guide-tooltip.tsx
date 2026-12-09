@@ -1,3 +1,4 @@
+import { Dialog } from "@base-ui/react/dialog";
 import { useEffect, useRef, useState } from "react";
 import type { OnboardingStep } from "@/types/onboarding";
 
@@ -26,12 +27,16 @@ export function GuideTooltip({
 	onDismiss,
 }: GuideTooltipProps) {
 	const tooltipRef = useRef<HTMLDivElement>(null);
-	const [style, setStyle] = useState<React.CSSProperties>({});
+	const [previousFocus] = useState(() => document.activeElement);
+	const [position, setPosition] = useState<{
+		target: string;
+		style: React.CSSProperties;
+	}>();
 	const isLastStep = stepIndex === totalSteps - 1;
 
 	useEffect(() => {
 		const el = document.querySelector(step.targetSelector);
-		if (!el || !tooltipRef.current) return;
+		if (!el?.getClientRects().length || !tooltipRef.current) return;
 
 		const targetRect = el.getBoundingClientRect();
 		const tooltipRect = tooltipRef.current.getBoundingClientRect();
@@ -64,28 +69,28 @@ export function GuideTooltip({
 		left = Math.max(TOOLTIP_MARGIN, Math.min(left, vw - tooltipRect.width - TOOLTIP_MARGIN));
 		top = Math.max(TOOLTIP_MARGIN, Math.min(top, vh - tooltipRect.height - TOOLTIP_MARGIN));
 
-		setStyle({ top, left });
+		setPosition({ target: step.targetSelector, style: { top, left } });
 	}, [step.targetSelector, step.placement]);
 
-	// Focus trap — auto-focus on mount
-	useEffect(() => {
-		tooltipRef.current?.focus();
-	}, []);
-
 	return (
-		<div
+		<Dialog.Popup
 			ref={tooltipRef}
 			data-testid="guide-tooltip"
-			role="dialog"
 			aria-label={step.ariaLabel ?? step.title}
+			aria-modal="true"
 			tabIndex={-1}
 			className="fixed z-[9999] w-72 rounded-lg border border-border bg-card p-4 shadow-xl outline-none"
-			style={style}
-			onKeyDown={(e) => {
-				if (e.key === "Escape") {
-					e.stopPropagation();
-					onDismiss();
-				}
+			style={
+				position?.target === step.targetSelector
+					? position.style
+					: { top: "50%", left: "50%", transform: "translate(-50%, -50%)" }
+			}
+			finalFocus={() => {
+				return previousFocus instanceof HTMLElement &&
+					previousFocus !== document.body &&
+					previousFocus.isConnected
+					? previousFocus
+					: document.querySelector<HTMLElement>("[data-testid='btn-new']");
 			}}
 		>
 			{/* Step counter */}
@@ -129,6 +134,6 @@ export function GuideTooltip({
 					</button>
 				</div>
 			</div>
-		</div>
+		</Dialog.Popup>
 	);
 }

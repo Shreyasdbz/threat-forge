@@ -497,7 +497,7 @@ export function AiSettingsContent() {
 							value={apiKey}
 							onChange={(e) => setApiKey(e.target.value)}
 							placeholder={provider === "anthropic" ? "sk-ant-..." : "sk-..."}
-							className="w-full rounded border border-border bg-background px-2 py-1.5 pr-8 text-xs placeholder:text-muted-foreground/50 focus:border-primary focus:outline-none"
+							className="w-full rounded border border-border bg-background px-2 py-1.5 pr-8 text-xs placeholder:text-editor-secondary-label focus:border-primary focus:outline-none"
 							onKeyDown={(e) => {
 								e.stopPropagation();
 								if (e.key === "Enter") void handleSave();
@@ -506,7 +506,7 @@ export function AiSettingsContent() {
 						<button
 							type="button"
 							onClick={() => setShowKey(!showKey)}
-							className="absolute right-1.5 top-1/2 -translate-y-1/2 rounded p-0.5 text-muted-foreground/50 hover:text-muted-foreground transition-colors"
+							className="absolute right-1.5 top-1/2 -translate-y-1/2 rounded p-0.5 text-editor-secondary-label hover:text-foreground transition-colors"
 							title={showKey ? "Hide API key" : "Show API key"}
 						>
 							{showKey ? <EyeOff className="h-3.5 w-3.5" /> : <Eye className="h-3.5 w-3.5" />}
@@ -562,7 +562,10 @@ export function AiSettingsContent() {
 			)}
 
 			{/* Security note */}
-			<p className="text-[10px] text-muted-foreground/70">
+			<p
+				data-testid="key-storage-disclosure"
+				className="text-editor-body leading-relaxed text-editor-secondary-label"
+			>
 				{isTauri()
 					? "API keys are encrypted at rest and stored locally. Each key is only sent to its own provider."
 					: "API keys are encrypted before being stored in this browser, using a key the browser will not export. Anything running on this page can still use the key. The desktop app keeps the key outside the browser entirely. Each key is only sent to its own provider."}

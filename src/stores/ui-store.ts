@@ -59,6 +59,7 @@ interface UiState extends ThemeState {
 	rightPanelWidth: number;
 	/** Current right panel tab */
 	rightPanelTab: RightPanelTab;
+	compactPanel: "library" | "inspector" | null;
 	/** Whether the canvas is locked (prevents editing) */
 	canvasLocked: boolean;
 	/** Whether the command palette (Cmd+K) is open */
@@ -69,6 +70,7 @@ interface UiState extends ThemeState {
 	// Actions
 	toggleLeftPanel: () => void;
 	toggleRightPanel: () => void;
+	openRightPanel: (tab: RightPanelTab) => void;
 	setRightPanelTab: (tab: RightPanelTab) => void;
 	setLeftPanelWidth: (width: number) => void;
 	setRightPanelWidth: (width: number) => void;
@@ -162,6 +164,7 @@ function applyCurrentTheme(state: ThemeState): void {
 
 const initialTheme = loadPersistedTheme();
 const initialPanelWidths = loadPersistedPanelWidths();
+const isCompactEditor = () => window.matchMedia?.("(width < 48rem)").matches ?? false;
 
 export const useUiStore = create<UiState>((set, get) => ({
 	leftPanelOpen: true,
@@ -169,6 +172,7 @@ export const useUiStore = create<UiState>((set, get) => ({
 	rightPanelOpen: true,
 	rightPanelWidth: initialPanelWidths.right,
 	rightPanelTab: "properties",
+	compactPanel: null,
 	canvasLocked: false,
 	commandPaletteOpen: false,
 	keyboardShortcutsDialogOpen: false,
@@ -176,8 +180,24 @@ export const useUiStore = create<UiState>((set, get) => ({
 	lightPresetId: initialTheme.lightPresetId,
 	darkPresetId: initialTheme.darkPresetId,
 
-	toggleLeftPanel: () => set((state) => ({ leftPanelOpen: !state.leftPanelOpen })),
-	toggleRightPanel: () => set((state) => ({ rightPanelOpen: !state.rightPanelOpen })),
+	toggleLeftPanel: () =>
+		set((state) =>
+			isCompactEditor()
+				? { compactPanel: state.compactPanel === "library" ? null : "library" }
+				: { leftPanelOpen: !state.leftPanelOpen },
+		),
+	toggleRightPanel: () =>
+		set((state) =>
+			isCompactEditor()
+				? { compactPanel: state.compactPanel === "inspector" ? null : "inspector" }
+				: { rightPanelOpen: !state.rightPanelOpen },
+		),
+	openRightPanel: (rightPanelTab) =>
+		set(
+			isCompactEditor()
+				? { compactPanel: "inspector", rightPanelTab }
+				: { rightPanelOpen: true, rightPanelTab },
+		),
 	setRightPanelTab: (tab) => set({ rightPanelTab: tab }),
 	setLeftPanelWidth: (width) => {
 		const clamped = Math.max(LEFT_PANEL_MIN, Math.min(LEFT_PANEL_MAX, width));

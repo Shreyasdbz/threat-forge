@@ -3,6 +3,7 @@
  * Each command has an id, label, category, optional shortcut, and action callback.
  */
 
+import { newModelShortcutKeys } from "@/lib/new-model-shortcut";
 import { listComponents } from "@/lib/registry/registry";
 import { useCanvasInstanceStore } from "@/stores/canvas-instance-store";
 import { useCanvasStore } from "@/stores/canvas-store";
@@ -67,6 +68,7 @@ export function buildCommands(deps: {
 	/** The open documents, in tab order, for the `Switch to:` list. */
 	openDocuments: readonly OpenDocumentCommandInfo[];
 }): Command[] {
+	const { macKeys, winKeys } = newModelShortcutKeys();
 	const commands: Command[] = [
 		...(deps.recoverWorkspace
 			? [
@@ -83,7 +85,7 @@ export function buildCommands(deps: {
 			id: "file:new",
 			label: "New Model",
 			category: "file",
-			shortcut: fmt("\u2318N", "Ctrl+N"),
+			shortcut: fmt(macKeys, winKeys),
 			action: deps.newModel,
 		},
 		{
@@ -157,30 +159,21 @@ export function buildCommands(deps: {
 			label: "Go to Properties",
 			category: "navigate",
 			shortcut: "1",
-			action: () => {
-				if (!useUiStore.getState().rightPanelOpen) useUiStore.getState().toggleRightPanel();
-				useUiStore.getState().setRightPanelTab("properties");
-			},
+			action: () => useUiStore.getState().openRightPanel("properties"),
 		},
 		{
 			id: "navigate:threats",
 			label: "Go to Threats",
 			category: "navigate",
 			shortcut: "2",
-			action: () => {
-				if (!useUiStore.getState().rightPanelOpen) useUiStore.getState().toggleRightPanel();
-				useUiStore.getState().setRightPanelTab("threats");
-			},
+			action: () => useUiStore.getState().openRightPanel("threats"),
 		},
 		{
 			id: "navigate:ai",
 			label: "Go to AI Chat",
 			category: "navigate",
 			shortcut: fmt("\u2318L", "Ctrl+L"),
-			action: () => {
-				if (!useUiStore.getState().rightPanelOpen) useUiStore.getState().toggleRightPanel();
-				useUiStore.getState().setRightPanelTab("ai");
-			},
+			action: () => useUiStore.getState().openRightPanel("ai"),
 		},
 
 		// Canvas commands

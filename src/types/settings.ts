@@ -6,6 +6,7 @@
  */
 
 import { DEFAULT_ANTHROPIC_MODEL, DEFAULT_OPENAI_MODEL } from "@/lib/ai-models";
+import { newModelShortcutKeys } from "@/lib/new-model-shortcut";
 
 /** Font size preference for the application UI */
 export type FontSize = "small" | "default" | "large";
@@ -84,8 +85,7 @@ export const KEYBOARD_SHORTCUTS: KeyboardShortcut[] = [
 	{
 		id: "new",
 		label: "New Model",
-		macKeys: "⌘N",
-		winKeys: "Ctrl+N",
+		...newModelShortcutKeys(),
 		category: "file",
 	},
 	{

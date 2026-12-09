@@ -6,17 +6,17 @@ export const WELCOME_GUIDE: OnboardingGuide = {
 	showOnce: true,
 	steps: [
 		{
-			targetSelector: "[data-testid='canvas-area']",
-			title: "The canvas",
+			targetSelector: "[data-testid='btn-new']",
+			title: "Start a model",
 			content:
-				"Where the system goes. Drag pieces out of the palette and arrange them until it looks like the thing you actually built.",
+				"Start with a blank canvas, open a .thf file, or choose a starter to see a model in action.",
 			placement: "bottom",
 		},
 		{
 			targetSelector: "[data-testid='component-palette']",
 			title: "The palette",
 			content:
-				"Generic shapes if you want to move fast, named services if you want the details filled in. Double-click drops one in the middle.",
+				"Choose a generic shape or a named service to add it to the canvas. Drag it from the library to place it exactly where you want it.",
 			placement: "right",
 		},
 		{
