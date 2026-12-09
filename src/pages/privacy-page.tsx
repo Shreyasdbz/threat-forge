@@ -67,10 +67,9 @@ export function PrivacyPage() {
 							from a Tauri updater, the same as it would for any other download from them.
 						</p>
 						<p>
-							Automatic updates are not switched on yet. Installing one requires a signed release,
-							and Threat Forge is not signing its binaries yet, so the check has nothing valid to
-							find and reports that it failed. Until that changes, moving to a new version means
-							downloading it from threatforge.dev yourself.
+							Before installing an update, the app verifies its signature against the public key
+							built into the app. If no signed update is available, you can download the latest
+							release from threatforge.dev.
 						</p>
 					</Section>
 

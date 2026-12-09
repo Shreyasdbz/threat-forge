@@ -6,8 +6,8 @@ import { fileURLToPath } from "node:url";
 const layouts = {
 	linux: ["deb/.deb", "rpm/.rpm", "appimage/.AppImage"],
 	windows: ["nsis/.exe", "msi/.msi"],
-	"aarch64-apple-darwin": ["dmg/.dmg", "macos/.app.tar.gz"],
-	"x86_64-apple-darwin": ["dmg/.dmg", "macos/.app.tar.gz"],
+	"aarch64-apple-darwin": ["dmg/.dmg", "macos/.app.tar.gz", "macos/.app.tar.gz.sig"],
+	"x86_64-apple-darwin": ["dmg/.dmg", "macos/.app.tar.gz", "macos/.app.tar.gz.sig"],
 };
 
 async function digest(path) {
