@@ -21,6 +21,10 @@ for (const [platform, suffix] of [
 			join(root, "macos", `Threat.Forge_${suffix}.app.tar.gz`),
 			"App archive integrity fixture",
 		);
+		await writeFile(
+			join(root, "macos", `Threat.Forge_${suffix}.app.tar.gz.sig`),
+			"Signature fixture",
+		);
 		const output = join(root, "output");
 		await collectReleaseArtifacts(platform, root, output, source, "0.3.0");
 		const files = await verifyReleaseArtifacts(output, platform, source, "0.3.0");

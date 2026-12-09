@@ -86,6 +86,14 @@ function createCtx() {
 	};
 }
 
+function installer(tag: string, name: string) {
+	return {
+		name,
+		browser_download_url: `https://github.com/Shreyasdbz/threat-forge/releases/download/${tag}/${name}`,
+		size: 10_000_000,
+	};
+}
+
 const FULL_GITHUB_RESPONSE = {
 	tag_name: "v0.2.0",
 	published_at: "2026-07-01T00:00:00Z",
@@ -102,6 +110,8 @@ const FULL_GITHUB_RESPONSE = {
 			uploader: { login: "ci-bot" },
 			download_count: 42,
 		},
+		installer("v0.2.0", "Threat.Forge_0.2.0_x64.msi"),
+		installer("v0.2.0", "Threat.Forge_0.2.0_amd64.deb"),
 	],
 };
 
@@ -117,6 +127,8 @@ const NARROWED_RELEASE = {
 				"https://github.com/Shreyasdbz/threat-forge/releases/download/v0.2.0/aarch64.dmg",
 			size: 10_000_000,
 		},
+		installer("v0.2.0", "Threat.Forge_0.2.0_x64.msi"),
+		installer("v0.2.0", "Threat.Forge_0.2.0_amd64.deb"),
 	],
 };
 
@@ -248,6 +260,60 @@ describe("handleLatestRelease", () => {
 		);
 	});
 
+	it("finds the newest older stable release per missing platform and caches the result", async () => {
+		const latest = { ...FULL_GITHUB_RESPONSE, assets: FULL_GITHUB_RESPONSE.assets.slice(0, 1) };
+		function historicalRelease(tag: string, date: string | null, ...assets: string[]) {
+			return {
+				tag_name: tag,
+				published_at: date,
+				html_url: `https://github.com/Shreyasdbz/threat-forge/releases/tag/${tag}`,
+				draft: false,
+				prerelease: false,
+				assets: assets.map((name) => installer(tag, name)),
+			};
+		}
+		const windows = historicalRelease("v0.1.8", "2026-05-20T00:00:00Z", "win.msi");
+		const linux = historicalRelease("v0.1.9", "2026-06-01T00:00:00Z", "linux.deb", "old.dmg");
+		const bad = historicalRelease("v0.1.11", "2026-06-21T00:00:00Z", "win.msi");
+		bad.assets[0].browser_download_url =
+			"https://github.com/other/repo/releases/download/v1/win.msi";
+		const entries = [
+			{ ...latest, draft: false, prerelease: false },
+			{ ...historicalRelease("draft", "2026-06-25T00:00:00Z", "win.msi"), draft: true },
+			{ ...historicalRelease("rc", "2026-06-24T00:00:00Z", "win.msi"), prerelease: true },
+			historicalRelease("unpublished", null, "win.msi"),
+			historicalRelease("newer", "2026-07-02T00:00:00Z", "win.msi"),
+			bad,
+			historicalRelease("v0.1.7", "2026-05-19T00:00:00Z", "win.msi", "linux.deb"),
+		];
+		const fetchSpy = vi
+			.spyOn(globalThis, "fetch")
+			.mockResolvedValueOnce(Response.json(latest))
+			.mockResolvedValueOnce(Response.json([...entries, ...Array(100 - entries.length).fill(null)]))
+			.mockResolvedValueOnce(Response.json([linux, windows]));
+		const ctx = createCtx();
+		const response = await handleLatestRelease(new Request(RELEASE_URL), ctx);
+		await ctx.settle();
+
+		const expected = {
+			...NARROWED_RELEASE,
+			assets: NARROWED_RELEASE.assets.slice(0, 1),
+			platform_fallbacks: {
+				windows: { tag_name: windows.tag_name, assets: windows.assets },
+				linux: { tag_name: linux.tag_name, assets: linux.assets.slice(0, 1) },
+			},
+		};
+		expect(fetchSpy.mock.calls.map(([url]) => url)).toEqual([
+			"https://api.github.com/repos/Shreyasdbz/threat-forge/releases/latest",
+			"https://api.github.com/repos/Shreyasdbz/threat-forge/releases?per_page=100&page=1",
+			"https://api.github.com/repos/Shreyasdbz/threat-forge/releases?per_page=100&page=2",
+		]);
+		expect(await response.json()).toEqual(expected);
+		for (const key of [RELEASE_URL, FALLBACK_URL]) {
+			expect(await cache.store.get(key)?.clone().json()).toEqual(expected);
+		}
+	});
+
 	it("serves the cached response without a second upstream fetch on a cache hit", async () => {
 		cache.store.set(
 			RELEASE_URL,
@@ -266,6 +332,19 @@ describe("handleLatestRelease", () => {
 		// what keeps the entry's own freshness headers intact.
 		expect(response.headers.get("X-From-Cache")).toBe("yes");
 		expect(await response.json()).toEqual(NARROWED_RELEASE);
+	});
+
+	it("still serves the latest installers if release history is unavailable", async () => {
+		const latest = { ...NARROWED_RELEASE, assets: NARROWED_RELEASE.assets.slice(0, 1) };
+		vi.spyOn(globalThis, "fetch")
+			.mockResolvedValueOnce(Response.json(latest))
+			.mockResolvedValueOnce(new Response("rate limited", { status: 403 }));
+		const ctx = createCtx();
+		const response = await handleLatestRelease(new Request(RELEASE_URL), ctx);
+		await ctx.settle();
+
+		expect(response.status).toBe(200);
+		expect(await response.json()).toEqual(latest);
 	});
 
 	it("goes upstream instead of serving a freshness entry that no longer validates", async () => {

@@ -1,4 +1,4 @@
-import { fireEvent, render, screen, within } from "@testing-library/react";
+import { act, fireEvent, render, screen, within } from "@testing-library/react";
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
 import { useSettingsStore } from "@/stores/settings-store";
 import { useUpdateStore } from "@/stores/update-store";
@@ -144,6 +144,7 @@ describe("SettingsDialog", () => {
 				isChecking: false,
 				isInstalling: false,
 				updateAvailable: null,
+				restartRequired: false,
 				lastCheckTime: Date.now(),
 				skippedVersion: null,
 				dismissed: false,
@@ -166,11 +167,26 @@ describe("SettingsDialog", () => {
 			expect(screen.queryByText(/running the latest version/)).not.toBeInTheDocument();
 		});
 
-		it("does not promise signature verification that no release carries", () => {
+		it("prompts for a restart instead of offering another check after installation", () => {
+			useUpdateStore.setState({ restartRequired: true, checkError: null });
+			openUpdates();
+
+			expect(screen.getByText(/Quit and reopen Threat Forge/)).toBeInTheDocument();
+			expect(screen.getByRole("button", { name: "Check Now" })).toBeDisabled();
+			expect(screen.queryByText(/running the latest version/)).not.toBeInTheDocument();
+			act(() => useUpdateStore.setState({ restartRequired: false }));
+		});
+
+		it("explains signature verification and the fallback when no signed update is available", () => {
 			openUpdates();
 
 			expect(screen.queryByText(/verified with a cryptographic signature/)).not.toBeInTheDocument();
-			expect(screen.getByText(/releases are not signed yet/)).toBeInTheDocument();
+			expect(
+				screen.getByText(/verifies an update's signature before installing it/),
+			).toBeInTheDocument();
+			expect(
+				screen.getByText(/no signed update is available for your platform/),
+			).toBeInTheDocument();
 		});
 	});
 });

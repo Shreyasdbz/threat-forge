@@ -161,6 +161,32 @@ describe("fetchLatestRelease", () => {
 		await expect(fetchLatestRelease()).rejects.toThrow("Release lookup failed: 403");
 	});
 
+	it("uses and labels platform fallback installers without replacing a latest installer", async () => {
+		const installer = (tag: string, name: string) => ({
+			name,
+			browser_download_url: `https://github.com/Shreyasdbz/threat-forge/releases/download/${tag}/${name}`,
+			size: 42,
+		});
+		vi.spyOn(globalThis, "fetch").mockResolvedValueOnce(
+			Response.json({
+				tag_name: "v0.3.1",
+				published_at: "2026-03-02T00:00:00Z",
+				html_url: "https://github.com/Shreyasdbz/threat-forge/releases/tag/v0.3.1",
+				assets: [installer("v0.3.1", "mac.dmg")],
+				platform_fallbacks: {
+					macos: { tag_name: "v0.3.0", assets: [installer("v0.3.0", "old-mac.dmg")] },
+					windows: { tag_name: "v0.3.0", assets: [installer("v0.3.0", "windows.msi")] },
+				},
+			}),
+		);
+
+		const release = await fetchLatestRelease();
+		expect(release.version).toBe("v0.3.1");
+		expect(release.assets.macos.map((asset) => asset.name)).toEqual(["mac.dmg"]);
+		expect(release.assets.windows.map((asset) => asset.name)).toEqual(["windows.msi"]);
+		expect(release.fallbackVersions).toEqual({ windows: "v0.3.0" });
+	});
+
 	it("throws when the proxy returns malformed data", async () => {
 		vi.spyOn(globalThis, "fetch").mockResolvedValueOnce({
 			ok: true,

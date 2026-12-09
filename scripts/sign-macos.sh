@@ -83,5 +83,5 @@ if ! xcrun notarytool submit "$dmg" --key "$work/notary.p8" --key-id "$APPLE_API
 fi
 xcrun stapler staple "$dmg"
 archive="src-tauri/target/$1/release/bundle/macos/Threat.Forge_${suffix}.app.tar.gz"
-tar -czf "$archive" -C "src-tauri/target/$1/release/bundle/macos" "Threat Forge.app"
+COPYFILE_DISABLE=1 tar -czf "$archive" -C "src-tauri/target/$1/release/bundle/macos" "Threat Forge.app"
 bash scripts/verify-macos-signing.sh "$1" "$evidence"

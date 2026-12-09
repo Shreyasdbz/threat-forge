@@ -34,7 +34,7 @@ jobs:
             throw new Error('Tag must match the app version or its reserved signing rehearsal suffix');
           }
           NODE
-      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version-file: ".node-version"
           cache: "npm"
@@ -100,7 +100,7 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version-file: ".node-version"
           cache: npm
@@ -117,7 +117,7 @@ jobs:
       - run: npm run tauri -- build -- --frozen
       - name: Collect final Linux containers
         run: node scripts/release-artifacts.mjs collect linux src-tauri/target/release/bundle "$RUNNER_TEMP/release-linux"
-      - uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: release-linux
           path: ${{ runner.temp }}/release-linux
@@ -143,7 +143,7 @@ jobs:
         if: github.event_name == 'push' && !contains(github.ref_name, '-signing.') && vars.WINDOWS_SIGNING != 'true'
         shell: pwsh
         run: throw 'Complete a protected manual signing rehearsal before enabling WINDOWS_SIGNING.'
-      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version-file: ".node-version"
           cache: npm
@@ -152,10 +152,10 @@ jobs:
       - uses: dtolnay/rust-toolchain@df2a88e9fe4098bad09cb42c3dec7187f15861fc # master 2026-11-15
         with:
           toolchain: stable
-      - uses: actions/setup-dotnet@26b0ec14cb23fa6904739307f278c14f94c95bf1 # v5
+      - uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6.1.0
         with:
           dotnet-version: 8.0.x
-      - uses: azure/login@7184910d9eb2b1c5e48f7073824a90609bb9b6d6 # v2
+      - uses: azure/login@a641126d1b8aa4d1fa005f4f92df94a3a4c4c906 # v3.1.0
         with:
           client-id: ${{ vars.AZURE_CLIENT_ID }}
           tenant-id: ${{ vars.AZURE_TENANT_ID }}
@@ -181,12 +181,12 @@ jobs:
       - name: Collect verified final Windows containers
         shell: pwsh
         run: node scripts/release-artifacts.mjs collect windows src-tauri/target/release/bundle "$env:RUNNER_TEMP/release-windows"
-      - uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: release-windows
           path: ${{ runner.temp }}/release-windows
           if-no-files-found: error
-      - uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: signing-evidence-windows
           path: ${{ runner.temp }}/windows-signing-evidence
@@ -215,7 +215,7 @@ jobs:
         target: [aarch64-apple-darwin, x86_64-apple-darwin]
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version-file: ".node-version"
           cache: npm
@@ -237,23 +237,43 @@ jobs:
           APPLE_TEAM_ID: Q4N97LZS6U
           TARGET: ${{ matrix.target }}
         run: bash scripts/sign-macos.sh "$TARGET"
+      - name: Sign the final macOS updater archive
+        env:
+          TAURI_SIGNING_PRIVATE_KEY: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY }}
+          TAURI_SIGNING_PRIVATE_KEY_PASSWORD: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY_PASSWORD }}
+          TARGET: ${{ matrix.target }}
+        run: |
+          set -euo pipefail
+          : "${TAURI_SIGNING_PRIVATE_KEY:?Missing Tauri updater signing key}"
+          version=$(node -p 'require("./src-tauri/tauri.conf.json").version')
+          case "$TARGET" in
+            aarch64-apple-darwin) suffix=aarch64 ;;
+            x86_64-apple-darwin) suffix=x64 ;;
+            *) exit 1 ;;
+          esac
+          archive="src-tauri/target/$TARGET/release/bundle/macos/Threat.Forge_${suffix}.app.tar.gz"
+          npm run tauri -- signer sign --app-version "$version" "$archive"
+      - name: Verify the updater signature against the embedded public key
+        env:
+          TARGET: ${{ matrix.target }}
+        run: node scripts/macos-updater.mjs verify src-tauri/target/"$TARGET"/release/bundle/macos/*.app.tar.gz
       - name: Collect verified final macOS containers
         env:
           TARGET: ${{ matrix.target }}
         run: node scripts/release-artifacts.mjs collect "$TARGET" "src-tauri/target/$TARGET/release/bundle" "$RUNNER_TEMP/release-$TARGET"
-      - uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: release-${{ matrix.target }}
           path: ${{ runner.temp }}/release-${{ matrix.target }}
           if-no-files-found: error
-      - uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: signing-evidence-${{ matrix.target }}
           path: ${{ runner.temp }}/macos-signing-evidence-${{ matrix.target }}
           if-no-files-found: error
       - name: Retain notarization failure diagnostics
         if: failure()
-        uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: notarization-failure-${{ matrix.target }}
           path: |
@@ -261,10 +281,64 @@ jobs:
             ${{ runner.temp }}/macos-signing-evidence-${{ matrix.target }}/dmg-notarization-log.json
           if-no-files-found: ignore
 
+  assemble-macos:
+    name: Assemble verified macOS release
+    needs: [macos]
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version-file: ".node-version"
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8
+        with:
+          pattern: release-*-apple-darwin
+          path: downloaded
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8
+        with:
+          pattern: signing-evidence-*-apple-darwin
+          path: signing-evidence
+      - name: Verify downloaded bytes and assemble the macOS updater feed
+        env:
+          GH_REPO: ${{ github.repository }}
+          RELEASE_NOTES: Signed macOS build for Apple silicon and Intel.
+        run: |
+          set -euo pipefail
+          node scripts/macos-updater.mjs manifest downloaded "$RUNNER_TEMP/latest.json" > "$RUNNER_TEMP/macos-assets"
+          manifests=()
+          macos_evidence=()
+          for target in aarch64-apple-darwin x86_64-apple-darwin; do
+            manifests+=("downloaded/release-$target/manifest.json")
+            directory="signing-evidence/signing-evidence-$target"
+            [[ -s "$directory/SHA256SUMS" && -s "$directory/dmg-notarization.json" ]] ||
+              { echo "Missing macOS signing evidence for $target"; exit 1; }
+            macos_evidence+=("$directory")
+          done
+          tar -czf "$RUNNER_TEMP/signing-evidence.tar.gz" "${macos_evidence[@]}" "${manifests[@]}"
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: github.event_name != 'push' || contains(github.ref_name, '-signing.')
+        with:
+          name: macos-updater-feed
+          path: ${{ runner.temp }}/latest.json
+          if-no-files-found: error
+      - name: Stage verified draft assets
+        if: github.event_name == 'push' && !contains(github.ref_name, '-signing.')
+        run: |
+          set -euo pipefail
+          mapfile -t assets < "$RUNNER_TEMP/macos-assets"
+          mkdir "$RUNNER_TEMP/macos-draft-assets"
+          cp -- "${assets[@]}" "$RUNNER_TEMP/signing-evidence.tar.gz" "$RUNNER_TEMP/latest.json" "$RUNNER_TEMP/macos-draft-assets/"
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: github.event_name == 'push' && !contains(github.ref_name, '-signing.')
+        with:
+          name: macos-draft-assets
+          path: ${{ runner.temp }}/macos-draft-assets
+          if-no-files-found: error
+
   publish-draft:
-    name: Upload verified draft release
+    name: Create verified macOS draft
     if: github.event_name == 'push' && !contains(github.ref_name, '-signing.')
-    needs: [linux, windows, macos]
+    needs: [assemble-macos]
     runs-on: ubuntu-latest
     environment:
       name: Production
@@ -272,51 +346,24 @@ jobs:
     permissions:
       contents: write
     steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8
         with:
-          node-version-file: ".node-version"
-      - uses: actions/download-artifact@3e5f45b2cfb9172054b4087a40e8e0b5a5461e7c # v8
-        with:
-          pattern: release-*
-          path: downloaded
-      - uses: actions/download-artifact@3e5f45b2cfb9172054b4087a40e8e0b5a5461e7c # v8
-        with:
-          pattern: signing-evidence-*
-          path: signing-evidence
-      - name: Verify downloaded bytes and create a new draft
+          name: macos-draft-assets
+          path: draft-assets
+      - name: Create a new macOS draft
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           RELEASE_TAG: ${{ github.ref_name }}
           GH_REPO: ${{ github.repository }}
         run: |
           set -euo pipefail
-          version=$(node -p 'require("./src-tauri/tauri.conf.json").version')
-          [[ "$RELEASE_TAG" == "v$version" ]] || { echo 'Tag and configured version disagree'; exit 1; }
-          assets=()
-          manifests=()
-          for platform in linux windows aarch64-apple-darwin x86_64-apple-darwin; do
-            directory="downloaded/release-$platform"
-            node scripts/release-artifacts.mjs verify "$platform" "$directory" > "$RUNNER_TEMP/assets-$platform"
-            while IFS= read -r path; do assets+=("$path"); done < "$RUNNER_TEMP/assets-$platform"
-            manifests+=("$directory/manifest.json")
-          done
-          windows_evidence=signing-evidence/signing-evidence-windows
-          [[ -s "$windows_evidence/windows-signing-verification.txt" && -s "$windows_evidence/windows-signed-sha256.json" ]] ||
-            { echo 'Missing Windows signing evidence'; exit 1; }
-          macos_evidence=()
-          for target in aarch64-apple-darwin x86_64-apple-darwin; do
-            directory="signing-evidence/signing-evidence-$target"
-            [[ -s "$directory/SHA256SUMS" && -s "$directory/dmg-notarization.json" ]] ||
-              { echo "Missing macOS signing evidence for $target"; exit 1; }
-            macos_evidence+=("$directory")
-          done
-          evidence="$RUNNER_TEMP/signing-evidence.tar.gz"
-          tar -czf "$evidence" "$windows_evidence" "${macos_evidence[@]}" "${manifests[@]}"
+          version=$(jq -er '.version' draft-assets/latest.json)
+          [[ "$RELEASE_TAG" == "v$version" ]] || { echo 'Tag and verified feed version disagree'; exit 1; }
+          [[ -s draft-assets/signing-evidence.tar.gz ]] || { echo 'Missing signing evidence'; exit 1; }
           # The authenticated release listing includes drafts as well as published releases.
           existing_tags=$(gh api --paginate "repos/$GH_REPO/releases?per_page=100" --jq '.[].tag_name')
           if grep -Fxq -- "$RELEASE_TAG" <<< "$existing_tags"; then
             echo 'A release or draft already exists for this tag'
             exit 1
           fi
-          gh release create "$RELEASE_TAG" --verify-tag --draft --title "ThreatForge v$version" --notes 'Signed platform artifacts; owner validation is required before publication.' "${assets[@]}" "$evidence"
+          gh release create "$RELEASE_TAG" --verify-tag --draft --title "ThreatForge v$version" --notes 'Signed macOS artifacts; owner validation is required before publication.' draft-assets/*
