@@ -293,6 +293,7 @@ describe("clipboard-store", () => {
 		it("offsets a pasted boundary without moving its member within it", () => {
 			const model = createTestModel();
 			model.trust_boundaries[0].position = { x: 400, y: 600 };
+			model.elements[1].position = { x: 250, y: 240 };
 			useModelStore.getState().setModel(model, null);
 			useCanvasStore.getState().syncFromModel();
 			selectNodes("boundary-1", "el-1");

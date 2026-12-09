@@ -148,10 +148,16 @@ export function reconcileBoundaryMembership(
 		const node = byId.get(element.id);
 		if (!node || element.type === "text") continue;
 		const parent = node.parentId ? byId.get(node.parentId) : undefined;
-		const x = node.position.x + (parent?.position.x ?? 0);
-		const y = node.position.y + (parent?.position.y ?? 0);
+		const { x: localX, y: localY, width, height } = nodeToRect(node);
+		const x = localX + (parent?.position.x ?? 0);
+		const y = localY + (parent?.position.y ?? 0);
+		const centerX = x + width / 2;
+		const centerY = y + height / 2;
 		const encloses = ({ rect }: (typeof boundaries)[number]) =>
-			x >= rect.x && x <= rect.x + rect.width && y >= rect.y && y <= rect.y + rect.height;
+			centerX >= rect.x &&
+			centerX <= rect.x + rect.width &&
+			centerY >= rect.y &&
+			centerY <= rect.y + rect.height;
 		if (
 			!moved.has(node.id) &&
 			!editedBoundaries.some((boundary) => boundary.node.id === parent?.id || encloses(boundary))
@@ -619,30 +625,36 @@ export function createCanvasStore(deps: CanvasStoreDeps): StoreApi<CanvasState> 
 			const element = model.elements.find((e) => e.id === nodeId);
 			if (!element) return null;
 
-			const sourceNode = get().nodes.find((n) => n.id === nodeId);
+			const currentNodes = get().nodes;
+			const sourceNode = currentNodes.find((n) => n.id === nodeId);
+			const parent = currentNodes.find((n) => n.id === sourceNode?.parentId);
 			const offset = opts?.offset ?? { x: 50, y: 50 };
-			const offsetX = sourceNode ? sourceNode.position.x + offset.x : 200;
-			const offsetY = sourceNode ? sourceNode.position.y + offset.y : 200;
+			const position = sourceNode
+				? {
+						x: sourceNode.position.x + (parent?.position.x ?? 0) + offset.x,
+						y: sourceNode.position.y + (parent?.position.y ?? 0) + offset.y,
+					}
+				: { x: 200, y: 200 };
 
 			const newId = get().nextElementId();
 			const newElement: Element = {
 				...element,
 				id: newId,
 				name: `${element.name} (copy)`,
+				position,
 			};
 
-			const newNode = elementToNode(newElement, { x: offsetX, y: offsetY });
-			set({ nodes: [...get().nodes, newNode] });
+			const nodes = [...currentNodes, elementToNode(newElement, position)];
+			const updated = { ...model, elements: [...model.elements, newElement] };
+			const reconciled = opts?.skipHistory
+				? { model: updated, nodes }
+				: reconcileBoundaryMembership(updated, nodes, new Set([newId]));
+			set({ nodes: reconciled.nodes });
 
 			if (!opts?.skipHistory) {
 				deps.history.getState().pushSnapshot(model);
 			}
-			deps.model
-				.getState()
-				.setModel(
-					{ ...model, elements: [...model.elements, newElement] },
-					deps.model.getState().filePath,
-				);
+			deps.model.getState().setModel(reconciled.model, deps.model.getState().filePath);
 			deps.model.getState().markDirty();
 			if (opts?.select !== false) {
 				deps.model.getState().setSelectedElement(newId);

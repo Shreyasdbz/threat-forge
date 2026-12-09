@@ -428,6 +428,32 @@ describe("canvas-store", () => {
 		expect(boundary?.contains).toContain("comp-2");
 	});
 
+	it("adds and duplicates elements by their center while preserving their world position", () => {
+		const model = createTestModel();
+		model.trust_boundaries[0].position = { x: 100, y: 100 };
+		useModelStore.getState().setModel(model, null);
+		useCanvasStore.getState().syncFromModel();
+		const canvas = useCanvasStore.getState();
+		canvas.addElement("microservice", { x: 80, y: 150 });
+		const copy = canvas.duplicateElement("comp-2", { offset: { x: 10, y: 10 } });
+
+		const current = useModelStore.getState().model;
+		expect(current?.trust_boundaries[0].contains).toEqual([
+			"process-1",
+			"data-store-1",
+			"comp-2",
+			copy,
+		]);
+		expect(current?.elements.find((element) => element.id === "comp-2")?.position).toEqual({
+			x: -20,
+			y: 50,
+		});
+		expect(current?.elements.find((element) => element.id === copy)?.position).toEqual({
+			x: -10,
+			y: 60,
+		});
+	});
+
 	it("reads inline positions from model via pending layout", () => {
 		const model = createTestModel();
 		// Set inline positions on elements
@@ -803,12 +829,27 @@ describe("canvas-store", () => {
 			expect(snapshot?.trust_boundaries[0].contains).toEqual(["process-1", "data-store-1"]);
 			if (snapshot) restoreHistorySnapshot(snapshot);
 			useCanvasStore.getState().syncFromModel();
-			dragNodeTo("process-1", { x: -30, y: 20 });
+			dragNodeTo("process-1", { x: -110, y: 20 });
 			expect(members()).toEqual(["data-store-1"]);
-			expect(current().elements[0].position).toEqual({ x: 70, y: 120 });
+			expect(current().elements[0].position).toEqual({ x: -10, y: 120 });
 			expect(
 				useCanvasStore.getState().nodes.find((node) => node.id === "process-1")?.parentId,
 			).toBeUndefined();
+		});
+
+		it("keeps a TM7-style member whose center remains inside when the boundary expands", () => {
+			const model = createTestModel();
+			model.trust_boundaries[0].position = { x: 100, y: 100 };
+			model.trust_boundaries[0].size = { width: 400, height: 300 };
+			model.elements[0].position = { x: -30, y: 50 };
+			useModelStore.getState().setModel(model, null);
+			useCanvasStore.getState().syncFromModel();
+
+			useCanvasStore.getState().resizeTrustBoundary("boundary-1", { width: 450, height: 350 });
+
+			const updated = useModelStore.getState().model;
+			expect(updated?.trust_boundaries[0].contains).toContain("process-1");
+			expect(updated?.elements[0].position).toEqual({ x: -30, y: 50 });
 		});
 
 		it("restores boundary dimensions and membership on undo without diagrams", () => {
