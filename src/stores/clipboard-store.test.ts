@@ -284,8 +284,10 @@ describe("clipboard-store", () => {
 			useClipboardStore.getState().paste();
 
 			const pasted = useModelStore.getState().model;
-			const boundary = pasted?.trust_boundaries.at(-1);
-			const member = pasted?.elements.at(-1);
+			const boundary = pasted?.trust_boundaries.find(
+				(entry) => entry.name === "Internal Network (copy)",
+			);
+			const member = pasted?.elements.find((entry) => entry.name === "Web App (copy)");
 			expect(boundary?.position).toEqual({ x: 450, y: 650 });
 			expect(boundary?.contains).toEqual([member?.id]);
 			expect(member?.position).toEqual({ x: 100, y: 100 });
