@@ -419,27 +419,22 @@ impl<'a> Scene<'a> {
             node.draw(&mut shapes);
         }
         for edge in &self.edges {
-            let (label_x, label_y) = edge.draw(&mut shapes);
-            if edge.offset != (0.0, 0.0) {
-                x = x.min(label_x - 64.0);
-                y = y.min(label_y - 32.0);
-                right = right.max(label_x + 64.0);
-                bottom = bottom.max(label_y + 32.0);
-            }
+            edge.draw(&mut shapes);
         }
-        if !shapes.offset_labels.is_empty() {
+        for node in &self.nodes {
+            node.draw(&mut shapes);
+        }
+        shapes.markup.push_str(&shapes.edge_labels);
+        if !shapes.markup.is_empty() {
             let labels = parse_svg(&format!(
                 r#"<svg xmlns="http://www.w3.org/2000/svg" width="1" height="1"><g font-family="{INTER_FAMILY}, sans-serif">{}</g></svg>"#,
-                shapes.offset_labels
+                shapes.markup
             ))?;
             let bounds = labels.root().abs_bounding_box();
             x = x.min(f64::from(bounds.left()) - 8.0);
             y = y.min(f64::from(bounds.top()) - 8.0);
             right = right.max(f64::from(bounds.right()) + 8.0);
             bottom = bottom.max(f64::from(bounds.bottom()) + 8.0);
-        }
-        for node in &self.nodes {
-            node.draw(&mut shapes);
         }
         self.render_svg_document(shapes, (x, y, right - x, bottom - y), embed_font)
     }
@@ -541,7 +536,7 @@ fn sequence_shapes(
 #[derive(Default)]
 struct SvgShapes {
     markup: String,
-    offset_labels: String,
+    edge_labels: String,
     characters: IntSet<u32>,
 }
 
@@ -572,7 +567,14 @@ impl Node<'_> {
         } else {
             6
         };
-        let label = shapes.text(self.name, (width / 8.0).floor().max(1.0) as usize);
+        let label = shapes.text(
+            self.name,
+            if self.kind == "annotation" {
+                usize::MAX
+            } else {
+                (width / 8.0).floor().max(1.0) as usize
+            },
+        );
         let (label_x, label_y, font_size, weight, anchor, ink) = if is_container {
             (x + 30.0, y + 25.0, 13, 500, "start", "#505863")
         } else {
@@ -689,11 +691,8 @@ impl Edge<'_> {
         let text = format!(
             r##"<text x="{label_x:.2}" y="{label_y:.2}" text-anchor="{anchor}" font-size="13" font-weight="500" fill="#505863">{label}</text>"##
         );
-        shapes.markup.push_str(&text);
-        shapes.markup.push('\n');
-        if self.offset != (0.0, 0.0) && !label.is_empty() {
-            shapes.offset_labels.push_str(&text);
-        }
+        shapes.edge_labels.push_str(&text);
+        shapes.edge_labels.push('\n');
         (label_x, label_y)
     }
 }
@@ -786,6 +785,22 @@ mod tests {
     use read_fonts::TableProvider;
 
     #[test]
+    fn cloud_service_paints_full_annotation_and_flow_labels_after_node_fills() {
+        let model = serde_yaml::from_str(include_str!(
+            "../../src/lib/architecture-starters/cloud-service.thf"
+        ))
+        .unwrap();
+        let scene = Scene::select(&model, None).unwrap();
+        let svg = scene.render_svg(false).unwrap();
+        assert!(svg.contains("TLS on both application hops"));
+        assert!(
+            svg.find("Read and write orders").unwrap()
+                > svg.rfind("<g class=\"annotation\">").unwrap()
+        );
+        assert!(!scene.png().unwrap().is_empty());
+    }
+
+    #[test]
     fn flow_label_offset_moves_the_text_and_routes_through_its_position() {
         let mut edge = Edge {
             from: Rect {
@@ -813,7 +828,7 @@ mod tests {
         assert!(shapes
             .markup
             .contains("M20.00 10.00 Q84.00 34.00 100.00 10.00"));
-        assert!(shapes.markup.contains("<text x=\"72.00\" y=\"22.00\""));
+        assert!(shapes.edge_labels.contains("<text x=\"72.00\" y=\"22.00\""));
     }
 
     #[test]
@@ -855,7 +870,7 @@ mod tests {
         scene.edges[0].draw(&mut shapes);
         let measured = parse_svg(&format!(
             r#"<svg xmlns="http://www.w3.org/2000/svg" width="1" height="1"><g font-family="{INTER_FAMILY}, sans-serif">{}</g></svg>"#,
-            shapes.offset_labels
+            shapes.edge_labels
         )).unwrap();
         let right = f64::from(measured.root().abs_bounding_box().right());
         assert!(right > 1060.0 + 64.0);
