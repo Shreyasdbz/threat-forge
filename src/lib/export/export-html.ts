@@ -1,3 +1,4 @@
+import { getComponent } from "@/lib/registry/registry";
 import type {
 	DataFlow,
 	Element,
@@ -57,6 +58,10 @@ function finiteNumber(value: number | undefined, fallback: number): number {
 	return typeof value === "number" && Number.isFinite(value) ? value : fallback;
 }
 
+function elementTypeLabel(element: Element): string {
+	return getComponent(element.type)?.label ?? "Unknown";
+}
+
 /** Count threats by severity. */
 function severityCounts(threats: Threat[]): Record<Severity, number> {
 	const counts: Record<Severity, number> = { critical: 0, high: 0, medium: 0, low: 0, info: 0 };
@@ -95,10 +100,11 @@ function getDiagramBounds(model: ThreatModel): {
 		maxX = Math.max(maxX, el.position.x + 160);
 		maxY = Math.max(maxY, el.position.y + 60);
 	}
-	for (const b of model.trust_boundaries) {
+	for (const b of [...model.trust_boundaries, ...(model.groups ?? [])]) {
 		if (!b.position) continue;
-		const w = finiteNumber(b.size?.width, 400);
-		const h = finiteNumber(b.size?.height, 300);
+		const isBoundary = "contains" in b;
+		const w = finiteNumber(b.size?.width, isBoundary ? 400 : 420);
+		const h = finiteNumber(b.size?.height, isBoundary ? 300 : 280);
 		minX = Math.min(minX, b.position.x);
 		minY = Math.min(minY, b.position.y);
 		maxX = Math.max(maxX, b.position.x + w);
@@ -119,6 +125,17 @@ function renderDiagram(model: ThreatModel): string {
 
 	const elementMap = new Map(model.elements.map((e) => [e.id, e]));
 
+	const groupsHtml = (model.groups ?? [])
+		.map(({ name, position, size }) => {
+			if (!position) return "";
+			const width = finiteNumber(size?.width, 420);
+			const height = finiteNumber(size?.height, 280);
+			return `<div class="dg-group" style="left:${position.x - ox}px;top:${position.y - oy}px;width:${width}px;height:${height}px;">
+			<span class="dg-boundary-label">${escapeHtml(name)}</span>
+		</div>`;
+		})
+		.join("\n");
+
 	// Render trust boundaries
 	let boundariesHtml = "";
 	for (const b of model.trust_boundaries) {
@@ -134,12 +151,6 @@ function renderDiagram(model: ThreatModel): string {
 	let elementsHtml = "";
 	for (const el of model.elements) {
 		if (!el.position) continue;
-		const typeLabel =
-			el.type === "external_entity"
-				? "External Entity"
-				: el.type === "data_store"
-					? "Data Store"
-					: "Process";
 		const shapeClass =
 			el.type === "external_entity"
 				? "dg-el-external-entity"
@@ -148,7 +159,7 @@ function renderDiagram(model: ThreatModel): string {
 					: "dg-el-process";
 		elementsHtml += `<div class="dg-element ${shapeClass}" style="left:${el.position.x - ox}px;top:${el.position.y - oy}px;">
 			<div class="dg-el-name">${escapeHtml(el.name)}</div>
-			<div class="dg-el-type">${escapeHtml(typeLabel)}</div>
+			<div class="dg-el-type">${escapeHtml(elementTypeLabel(el))}</div>
 		</div>\n`;
 	}
 
@@ -173,6 +184,7 @@ function renderDiagram(model: ThreatModel): string {
 	}
 
 	return `<div class="diagram-container" style="width:${width}px;height:${height}px;">
+		${groupsHtml}
 		${boundariesHtml}
 		${elementsHtml}
 		<svg class="dg-svg" width="${width}" height="${height}" viewBox="0 0 ${width} ${height}">
@@ -235,16 +247,10 @@ function renderElementTable(elements: Element[]): string {
 
 	let rows = "";
 	for (const el of elements) {
-		const typeLabel =
-			el.type === "external_entity"
-				? "External Entity"
-				: el.type === "data_store"
-					? "Data Store"
-					: "Process";
 		rows += `<tr>
 			<td>${escapeHtml(el.id)}</td>
 			<td>${escapeHtml(el.name)}</td>
-			<td>${escapeHtml(typeLabel)}</td>
+			<td>${escapeHtml(elementTypeLabel(el))}</td>
 			<td>${escapeHtml(el.trust_zone || "—")}</td>
 			<td>${escapeHtml(el.technologies?.join(", ") || "—")}</td>
 			<td>${escapeHtml(el.description || "—")}</td>
@@ -462,12 +468,13 @@ tr:hover td { background: rgba(56, 189, 248, 0.05); }
 	position: relative;
 	margin: 0 auto;
 }
-.dg-boundary {
+.dg-group, .dg-boundary {
 	position: absolute;
 	border: 2px dashed var(--border);
 	border-radius: 8px;
 	background: rgba(56, 189, 248, 0.04);
 }
+.dg-group { border-style: solid; }
 .dg-boundary-label {
 	position: absolute; top: 4px; left: 8px;
 	font-size: 0.6875rem; font-weight: 600;
@@ -530,6 +537,7 @@ tr:hover td { background: rgba(56, 189, 248, 0.05); }
 	<a href="#elements">Elements</a>
 	<a href="#flows">Data Flows</a>
 	<a href="#boundaries">Boundaries</a>
+	${model.groups?.length ? '<a href="#groups">Groups</a>' : ""}
 </nav>
 
 <div class="container">
@@ -629,6 +637,31 @@ tr:hover td { background: rgba(56, 189, 248, 0.05); }
 	<h2>Trust Boundaries (${model.trust_boundaries.length})</h2>
 	${renderBoundaryTable(model.trust_boundaries, model.elements)}
 </section>
+
+${
+	model.groups?.length
+		? `<section id="groups">
+	<h2>Architecture Groups (${model.groups.length})</h2>
+	<table>
+		<thead><tr><th>Name</th><th>Description</th><th>Elements</th></tr></thead>
+		<tbody>${model.groups
+			.map(
+				(group) => `<tr>
+			<td>${escapeHtml(group.name)}</td>
+			<td>${escapeHtml(group.description || "—")}</td>
+			<td>${escapeHtml(
+				model.elements
+					.filter((el) => el.group === group.id)
+					.map((el) => el.name)
+					.join(", ") || "—",
+			)}</td>
+		</tr>`,
+			)
+			.join("\n")}</tbody>
+	</table>
+</section>`
+		: ""
+}
 
 </div>
 

@@ -1,6 +1,21 @@
 import { describe, expect, it } from "vitest";
+import cloudService from "@/lib/architecture-starters/cloud-service.thf?raw";
+import { parseThreatModelYaml } from "@/lib/thf-yaml";
 import type { ThreatModel } from "@/types/threat-model";
 import { generateHtmlReport } from "./export-html";
+
+it("renders the Cloud Service group and registry labels in the report", () => {
+	const html = generateHtmlReport(parseThreatModelYaml(cloudService));
+	expect(html).toMatch(
+		/class="dg-group"[^>]+width:620px;height:336px;[^>]*>\s*<span[^>]*>Regional service/,
+	);
+	for (const label of ["Web Browser", "API Gateway", "SQL Database", "Text"]) {
+		expect(html).toContain(`class="dg-el-type">${label}</div>`);
+		expect(html).toContain(`<td>${label}</td>`);
+	}
+	expect(html).toContain("Architecture Groups (1)");
+	expect(html).toContain("<td>Orders API, Orders Database</td>");
+});
 
 function makeModel(overrides: Partial<ThreatModel> = {}): ThreatModel {
 	return {
