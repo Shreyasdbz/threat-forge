@@ -19,6 +19,7 @@ import { type SettingsTab, useSettingsStore } from "@/stores/settings-store";
 import { useUpdateStore } from "@/stores/update-store";
 import type { FontSize } from "@/types/settings";
 import { AiSettingsContent } from "./ai-settings-content";
+import { LocalStudyControls } from "./local-study-controls";
 import { ThemePicker } from "./theme-picker";
 
 const SECTIONS: {
@@ -388,6 +389,8 @@ function SupportSection() {
 					onClick={() => openExternal("mailto:admin@exitzerolabs.com")}
 				/>
 			</div>
+
+			<LocalStudyControls />
 
 			<div className="border-t border-border pt-4">
 				<p className="text-editor-caption text-muted-foreground">

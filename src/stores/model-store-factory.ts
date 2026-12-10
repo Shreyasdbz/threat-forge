@@ -15,6 +15,7 @@ import type {
 	TrustBoundary,
 } from "@/types/threat-model";
 import type { HistoryState } from "./history-store-factory";
+import { useLocalStudyStore } from "./local-study-store";
 
 export interface ModelState {
 	/** The currently loaded threat model, or null if no model is open */
@@ -86,6 +87,7 @@ export interface ModelState {
 
 	// STRIDE analysis
 	analyzeThreats: () => Promise<void>;
+	enrollInLocalStudy: () => void;
 }
 
 export interface ModelStoreDeps {
@@ -101,6 +103,7 @@ export function createModelStore(deps: ModelStoreDeps): StoreApi<ModelState> {
 	// influenced by edits made in another document.
 	let lastDebouncedCaptureTime = 0;
 	let lastDebouncedCaptureKey = "";
+	let reportStudyFinding: (() => void) | undefined;
 
 	function resetDebounce(): void {
 		lastDebouncedCaptureTime = 0;
@@ -384,6 +387,10 @@ export function createModelStore(deps: ModelStoreDeps): StoreApi<ModelState> {
 
 		resetCaptureDebounce: resetDebounce,
 
+		enrollInLocalStudy: () => {
+			reportStudyFinding ??= useLocalStudyStore.getState().startReview();
+		},
+
 		analyzeThreats: async () => {
 			const { model } = get();
 			if (!model || get().isAnalyzing) return;
@@ -393,7 +400,12 @@ export function createModelStore(deps: ModelStoreDeps): StoreApi<ModelState> {
 				const adapter = await getStrideAdapter();
 				const newThreats = await adapter.analyze(model);
 				if (newThreats.length > 0) {
+					const reportFinding = get().model === model ? reportStudyFinding : undefined;
 					get().addThreats(newThreats);
+					if (reportFinding) {
+						reportStudyFinding = undefined;
+						reportFinding();
+					}
 				} else if (get().model === model) {
 					set({ strideEmptyResult: { model, status: "no-findings" } });
 				}

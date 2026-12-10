@@ -17,6 +17,7 @@ import {
 } from "./document-registry";
 import { createDocumentStores, getActiveStores, setActiveStores } from "./document-stores";
 import { useHistoryStore } from "./history-store";
+import { useLocalStudyStore } from "./local-study-store";
 import { useModelStore } from "./model-store";
 import { useUiStore } from "./ui-store";
 
@@ -707,6 +708,49 @@ describe("document state isolation (plan step 9)", () => {
 		expect(aStores.model.getState().isAnalyzing).toBe(false);
 		expect(requireStores(b).model.getState().model?.threats).toEqual([]);
 		expect(useModelStore.getState().model?.threats).toEqual([]);
+	});
+
+	it("enables study confirmation only for a nonempty STRIDE result in the enrolled document", async () => {
+		const study = useLocalStudyStore.getState;
+		study().arm();
+		try {
+			const registry = useDocumentRegistry.getState();
+			const a = registry.createDocument({
+				model: createTestModel("Study"),
+				filePath: null,
+				pendingLayout: null,
+			});
+			const model = requireStores(a).model;
+			model.getState().enrollInLocalStudy();
+			const b = registry.createDocument({
+				model: createTestModel("Other"),
+				filePath: null,
+				pendingLayout: null,
+			});
+			const other = requireStores(b).model;
+			other.getState().enrollInLocalStudy();
+			model.getState().addThreats([makeThreat("manual")]);
+			expect(study().session.phase).toBe("reviewing");
+
+			stride.analyze.mockRejectedValueOnce(new Error("STRIDE failed"));
+			await model.getState().analyzeThreats();
+			expect(model.getState().strideEmptyResult?.status).toBe("failed");
+			expect(study().session.phase).toBe("reviewing");
+			for (const [store, results, phase] of [
+				[model, [], "reviewing"],
+				[other, [makeThreat("other")], "reviewing"],
+				[model, [makeThreat("study")], "ready"],
+			] as const) {
+				const calls = stride.analyze.mock.calls.length;
+				const analysis = store.getState().analyzeThreats();
+				await vi.waitFor(() => expect(stride.analyze).toHaveBeenCalledTimes(calls + 1));
+				stride.resolvePending([...results]);
+				await analysis;
+				expect(study().session.phase).toBe(phase);
+			}
+		} finally {
+			study().reset();
+		}
 	});
 
 	it("case 7 - unknown model fields survive push/undo/redo and a document switch", () => {

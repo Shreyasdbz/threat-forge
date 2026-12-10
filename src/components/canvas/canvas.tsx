@@ -125,9 +125,11 @@ function EmptyCanvas({ onGuidedDocument }: { onGuidedDocument: (id: string) => v
 			const pendingLayout = buildLayoutFromModel(model);
 			// Open in a new tab (`#54` step 6); templates carry no file settings, so createDocument
 			// seeds fileSettings to null.
-			const documentId = useDocumentRegistry
-				.getState()
-				.createDocument({ model, filePath: null, pendingLayout });
+			const registry = useDocumentRegistry.getState();
+			const documentId = registry.createDocument({ model, filePath: null, pendingLayout });
+			if (ARCHITECTURE_STARTERS.some((starter) => starter.id === id)) {
+				registry.getDocumentStores(documentId)?.model.getState().enrollInLocalStudy();
+			}
 			if (id === CLOUD_SERVICE_ID) onGuidedDocument(documentId);
 		},
 		[onGuidedDocument],
