@@ -145,13 +145,11 @@ export async function addPaletteItem(page: Page, testId: string) {
  *
  * `use-onboarding-triggers.ts` checks `completedGuideIds` and `dismissedGuideIds` before
  * scheduling and before starting a guide, so seeding an id here suppresses that guide regardless
- * of its `showOnce` value. (`showOnce` gates `startGuide`, which governs only *manual* starts from
- * the guide picker — it is not part of auto-start suppression.) Add any new auto-start guide id
- * here; nothing else is required.
+ * of its `showOnce` value.
  *
- * `stride-analysis` and `ai-assistant` have no auto-start trigger and are deliberately absent.
+ * Welcome, STRIDE analysis, and AI assistant are manual tours.
  */
-const AUTO_START_GUIDE_IDS = ["welcome", "dfd-basics"];
+const AUTO_START_GUIDE_IDS = ["dfd-basics"];
 
 /**
  * Suppress both first-run interstitials before the page loads.
@@ -169,12 +167,8 @@ const AUTO_START_GUIDE_IDS = ["welcome", "dfd-basics"];
  *    remove. Measured against the pre-fix seeding: after `New Model`, `guide-overlay` is
  *    present and `palette-item-generic.dblclick()` times out.
  *
- *    `welcome` (500ms after mount) is also active in this environment. Under StrictMode, effect
- *    cleanup cancels the first timer and effect replay schedules its replacement. Seeding the
- *    guide id prevents that replacement from blocking E2E interaction.
- *
  * This intentionally removes guide auto-start from every spec built on this fixture. Hook-level
- * tests cover the timers, StrictMode replay, live eligibility checks, and What's New suppression;
+ * tests cover the timer and live eligibility checks;
  * dedicated real-browser auto-start coverage lives in `e2e/onboarding-auto-start.spec.ts` (#141),
  * which imports `failureAwareTest` directly from `support/base.ts` instead of this fixture so it
  * is not suppressed away.

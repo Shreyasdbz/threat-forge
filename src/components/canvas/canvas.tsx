@@ -16,23 +16,51 @@ import { useUiStore } from "@/stores/ui-store";
 import { SequenceEditor } from "./sequence-editor";
 
 const LazyDfdCanvas = lazy(() => import("./dfd-canvas").then((m) => ({ default: m.DfdCanvas })));
+const CLOUD_SERVICE_ID = "cloud-service";
 
-export function Canvas() {
+export function Canvas({
+	guided,
+	onGuidedDocument,
+}: {
+	guided: boolean;
+	onGuidedDocument: (id: string | null) => void;
+}) {
 	const model = useModelStore((s) => s.model);
 	const selectedSequenceId = useModelStore((s) => s.selectedSequenceId);
 	const selectSequence = useModelStore((s) => s.selectSequence);
 	const editDiagrams = useModelStore((s) => s.editSequenceDiagrams);
 	const sequenceError = useModelStore((s) => s.sequenceError);
+	const focusReviewAction = useCallback((button: HTMLButtonElement | null) => button?.focus(), []);
 
 	if (!model) {
-		return <EmptyCanvas />;
+		return <EmptyCanvas onGuidedDocument={onGuidedDocument} />;
 	}
 
 	const sequences = sequenceDiagrams(model);
 	const active = sequences.find((diagram) => diagram.id === selectedSequenceId);
 	return (
-		<div data-testid="canvas-area" className="h-full w-full">
-			<div className="relative h-full w-full">
+		<div data-testid="canvas-area" className="flex h-full w-full flex-col">
+			{guided && !active && (
+				<div className="flex shrink-0 flex-wrap items-center justify-between gap-2 border-b border-editor-separator bg-editor-surface px-3 py-2">
+					<p className="text-editor-caption">See what STRIDE flags in this example.</p>
+					<Button
+						ref={focusReviewAction}
+						type="button"
+						variant="secondary"
+						onClick={() => {
+							useUiStore.getState().openRightPanel("threats");
+							onGuidedDocument(null);
+							requestAnimationFrame(() =>
+								document.querySelector<HTMLButtonElement>('[data-testid="tab-threats"]')?.focus(),
+							);
+							void useModelStore.getState().analyzeThreats();
+						}}
+					>
+						Run first STRIDE review
+					</Button>
+				</div>
+			)}
+			<div className="relative min-h-0 flex-1">
 				{sequenceError && (
 					<div
 						role="alert"
@@ -87,17 +115,23 @@ export function Canvas() {
 	);
 }
 
-function EmptyCanvas() {
+function EmptyCanvas({ onGuidedDocument }: { onGuidedDocument: (id: string) => void }) {
 	const { newModel, openModel } = useFileOperations();
 
-	const openTemplate = useCallback((id: string) => {
-		const model = loadTemplate(id);
-		if (!model) return;
-		const pendingLayout = buildLayoutFromModel(model);
-		// Open in a new tab (`#54` step 6); templates carry no file settings, so createDocument
-		// seeds fileSettings to null.
-		useDocumentRegistry.getState().createDocument({ model, filePath: null, pendingLayout });
-	}, []);
+	const openTemplate = useCallback(
+		(id: string) => {
+			const model = loadTemplate(id);
+			if (!model) return;
+			const pendingLayout = buildLayoutFromModel(model);
+			// Open in a new tab (`#54` step 6); templates carry no file settings, so createDocument
+			// seeds fileSettings to null.
+			const documentId = useDocumentRegistry
+				.getState()
+				.createDocument({ model, filePath: null, pendingLayout });
+			if (id === CLOUD_SERVICE_ID) onGuidedDocument(documentId);
+		},
+		[onGuidedDocument],
+	);
 
 	return (
 		<div data-testid="empty-canvas" className="flex h-full flex-col bg-editor-canvas">
@@ -126,6 +160,15 @@ function EmptyCanvas() {
 							<FolderOpen className="h-4 w-4" />
 							Open Existing
 						</Button>
+						<Button
+							type="button"
+							data-testid="template-cloud-service"
+							variant="secondary"
+							className="h-editor-primary rounded-editor-control px-4 text-editor-headline"
+							onClick={() => openTemplate(CLOUD_SERVICE_ID)}
+						>
+							Try Cloud Service
+						</Button>
 					</div>
 
 					{/* Templates */}
@@ -137,7 +180,7 @@ function EmptyCanvas() {
 									Start without findings. When ready, open Threats and choose Run STRIDE Analysis.
 								</p>
 								<div className="divide-y divide-editor-line border-y border-editor-line">
-									{ARCHITECTURE_STARTERS.map((t) => (
+									{ARCHITECTURE_STARTERS.filter((t) => t.id !== CLOUD_SERVICE_ID).map((t) => (
 										<TemplateRow key={t.id} template={t} onSelect={openTemplate} />
 									))}
 								</div>

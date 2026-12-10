@@ -2,8 +2,6 @@ import { useEffect, useRef } from "react";
 import { useModelStore } from "@/stores/model-store";
 import { useOnboardingStore } from "@/stores/onboarding-store";
 
-const WELCOME_GUIDE_ID = "welcome";
-const WELCOME_DELAY_MS = 500;
 const DFD_BASICS_GUIDE_ID = "dfd-basics";
 const DFD_BASICS_DELAY_MS = 800;
 
@@ -14,29 +12,10 @@ function isGuideEligible(guideId: string): boolean {
 	);
 }
 
-/**
- * Auto-triggers onboarding guides based on user actions.
- * - "welcome" guide on first app launch (no model open, never completed/dismissed)
- * - "dfd-basics" guide on first model creation
- */
-export function useOnboardingTriggers() {
+export function useOnboardingTriggers(guided = false) {
 	const model = useModelStore((s) => s.model);
 	// Track whether a model was previously null (to detect first creation)
 	const hadNoModel = useRef(true);
-
-	// Keep this mount effect replayable: StrictMode cleanup cancels the first timer, then replay
-	// schedules its replacement.
-	useEffect(() => {
-		if (!isGuideEligible(WELCOME_GUIDE_ID)) return;
-
-		// Delay slightly to let the UI render first
-		const timer = setTimeout(() => {
-			if (useModelStore.getState().model) return;
-			if (!isGuideEligible(WELCOME_GUIDE_ID)) return;
-			useOnboardingStore.getState().startGuide(WELCOME_GUIDE_ID);
-		}, WELCOME_DELAY_MS);
-		return () => clearTimeout(timer);
-	}, []);
 
 	// First-model-created: trigger DFD basics when model transitions from null to non-null
 	useEffect(() => {
@@ -47,7 +26,7 @@ export function useOnboardingTriggers() {
 		if (!hadNoModel.current) return;
 		hadNoModel.current = false;
 
-		if (!isGuideEligible(DFD_BASICS_GUIDE_ID)) return;
+		if (guided || !isGuideEligible(DFD_BASICS_GUIDE_ID)) return;
 
 		// Delay to let the canvas render after model creation
 		const timer = setTimeout(() => {
@@ -55,5 +34,5 @@ export function useOnboardingTriggers() {
 			useOnboardingStore.getState().startGuide(DFD_BASICS_GUIDE_ID);
 		}, DFD_BASICS_DELAY_MS);
 		return () => clearTimeout(timer);
-	}, [model]);
+	}, [model, guided]);
 }
