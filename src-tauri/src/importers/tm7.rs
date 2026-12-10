@@ -78,7 +78,7 @@ struct Tm7Meta {
 
 /// Parse a TM7 XML string into a `ThreatModel`.
 pub fn parse_tm7(xml: &str) -> Result<ThreatModel, Tm7Error> {
-    // Reader-level trimming is deliberately left off: quick-xml 0.38 splits a
+    // Reader-level trimming is deliberately left off: quick-xml splits a
     // text run at every entity reference, so per-event trimming would eat the
     // spaces around `&amp;` and friends. `read_text_content` trims the
     // reassembled value instead.
@@ -97,7 +97,7 @@ pub fn parse_tm7(xml: &str) -> Result<ThreatModel, Tm7Error> {
         match reader.read_event_into(&mut buf) {
             Ok(Event::Start(ref e)) => {
                 let local = local_name(e);
-                match local.as_str() {
+                match local {
                     "MetaInformation" => {
                         meta = parse_meta_information(&mut reader)?;
                     }
@@ -395,15 +395,13 @@ pub fn parse_tm7(xml: &str) -> Result<ThreatModel, Tm7Error> {
 // ---------------------------------------------------------------------------
 
 /// Extract the local name (without namespace prefix) from an XML element.
-fn local_name(e: &BytesStart<'_>) -> String {
-    let binding = e.local_name();
-    let full = String::from_utf8_lossy(binding.as_ref());
-    full.to_string()
+fn local_name<'a>(e: &'a BytesStart<'_>) -> &'a str {
+    e.local_name().into_inner()
 }
 
 /// Resolve a general entity reference to the text it stands for.
 ///
-/// quick-xml 0.38 streams entity references as their own event instead of
+/// quick-xml streams entity references as their own event instead of
 /// unescaping them into the surrounding text, so the importer resolves them.
 /// TM7 uses only numeric character references and the five predefined XML
 /// entities; an unresolvable reference contributes nothing rather than failing
@@ -415,8 +413,7 @@ fn resolve_general_ref(e: &BytesRef<'_>) -> Option<String> {
         Ok(None) => {}
         Err(_) => return None,
     }
-    let name = e.decode().ok()?;
-    resolve_predefined_entity(&name).map(str::to_owned)
+    resolve_predefined_entity(e).map(str::to_owned)
 }
 
 /// Read all text content until the matching end tag, skipping nested elements.
@@ -432,9 +429,7 @@ fn read_text_content(reader: &mut Reader<&[u8]>) -> Result<String, Tm7Error> {
         match reader.read_event_into(&mut buf) {
             Ok(Event::Text(e)) => {
                 if depth == 1 {
-                    // Use unwrap_or_default for resilience — text that cannot be
-                    // decoded contributes nothing rather than failing the import.
-                    text.push_str(&e.decode().unwrap_or_default());
+                    text.push_str(&e);
                 }
             }
             Ok(Event::GeneralRef(e)) => {
@@ -487,9 +482,9 @@ fn skip_element(reader: &mut Reader<&[u8]>) -> Result<(), Tm7Error> {
 /// Get the value of the `i:type` attribute from a start element.
 fn get_itype(e: &BytesStart<'_>) -> Option<String> {
     for attr in e.attributes().flatten() {
-        let key = String::from_utf8_lossy(attr.key.as_ref());
+        let key = attr.key.0;
         if key == "i:type" || key.ends_with(":type") {
-            return Some(String::from_utf8_lossy(&attr.value).to_string());
+            return Some(attr.value.into_owned());
         }
     }
     None
@@ -498,9 +493,9 @@ fn get_itype(e: &BytesStart<'_>) -> Option<String> {
 /// Check if an element has `i:nil="true"`.
 fn is_nil(e: &BytesStart<'_>) -> bool {
     for attr in e.attributes().flatten() {
-        let key = String::from_utf8_lossy(attr.key.as_ref());
+        let key = attr.key.0;
         if key == "i:nil" || key.ends_with(":nil") {
-            return String::from_utf8_lossy(&attr.value) == "true";
+            return attr.value == "true";
         }
     }
     false
@@ -520,7 +515,7 @@ fn parse_meta_information(reader: &mut Reader<&[u8]>) -> Result<Tm7Meta, Tm7Erro
             Ok(Event::Start(ref e)) => {
                 depth += 1;
                 let name = local_name(e);
-                match name.as_str() {
+                match name {
                     "ThreatModelName" => meta.name = read_text_content(reader)?,
                     "Owner" => meta.owner = read_text_content(reader)?,
                     "HighLevelSystemDescription" => {
@@ -530,7 +525,7 @@ fn parse_meta_information(reader: &mut Reader<&[u8]>) -> Result<Tm7Meta, Tm7Erro
                 }
                 // read_text_content consumes the end tag, so adjust depth
                 if matches!(
-                    name.as_str(),
+                    name,
                     "ThreatModelName" | "Owner" | "HighLevelSystemDescription"
                 ) {
                     depth -= 1;
@@ -566,7 +561,7 @@ fn parse_drawing_surface(
             Ok(Event::Start(ref e)) => {
                 depth += 1;
                 let name = local_name(e);
-                match name.as_str() {
+                match name {
                     "Borders" => {
                         found_borders = true;
                         borders = parse_borders(reader)?;
@@ -646,7 +641,7 @@ fn parse_border_value(reader: &mut Reader<&[u8]>, itype: &str) -> Result<Tm7Elem
             Ok(Event::Start(ref e)) => {
                 depth += 1;
                 let name = local_name(e);
-                match name.as_str() {
+                match name {
                     "GenericTypeId" => {
                         elem.generic_type_id = read_text_content(reader)?;
                         depth -= 1;
@@ -742,7 +737,7 @@ fn parse_line_value(reader: &mut Reader<&[u8]>, itype: &str) -> Result<Tm7Line, 
             Ok(Event::Start(ref e)) => {
                 depth += 1;
                 let name = local_name(e);
-                match name.as_str() {
+                match name {
                     "GenericTypeId" => {
                         line.generic_type_id = read_text_content(reader)?;
                         depth -= 1;
@@ -856,7 +851,7 @@ fn parse_threat_value(reader: &mut Reader<&[u8]>) -> Result<Tm7Threat, Tm7Error>
                     buf.clear();
                     continue;
                 }
-                match name.as_str() {
+                match name {
                     "Id" => {
                         threat.id = read_text_content(reader)?;
                         depth -= 1;
@@ -983,7 +978,7 @@ fn parse_stencil_properties(reader: &mut Reader<&[u8]>) -> Result<(String, bool)
             Ok(Event::Start(ref e)) => {
                 depth += 1;
                 let local = local_name(e);
-                match local.as_str() {
+                match local {
                     "DisplayName" => {
                         current_display_name = read_text_content(reader)?;
                         depth -= 1;
@@ -1203,6 +1198,13 @@ mod tests {
             model.metadata.title, "Acme  Corp",
             "only the unresolvable reference is dropped, not the whole text run"
         );
+    }
+
+    #[test]
+    fn preserves_unicode_text_next_to_entity_references() {
+        let xml = "<ThreatModel><MetaInformation><ThreatModelName>支付&amp;révision&#x2014;安全</ThreatModelName></MetaInformation></ThreatModel>";
+        let model = parse_tm7(xml).expect("Unicode text should import");
+        assert_eq!(model.metadata.title, "支付&révision—安全");
     }
 
     /// Byte offset of the `<Lines ...>` start tag in the fixture, i.e. a cut
