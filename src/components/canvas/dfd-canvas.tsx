@@ -566,6 +566,7 @@ export function DfdCanvas() {
 				nodeTypes={nodeTypes}
 				edgeTypes={edgeTypes}
 				defaultEdgeOptions={defaultEdgeOptions}
+				elevateEdgesOnSelect={false}
 				minZoom={0.01}
 				snapToGrid={gridSnap}
 				snapGrid={[gridSize, gridSize]}

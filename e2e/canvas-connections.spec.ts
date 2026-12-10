@@ -1,5 +1,57 @@
 import { addPaletteItem, createModel, expect, test } from "./fixtures";
 
+test("a selected flow does not intercept clicks on a crossing component", async ({ page }) => {
+	await page.goto("/app");
+	const chooser = page.waitForEvent("filechooser");
+	await page.getByTestId("btn-open").click();
+	await (await chooser).setFiles({
+		name: "crossing-flow.thf",
+		mimeType: "text/yaml",
+		buffer: Buffer.from(`
+version: "1.0"
+metadata:
+  title: Crossing Flow
+  created: 2026-01-04
+  modified: 2026-01-04
+elements:
+  - { id: source, type: process, name: Source, position: { x: 0, y: 0 } }
+  - { id: crossing, type: process, name: Crossing Component, position: { x: 300, y: 0 }, size: { width: 300, height: 90 } }
+  - { id: target, type: process, name: Target, position: { x: 800, y: 0 } }
+data_flows:
+  - { id: crossing-flow, name: Crossing Flow, from: source, to: target, data: [], source_handle: right, target_handle: left }
+`),
+	});
+	const node = page.getByTestId("node-crossing");
+	const edge = page.locator('.react-flow__edge[data-id="crossing-flow"]');
+	const path = edge.locator("path.react-flow__edge-interaction");
+	await expect(node).toBeVisible();
+	await expect(path).toBeAttached();
+	const pointOnFlow = (fraction: number) =>
+		path.evaluate((element: SVGPathElement, fraction) => {
+			const point = element.getPointAtLength(element.getTotalLength() * fraction);
+			const matrix = element.getScreenCTM();
+			if (!matrix) throw new Error("Flow path has no screen transform");
+			const { x, y } = point.matrixTransform(matrix);
+			return { x, y };
+		}, fraction);
+
+	const exposed = await pointOnFlow(0.1);
+	await page.mouse.click(exposed.x, exposed.y);
+	await expect(edge).toHaveClass(/\bselected\b/);
+
+	const crossing = await pointOnFlow(0.35);
+	const bounds = await node.boundingBox();
+	if (!bounds) throw new Error("Crossing component has no bounds");
+	expect(crossing.x).toBeGreaterThan(bounds.x);
+	expect(crossing.x).toBeLessThan(bounds.x + bounds.width);
+	expect(crossing.y).toBeGreaterThan(bounds.y);
+	expect(crossing.y).toBeLessThan(bounds.y + bounds.height);
+	await page.mouse.click(crossing.x, crossing.y);
+	await expect(page.getByRole("textbox", { name: "Name", exact: true })).toHaveValue(
+		"Crossing Component",
+	);
+});
+
 /**
  * Regression coverage for #213: every DFD connection point renders an overlapping
  * source/target handle pair at identical coordinates. Whichever one paints on top wins the
