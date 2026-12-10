@@ -733,7 +733,8 @@ describe("document state isolation (plan step 9)", () => {
 			expect(study().session.phase).toBe("reviewing");
 
 			stride.analyze.mockRejectedValueOnce(new Error("STRIDE failed"));
-			await expect(model.getState().analyzeThreats()).rejects.toThrow("STRIDE failed");
+			await model.getState().analyzeThreats();
+			expect(model.getState().strideEmptyResult?.status).toBe("failed");
 			expect(study().session.phase).toBe("reviewing");
 			for (const [store, results, phase] of [
 				[model, [], "reviewing"],

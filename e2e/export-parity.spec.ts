@@ -21,7 +21,7 @@ test("a browser recovery download retains its import identity and opens in Rust"
 	const fixture = "tests/fixtures/thf/architecture-canonical-full.thf";
 	await page.goto("/app");
 	await openDocument(page, fixture);
-	await expect(page.getByTestId("local-persistence-status")).toHaveText("Saved locally");
+	await expect(page.getByTestId("local-persistence-status")).toHaveText("Saved in this browser");
 	const persistedId = () =>
 		page.evaluate(
 			() =>
@@ -37,7 +37,7 @@ test("a browser recovery download retains its import identity and opens in Rust"
 	expect(await persistedId()).toBe(id);
 	await waitForCanvasReady(page);
 	await page.evaluate(() => window.dispatchEvent(new Event("pagehide")));
-	await expect(page.getByTestId("local-persistence-status")).toHaveText("Saved locally");
+	await expect(page.getByTestId("local-persistence-status")).toHaveText("Saved in this browser");
 	expect(await currentRevision(page)).toEqual(initialRevision);
 	await page.getByRole("button", { name: "Workspace recovery" }).click();
 	const download = page.waitForEvent("download");
@@ -195,7 +195,7 @@ test("1k workspace preserves model and layout across browser edits and MCP trans
 	await page.getByRole("button", { name: "Return to diagram" }).click();
 
 	const status = page.getByTestId("local-persistence-status");
-	await expect(status).toHaveText("Saved locally");
+	await expect(status).toHaveText("Saved in this browser");
 	const initial = await currentRevision(page);
 	expect(modelDigest(parseThreatModelYaml(initial.thf))).toBe(modelDigest(original));
 	const node = page.getByTestId("node-entrypoint");
@@ -204,7 +204,7 @@ test("1k workspace preserves model and layout across browser edits and MCP trans
 	const expectedEdit = structuredClone(original);
 	expectedEdit.elements[0].name = "Orders client";
 	const checkDraft = async (expected: ThreatModel) => {
-		await expect(status).toHaveText("Saved locally");
+		await expect(status).toHaveText("Saved in this browser");
 		const draft = await currentRevision(page);
 		expect(draft.documentId).toBe(initial.documentId);
 		const model = parseThreatModelYaml(draft.thf);
@@ -302,7 +302,7 @@ test("1k workspace preserves model and layout across browser edits and MCP trans
 	await openDocument(page, path);
 	await expect(node).toContainText("Orders client");
 	await expect(page.locator('[data-testid^="node-bulk-"]')).toHaveCount(996);
-	await expect(status).toHaveText("Saved locally");
+	await expect(status).toHaveText("Saved in this browser");
 	const reopened = parseThreatModelYaml((await currentRevision(page)).thf);
 	expect(modelDigest(reopened)).toBe(modelDigest(reopenedModel));
 	expect(layoutDigest(reopened)).toBe(layoutDigest(reopenedModel));
@@ -316,7 +316,7 @@ test("1k workspace preserves model and layout across browser edits and MCP trans
 	await threats.click();
 	await page.getByTestId("btn-stride-analyze").click();
 	await expect(threats).toHaveAccessibleDescription(/^[1-9]\d* identified$/);
-	await expect(status).toHaveText("Saved locally");
+	await expect(status).toHaveText("Saved in this browser");
 	const analyzed = parseThreatModelYaml((await currentRevision(page)).thf);
 	await expect(threats).toHaveAccessibleDescription(`${analyzed.threats.length} identified`);
 	const findings = page.getByRole("list", { name: "Findings" }).getByRole("listitem");

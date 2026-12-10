@@ -67,7 +67,7 @@ describe("StatusBar across a document switch (plan step 9)", () => {
 		act(() => {
 			registry.createDocument({ model: createTestModel("B"), filePath: null, pendingLayout: null });
 		});
-		expect(bar).toHaveTextContent("Saved");
+		expect(bar).toHaveTextContent("No .thf file yet");
 		expect(bar).not.toHaveTextContent("Undo:");
 		expect(bar).not.toHaveTextContent("/a.thf");
 
@@ -136,7 +136,7 @@ describe("StatusBar local persistence indicator", () => {
 		expect(screen.queryByTestId("local-persistence-status")).not.toBeInTheDocument();
 		expect(screen.getByTestId("local-persistence-alert")).toBeEmptyDOMElement();
 		// The distinct file save status is untouched by the local indicator.
-		expect(screen.getByTestId("status-bar")).toHaveTextContent("Saved");
+		expect(screen.getByTestId("status-bar")).toHaveTextContent("No .thf file yet");
 	});
 
 	it("shows a single save state when the browser copy is saved", () => {
@@ -146,7 +146,8 @@ describe("StatusBar local persistence indicator", () => {
 		render(<StatusBar />);
 
 		const indicator = screen.getByTestId("local-persistence-status");
-		expect(indicator).toHaveTextContent("Saved locally");
+		expect(indicator).toHaveTextContent("Saved in this browser");
+		expect(indicator).toHaveAttribute("title", expect.stringContaining("portable .thf file"));
 		// A routine save is not announced to assistive technology on every edit burst.
 		expect(screen.getByTestId("local-persistence-alert")).toBeEmptyDOMElement();
 		expect(screen.queryByTestId("file-save-status")).not.toBeInTheDocument();
@@ -170,7 +171,7 @@ describe("StatusBar local persistence indicator", () => {
 		act(() => setActiveDocumentPersistence({ status: "writing", lastPersistedAt: null }));
 		expect(indicator).toHaveTextContent("Saving locally...");
 		act(() => setActiveDocumentPersistence({ status: "saved", lastPersistedAt: "2026-01-01" }));
-		expect(indicator).toHaveTextContent("Saved locally");
+		expect(indicator).toHaveTextContent("Saved in this browser");
 	});
 
 	it("coalesces repeated write failures into one announced indicator", () => {

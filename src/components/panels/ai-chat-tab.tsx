@@ -143,7 +143,7 @@ function EmptyState({ onConfigure }: { onConfigure: () => void }) {
 						No API key configured
 					</EmptyTitle>
 					<EmptyDescription className="text-editor-body">
-						Add your Anthropic or OpenAI API key to get AI-powered threat analysis.
+						AI is optional. Add your own key to use it, or open Threats to run STRIDE without a key.
 					</EmptyDescription>
 				</EmptyHeader>
 				<EmptyContent>

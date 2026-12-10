@@ -195,7 +195,9 @@ export async function seedWriteFailureWorkspace(page: Page): Promise<void> {
 	await test.step(`seed:write-failure@v${WORKSPACE_FIXTURE_VERSION}`, async () => {
 		await openDeterministicApp(page);
 		await createModel(page);
-		await expect(page.getByTestId("local-persistence-status")).toContainText("Saved locally");
+		await expect(page.getByTestId("local-persistence-status")).toContainText(
+			"Saved in this browser",
+		);
 
 		await page.evaluate(() => {
 			IDBObjectStore.prototype.put = () => {

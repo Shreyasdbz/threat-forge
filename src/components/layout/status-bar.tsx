@@ -82,8 +82,8 @@ function describeLocalPersistence(
 			};
 		case "saved":
 			return {
-				text: "Saved locally",
-				detail: "This document is saved in this browser.",
+				text: "Saved in this browser",
+				detail: "This copy stays in this browser. Use Save As to download a portable .thf file.",
 				attention: false,
 			};
 		case "error":
@@ -164,6 +164,7 @@ export function StatusBar({
 			if (desktopMissingSidecar || (fileSync && fileSync !== "updated")) return "Unsaved changes";
 			return autosaveEnabled && filePath ? "Autosave pending..." : "Unsaved changes";
 		}
+		if (!isTauri()) return filePath ? "No unsaved changes" : "No .thf file yet";
 		return "Saved";
 	}
 
@@ -249,7 +250,7 @@ export function StatusBar({
 
 			{/* A live region that is always mounted, so a state appearing for the first time is
 			    still announced. It carries only the states that need attention: narrating every
-			    routine "Saving.../Saved locally" transition would talk over the user as they type. */}
+			    routine save transitions would talk over the user as they type. */}
 			<span data-testid="local-persistence-alert" role="status" className="sr-only">
 				{localPersistence?.attention ? localPersistence.detail : ""}
 			</span>

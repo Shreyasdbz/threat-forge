@@ -87,7 +87,7 @@ test("keeps Inter canvas metrics separate from preset editor typography", async 
 		page.getByText("Fill Color", { exact: true }),
 		page.getByText("Corporate Network", { exact: true }),
 		page.getByTestId("canvas-count-badge").getByText("Components", { exact: true }),
-		page.getByText("Saved locally", { exact: true }),
+		page.getByText("Saved in this browser", { exact: true }),
 	];
 	for (const sample of samples) {
 		await expect(sample).toHaveCSS("letter-spacing", "-0.06px");

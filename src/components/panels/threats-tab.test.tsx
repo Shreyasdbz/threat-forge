@@ -1,5 +1,6 @@
-import { fireEvent, render, screen } from "@testing-library/react";
+import { act, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { getStrideAdapter } from "@/lib/adapters/get-stride-adapter";
 import { copyTextToClipboard } from "@/lib/platform";
 import { createDocumentStores, setActiveStores } from "@/stores/document-stores";
 import { useModelStore } from "@/stores/model-store";
@@ -63,6 +64,39 @@ beforeEach(() => {
 
 afterEach(() => {
 	vi.restoreAllMocks();
+});
+
+describe("ThreatsTab empty results", () => {
+	it("shows zero only after a successful current run", async () => {
+		const adapter = await getStrideAdapter();
+		const analyze = vi.spyOn(adapter, "analyze").mockResolvedValueOnce([]);
+		useModelStore.getState().setModel(makeModel([]), null);
+		render(<ThreatsTab />);
+		const run = screen.getByRole("button", { name: "Run STRIDE Analysis" });
+		expect(screen.getByText(/No current STRIDE results/)).toBeVisible();
+		fireEvent.click(run);
+		expect(await screen.findByText(/No findings from this STRIDE run/)).toBeVisible();
+
+		act(() => useModelStore.getState().updateElement("api-gateway", { name: "New gateway" }));
+		expect(screen.getByText(/No current STRIDE results/)).toBeVisible();
+		expect(screen.queryByText(/No findings from this STRIDE run/)).not.toBeInTheDocument();
+
+		analyze.mockRejectedValueOnce(new Error("failed"));
+		fireEvent.click(run);
+		expect(await screen.findByText(/STRIDE analysis couldn't finish/)).toBeVisible();
+		expect(screen.queryByText(/No findings from this STRIDE run/)).not.toBeInTheDocument();
+	});
+
+	it("reports an empty selection filter without implying a completed run", () => {
+		useModelStore
+			.getState()
+			.setModel(makeModel([{ ...threatWithMitigation, element: "other" }]), null);
+		useModelStore.getState().setSelectedElement("api-gateway");
+		render(<ThreatsTab />);
+		fireEvent.click(screen.getByRole("button", { name: "Filter by selected element" }));
+		expect(screen.getByText(/No findings match this filter/)).toBeVisible();
+		expect(screen.queryByText(/No current STRIDE results/)).not.toBeInTheDocument();
+	});
 });
 
 describe("ThreatsTab context menu", () => {

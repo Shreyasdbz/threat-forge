@@ -38,6 +38,7 @@ export interface ModelState {
 	selectedThreatId: string | null;
 	/** Whether STRIDE analysis is running */
 	isAnalyzing: boolean;
+	strideEmptyResult: { model: ThreatModel; status: "no-findings" | "failed" } | null;
 	selectedSequenceId: string | null;
 	sequenceError: string | null;
 
@@ -140,12 +141,14 @@ export function createModelStore(deps: ModelStoreDeps): StoreApi<ModelState> {
 		selectedBoundaryId: null,
 		selectedThreatId: null,
 		isAnalyzing: false,
+		strideEmptyResult: null,
 		selectedSequenceId: null,
 		sequenceError: null,
 
 		setModel: (model, filePath, fileRevision, sourceYaml) =>
 			set((state) => ({
 				model,
+				strideEmptyResult: null,
 				filePath,
 				fileRevision:
 					fileRevision ?? (state.filePath === filePath ? state.fileRevision : undefined),
@@ -171,6 +174,7 @@ export function createModelStore(deps: ModelStoreDeps): StoreApi<ModelState> {
 		clearModel: () =>
 			set({
 				model: null,
+				strideEmptyResult: null,
 				filePath: null,
 				fileRevision: undefined,
 				sourceYaml: undefined,
@@ -389,9 +393,9 @@ export function createModelStore(deps: ModelStoreDeps): StoreApi<ModelState> {
 
 		analyzeThreats: async () => {
 			const { model } = get();
-			if (!model) return;
+			if (!model || get().isAnalyzing) return;
 
-			set({ isAnalyzing: true });
+			set({ isAnalyzing: true, strideEmptyResult: null });
 			try {
 				const adapter = await getStrideAdapter();
 				const newThreats = await adapter.analyze(model);
@@ -402,7 +406,11 @@ export function createModelStore(deps: ModelStoreDeps): StoreApi<ModelState> {
 						reportStudyFinding = undefined;
 						reportFinding();
 					}
+				} else if (get().model === model) {
+					set({ strideEmptyResult: { model, status: "no-findings" } });
 				}
+			} catch {
+				if (get().model === model) set({ strideEmptyResult: { model, status: "failed" } });
 			} finally {
 				set({ isAnalyzing: false });
 			}
