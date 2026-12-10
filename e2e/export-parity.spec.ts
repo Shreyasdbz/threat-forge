@@ -53,6 +53,11 @@ test("a browser recovery download retains its import identity and opens in Rust"
 
 const exports = [
 	{
+		name: "Cloud Service",
+		fixture: "src/lib/architecture-starters/cloud-service.thf",
+		diagramId: undefined,
+	},
+	{
 		name: "inline-layout",
 		fixture: "tests/fixtures/thf/architecture-canonical-full.thf",
 		diagramId: undefined,

@@ -29,7 +29,7 @@ tauri-plugin-dialog = "2"
 tauri-plugin-clipboard-manager = "2"
 tauri-plugin-updater = "2"
 rmcp = { version = "3.12.1", features = ["server", "transport-io"] }
-resvg = { version = "0.47", default-features = false, features = ["text"] }
+resvg = { version = "0.50", default-features = false, features = ["text"] }
 read-fonts = "0.47"
 skera = "0.10"
 base64 = "0.23.1"
