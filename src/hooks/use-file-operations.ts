@@ -77,9 +77,9 @@ export function useFileOperations() {
 		// Open in a new tab, leaving any open documents untouched (`#54` step 6). Creating a document
 		// is no longer destructive, so there is nothing to confirm. New models use default positions,
 		// so there is no pending layout to apply; createDocument seeds fileSettings from metadata.
-		useDocumentRegistry
-			.getState()
-			.createDocument({ model: created, filePath: null, pendingLayout: null });
+		const registry = useDocumentRegistry.getState();
+		const id = registry.createDocument({ model: created, filePath: null, pendingLayout: null });
+		registry.getDocumentStores(id)?.model.getState().enrollInLocalStudy();
 		// syncFromModel runs from the DfdCanvas effect once the new bundle is active.
 	}, []);
 
