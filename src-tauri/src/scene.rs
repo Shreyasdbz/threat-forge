@@ -430,11 +430,12 @@ impl<'a> Scene<'a> {
                 r#"<svg xmlns="http://www.w3.org/2000/svg" width="1" height="1"><g font-family="{INTER_FAMILY}, sans-serif">{}</g></svg>"#,
                 shapes.markup
             ))?;
-            let bounds = labels.root().abs_bounding_box();
-            x = x.min(f64::from(bounds.left()) - 8.0);
-            y = y.min(f64::from(bounds.top()) - 8.0);
-            right = right.max(f64::from(bounds.right()) + 8.0);
-            bottom = bottom.max(f64::from(bounds.bottom()) + 8.0);
+            if let Some(bounds) = labels.root().abs_bounding_box() {
+                x = x.min(f64::from(bounds.left()) - 8.0);
+                y = y.min(f64::from(bounds.top()) - 8.0);
+                right = right.max(f64::from(bounds.right()) + 8.0);
+                bottom = bottom.max(f64::from(bounds.bottom()) + 8.0);
+            }
         }
         self.render_svg_document(shapes, (x, y, right - x, bottom - y), embed_font)
     }
@@ -872,7 +873,13 @@ mod tests {
             r#"<svg xmlns="http://www.w3.org/2000/svg" width="1" height="1"><g font-family="{INTER_FAMILY}, sans-serif">{}</g></svg>"#,
             shapes.edge_labels
         )).unwrap();
-        let right = f64::from(measured.root().abs_bounding_box().right());
+        let right = f64::from(
+            measured
+                .root()
+                .abs_bounding_box()
+                .expect("label bounds")
+                .right(),
+        );
         assert!(right > 1060.0 + 64.0);
         assert!(width(&svg) >= right + 7.99);
         let png = tiny_skia::Pixmap::decode_png(&scene.png().unwrap()).unwrap();
