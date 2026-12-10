@@ -138,6 +138,9 @@ function EmptyCanvas({ onGuidedDocument }: { onGuidedDocument: (id: string) => v
 			<div className="min-h-0 flex-1 overflow-y-auto">
 				<div className="mx-auto w-full max-w-5xl px-4 py-6 sm:px-8 sm:py-8">
 					<h2 className="text-editor-title2">Open a workspace</h2>
+					<p className="mt-1 text-editor-caption text-muted-foreground">
+						No model is open. Start a new model, open a .thf file, or choose an example below.
+					</p>
 					<div className="mt-4 flex flex-wrap gap-2">
 						<Button
 							type="button"

@@ -68,7 +68,7 @@ for (const [id, component, relationship] of starters) {
 			page.getByRole("region", { name: "Layers" }).getByRole("button", { name: component }),
 		).toBeVisible();
 		await page.getByTestId("tab-threats").click();
-		await expect(page.getByText(/No threats identified yet/)).toBeVisible();
+		await expect(page.getByText(/No current STRIDE results/)).toBeVisible();
 
 		await page.getByTestId("btn-present").click();
 		const dialog = page.getByRole("dialog");
@@ -94,7 +94,7 @@ for (const [id, component, relationship] of starters) {
 			await openDocument(page, await saved.path());
 			await expect(page.getByTestId("node-processor")).toContainText(component);
 			await page.getByTestId("tab-threats").click();
-			await expect(page.getByText(/No threats identified yet/)).toBeVisible();
+			await expect(page.getByText(/No current STRIDE results/)).toBeVisible();
 			await page.getByTestId("btn-stride-analyze").click();
 			await expect(page.getByRole("button", { name: /Spoofing of Orders API/ })).toBeVisible();
 			await expect(page.getByTestId("node-processor")).toContainText(component);

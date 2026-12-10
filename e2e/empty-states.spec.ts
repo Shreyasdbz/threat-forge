@@ -4,6 +4,7 @@ test.describe("Empty States", () => {
 	test("canvas shows empty state before creating model", async ({ page }) => {
 		await page.goto("/app");
 		await expect(page.getByTestId("empty-canvas")).toBeVisible();
+		await expect(page.getByText(/No model is open/)).toBeVisible();
 		await expect(page.getByTestId("btn-empty-new")).toBeVisible();
 		await expect(page.getByTestId("btn-empty-open")).toBeVisible();
 	});
@@ -29,5 +30,6 @@ test.describe("Empty States", () => {
 		await page.getByTestId("tab-ai").click();
 		const rightPanel = page.getByTestId("right-panel");
 		await expect(rightPanel).toContainText("No API key configured");
+		await expect(rightPanel).toContainText("AI is optional");
 	});
 });
