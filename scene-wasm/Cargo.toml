@@ -10,8 +10,8 @@ crate-type = ["cdylib"]
 [dependencies]
 base64 = "0.23.1"
 chrono = { version = "0.4", features = ["serde"] }
-quick-xml = "=0.41.0"
-resvg = { version = "=0.47.0", default-features = false, features = ["text"] }
+quick-xml = "=0.42.0"
+resvg = { version = "=0.50.0", default-features = false, features = ["text"] }
 read-fonts = "0.47"
 serde = { version = "1", features = ["derive"] }
 serde_json = "1"
