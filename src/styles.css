@@ -408,6 +408,15 @@ html.light {
 	}
 }
 
+.react-flow .react-flow__attribution {
+	--xy-attribution-background-color: var(--color-background);
+	border-start-start-radius: 4px;
+}
+
+.react-flow .react-flow__attribution a {
+	color: var(--color-foreground);
+}
+
 @media (prefers-reduced-motion: reduce) {
 	.editor-workspace *,
 	.editor-workspace *::before,

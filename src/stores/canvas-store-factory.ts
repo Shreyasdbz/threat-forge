@@ -1,5 +1,12 @@
-import type { Connection, Edge, OnEdgesChange, OnNodesChange, Viewport } from "@xyflow/react";
-import { applyEdgeChanges, applyNodeChanges } from "@xyflow/react";
+import {
+	type Connection,
+	type Edge,
+	type EdgeChange,
+	EdgeChangeset,
+	type NodeChange,
+	NodeChangeset,
+	type Viewport,
+} from "@xyflow/react";
 import { createStore, type StoreApi } from "zustand/vanilla";
 import {
 	boundaryToNode,
@@ -58,12 +65,12 @@ export interface CanvasState {
 
 	// ReactFlow change handlers
 	onNodesChange: (
-		changes: Parameters<OnNodesChange<DfdNode>>[0],
+		changes: NodeChange<DfdNode>[],
 		keyboard?: Pick<KeyboardEvent, "key" | "repeat">,
 	) => void;
 	resizeArchitectureGroup: (id: string, size: Size) => void;
 	resizeTrustBoundary: (id: string, size: Size) => void;
-	onEdgesChange: OnEdgesChange<DfdEdge>;
+	onEdgesChange: (changes: EdgeChange<DfdEdge>[]) => void;
 	setViewport: (viewport: Viewport, passive?: boolean) => void;
 	setPendingLayout: (layout: DiagramLayout | null) => void;
 
@@ -337,7 +344,7 @@ export function createCanvasStore(deps: CanvasStoreDeps): StoreApi<CanvasState> 
 					change.type === "select" || (change.type === "dimensions" && !change.setAttributes),
 			);
 			set((state) => ({
-				nodes: applyNodeChanges(appliedChanges, previousNodes) as DfdNode[],
+				nodes: new NodeChangeset(appliedChanges).applyTo(previousNodes),
 				passiveUpdate: state.passiveUpdate + Number(passive),
 			}));
 
@@ -475,7 +482,7 @@ export function createCanvasStore(deps: CanvasStoreDeps): StoreApi<CanvasState> 
 				}
 			}
 			set((state) => ({
-				edges: applyEdgeChanges(changes, state.edges),
+				edges: new EdgeChangeset(changes).applyTo(state.edges),
 				passiveUpdate: state.passiveUpdate + Number(changes.every((c) => c.type === "select")),
 			}));
 		},

@@ -11,6 +11,52 @@ import {
 	seedRealisticWorkspace,
 } from "./support/workspace-fixtures";
 
+test("React Flow attribution clears the minimap and controls and passes contrast in every theme", async ({
+	page,
+}) => {
+	await page.setViewportSize({ width: 390, height: 844 });
+	await page.goto("/app");
+	await openDocument(page, "tests/fixtures/thf/architecture-canonical-full.thf");
+	const attribution = page.getByRole("link", { name: "React Flow attribution" });
+	await expect(attribution).toBeVisible();
+	await page.getByRole("button", { name: "Show minimap" }).click();
+	const controls = page.locator(".react-flow__controls");
+	const minimap = page.locator(".react-flow__minimap");
+	for (const width of [390, 1280]) {
+		await page.setViewportSize({ width, height: 844 });
+		await expect(minimap).toBeVisible();
+		await expect
+			.poll(async () => {
+				const link = await attribution.boundingBox();
+				const boxes = await Promise.all([controls.boundingBox(), minimap.boundingBox()]);
+				return (
+					!!link &&
+					boxes.every((box) => box && (box.x + box.width <= link.x || box.y + box.height <= link.y))
+				);
+			})
+			.toBe(true);
+	}
+	const settings = page.getByTestId("settings-dialog");
+	for (const preset of Object.values(THEME_PRESETS)) {
+		await test.step(preset.name, async () => {
+			await page.getByTestId("btn-settings-dialog").click();
+			await settings.getByRole("button", { name: "Appearance", exact: true }).click();
+			await settings
+				.getByRole("button", { name: preset.mode === "dark" ? "Dark" : "Light", exact: true })
+				.click();
+			await settings.getByRole("button", { name: preset.name, exact: true }).click();
+			await page.keyboard.press("Escape");
+			await expect(settings).toBeHidden();
+			await expect(page.locator("html")).toHaveAttribute("data-theme-preset", preset.id);
+			const scan = await scanAccessibility(page, { include: [".react-flow__attribution a"] });
+			expect(
+				[...scan.violations, ...scan.incomplete].filter(({ id }) => id === "color-contrast"),
+			).toEqual([]);
+			expect(scan.passes.find(({ id }) => id === "color-contrast")?.nodes).toHaveLength(1);
+		});
+	}
+});
+
 test("guided tours contains focus and restores it on Escape", async ({ page }) => {
 	await page.goto("/app");
 	const trigger = page.getByTestId("btn-guide-picker");

@@ -375,6 +375,11 @@ for (const { name, fixture, diagramId } of exports) {
 				const download = page.waitForEvent("download");
 				await page.getByRole("menuitem", { name: `Export as ${format}` }).click();
 				const browserBytes = await readFile(await (await download).path());
+				if (format === "SVG") {
+					expect(browserBytes.toString("utf8")).not.toMatch(
+						/react-flow__attribution|reactflow\.dev/i,
+					);
+				}
 				const content = await request("tools/call", {
 					name: `export_${format.toLowerCase()}`,
 					arguments: { diagram_id: diagramId },

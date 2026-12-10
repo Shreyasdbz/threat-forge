@@ -7,7 +7,9 @@ import {
 	type HandleType,
 	MiniMap,
 	type OnConnectStart,
+	type OnEdgesChange,
 	type OnNodeDrag,
+	type OnNodesChange,
 	ReactFlow,
 	SelectionMode,
 	useReactFlow,
@@ -34,7 +36,7 @@ import { DfdElementNode } from "./nodes/dfd-element-node";
 import { TextAnnotationNode } from "./nodes/text-annotation-node";
 import { TrustBoundaryNode } from "./nodes/trust-boundary-node";
 
-const fitOptions = { minZoom: 0 };
+const fitOptions = { minZoom: 0, padding: "4.54545454545455%" as const };
 
 const nodeTypes = {
 	architectureGroup: ArchitectureGroupNode,
@@ -69,11 +71,15 @@ export function DfdCanvas() {
 	const edges = useCanvasStore((s) => s.edges);
 	const onNodesChange = useCanvasStore((s) => s.onNodesChange);
 	const keyboardEvent = useRef<KeyboardEvent | null>(null);
-	const handleNodesChange = useCallback<typeof onNodesChange>(
-		(changes) => onNodesChange(changes, keyboardEvent.current?.nativeEvent),
+	const handleNodesChange = useCallback<OnNodesChange<DfdNode>>(
+		(changes) => onNodesChange(changes.toArray(), keyboardEvent.current?.nativeEvent),
 		[onNodesChange],
 	);
 	const onEdgesChange = useCanvasStore((s) => s.onEdgesChange);
+	const handleEdgesChange = useCallback<OnEdgesChange<DfdEdge>>(
+		(changes) => onEdgesChange(changes.toArray()),
+		[onEdgesChange],
+	);
 	const setViewport = useCanvasStore((s) => s.setViewport);
 	const addElement = useCanvasStore((s) => s.addElement);
 	const addDataFlow = useCanvasStore((s) => s.addDataFlow);
@@ -536,7 +542,7 @@ export function DfdCanvas() {
 				onKeyDown={() => {
 					keyboardEvent.current = null;
 				}}
-				onEdgesChange={onEdgesChange}
+				onEdgesChange={handleEdgesChange}
 				onConnect={onConnect}
 				onConnectStart={onConnectStart}
 				onConnectEnd={onConnectEnd}
@@ -574,7 +580,7 @@ export function DfdCanvas() {
 						? "bg-editor-canvas desktop-linux-canvas"
 						: "bg-editor-canvas"
 				}
-				proOptions={{ hideAttribution: true }}
+				attributionPosition="bottom-right"
 			>
 				<Background
 					variant={BackgroundVariant.Dots}
@@ -583,6 +589,7 @@ export function DfdCanvas() {
 					color="var(--editor-canvas-dot)"
 				/>
 				<Controls
+					position="bottom-left"
 					fitViewOptions={fitOptions}
 					orientation="horizontal"
 					className="m-4! overflow-hidden rounded-editor-control! border! border-editor-outline! bg-editor-surface! shadow-none! [&>button]:size-7! [&>button]:border-editor-line! [&>button]:bg-editor-surface! [&>button]:text-editor-secondary-label! [&>button:focus-visible]:-outline-offset-2! [&>button:hover]:bg-editor-hover!"
@@ -600,7 +607,7 @@ export function DfdCanvas() {
 				</Controls>
 				{minimapVisible && (
 					<MiniMap
-						className="mb-14! rounded-editor-control! border! border-editor-line! bg-editor-surface! shadow-none! @min-[20rem]/diagram:mb-4!"
+						className="mb-14! rounded-editor-control! border! border-editor-line! bg-editor-surface! shadow-none! @min-[20rem]/diagram:mb-6!"
 						nodeColor={(node) =>
 							node.data.isBoundary || node.type === "architectureGroup"
 								? "transparent"
