@@ -1,3 +1,4 @@
+import { readFile } from "node:fs/promises";
 import { addPaletteItem, expect, test, waitForCanvasSettled } from "./fixtures";
 import {
 	clickElementByName,
@@ -212,6 +213,9 @@ test("shared interaction helpers execute real create, switch, edit, drag, connec
 	expect(saved.suggestedFilename()).toMatch(/\.thf$/);
 	const exported = await exportHtmlReport(page);
 	expect(exported.suggestedFilename()).toMatch(/\.html$/);
+	expect(await readFile(await exported.path(), "utf8")).not.toMatch(
+		/react-flow__attribution|reactflow\.dev/i,
+	);
 
 	await restoreWorkspace(page);
 	await expect(page.locator("[data-testid^='node-']").filter({ hasText: "Source" })).toHaveCount(1);
