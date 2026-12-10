@@ -30,3 +30,9 @@ Chromium editor, boundary, export parity, and visual-flow specs. Review expected
 and actual images before any baseline change and verify the attribution
 decision without suppressing warnings. Owner validation: check document
 switching, drag/resize and undo on the packaged app.
+
+## Decision (2026-12-10)
+
+The owner approved visible standard attribution in the bottom-right. Keep it
+clear of the minimap and controls, verify contrast across themes, and keep it
+out of exports.
