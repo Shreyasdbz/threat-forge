@@ -19,6 +19,8 @@ use thiserror::Error;
 pub enum Tm7Error {
     #[error("XML parsing error: {0}")]
     Xml(#[from] quick_xml::Error),
+    #[error("XML parsing error: unexpected end of document")]
+    UnexpectedEof,
 }
 
 /// Intermediate representation of a TM7 stencil element.
@@ -89,6 +91,7 @@ pub fn parse_tm7(xml: &str) -> Result<ThreatModel, Tm7Error> {
     let mut diagram_name = String::from("Level 0 DFD");
 
     let mut buf = Vec::new();
+    let mut depth = 0;
 
     loop {
         match reader.read_event_into(&mut buf) {
@@ -109,10 +112,12 @@ pub fn parse_tm7(xml: &str) -> Result<ThreatModel, Tm7Error> {
                     "ThreatInstances" => {
                         threats = parse_threat_instances(&mut reader)?;
                     }
-                    _ => {}
+                    _ => depth += 1,
                 }
             }
-            Ok(Event::Eof) => break,
+            Ok(Event::End(_)) => depth -= 1,
+            Ok(Event::Eof) if depth == 0 => break,
+            Ok(Event::Eof) => return Err(Tm7Error::UnexpectedEof),
             Err(e) => return Err(Tm7Error::Xml(e)),
             _ => {}
         }
@@ -448,7 +453,7 @@ fn read_text_content(reader: &mut Reader<&[u8]>) -> Result<String, Tm7Error> {
                     break;
                 }
             }
-            Ok(Event::Eof) => break,
+            Ok(Event::Eof) => return Err(Tm7Error::UnexpectedEof),
             Err(e) => return Err(Tm7Error::Xml(e)),
             _ => {}
         }
@@ -470,7 +475,7 @@ fn skip_element(reader: &mut Reader<&[u8]>) -> Result<(), Tm7Error> {
                     break;
                 }
             }
-            Ok(Event::Eof) => break,
+            Ok(Event::Eof) => return Err(Tm7Error::UnexpectedEof),
             Err(e) => return Err(Tm7Error::Xml(e)),
             _ => {}
         }
@@ -537,7 +542,7 @@ fn parse_meta_information(reader: &mut Reader<&[u8]>) -> Result<Tm7Meta, Tm7Erro
                     break;
                 }
             }
-            Ok(Event::Eof) => break,
+            Ok(Event::Eof) => return Err(Tm7Error::UnexpectedEof),
             Err(e) => return Err(Tm7Error::Xml(e)),
             _ => {}
         }
@@ -585,7 +590,7 @@ fn parse_drawing_surface(
                     break;
                 }
             }
-            Ok(Event::Eof) => break,
+            Ok(Event::Eof) => return Err(Tm7Error::UnexpectedEof),
             Err(e) => return Err(Tm7Error::Xml(e)),
             _ => {}
         }
@@ -618,7 +623,7 @@ fn parse_borders(reader: &mut Reader<&[u8]>) -> Result<Vec<Tm7Element>, Tm7Error
                     break;
                 }
             }
-            Ok(Event::Eof) => break,
+            Ok(Event::Eof) => return Err(Tm7Error::UnexpectedEof),
             Err(e) => return Err(Tm7Error::Xml(e)),
             _ => {}
         }
@@ -681,7 +686,7 @@ fn parse_border_value(reader: &mut Reader<&[u8]>, itype: &str) -> Result<Tm7Elem
                     break;
                 }
             }
-            Ok(Event::Eof) => break,
+            Ok(Event::Eof) => return Err(Tm7Error::UnexpectedEof),
             Err(e) => return Err(Tm7Error::Xml(e)),
             _ => {}
         }
@@ -714,7 +719,7 @@ fn parse_lines(reader: &mut Reader<&[u8]>) -> Result<Vec<Tm7Line>, Tm7Error> {
                     break;
                 }
             }
-            Ok(Event::Eof) => break,
+            Ok(Event::Eof) => return Err(Tm7Error::UnexpectedEof),
             Err(e) => return Err(Tm7Error::Xml(e)),
             _ => {}
         }
@@ -783,7 +788,7 @@ fn parse_line_value(reader: &mut Reader<&[u8]>, itype: &str) -> Result<Tm7Line, 
                     break;
                 }
             }
-            Ok(Event::Eof) => break,
+            Ok(Event::Eof) => return Err(Tm7Error::UnexpectedEof),
             Err(e) => return Err(Tm7Error::Xml(e)),
             _ => {}
         }
@@ -825,7 +830,7 @@ fn parse_threat_instances(reader: &mut Reader<&[u8]>) -> Result<Vec<Tm7Threat>, 
                     break;
                 }
             }
-            Ok(Event::Eof) => break,
+            Ok(Event::Eof) => return Err(Tm7Error::UnexpectedEof),
             Err(e) => return Err(Tm7Error::Xml(e)),
             _ => {}
         }
@@ -900,7 +905,7 @@ fn parse_threat_value(reader: &mut Reader<&[u8]>) -> Result<Tm7Threat, Tm7Error>
                     break;
                 }
             }
-            Ok(Event::Eof) => break,
+            Ok(Event::Eof) => return Err(Tm7Error::UnexpectedEof),
             Err(e) => return Err(Tm7Error::Xml(e)),
             _ => {}
         }
@@ -955,7 +960,7 @@ fn parse_threat_properties(
                     break;
                 }
             }
-            Ok(Event::Eof) => break,
+            Ok(Event::Eof) => return Err(Tm7Error::UnexpectedEof),
             Err(e) => return Err(Tm7Error::Xml(e)),
             _ => {}
         }
@@ -1016,7 +1021,7 @@ fn parse_stencil_properties(reader: &mut Reader<&[u8]>) -> Result<(String, bool)
                     break;
                 }
             }
-            Ok(Event::Eof) => break,
+            Ok(Event::Eof) => return Err(Tm7Error::UnexpectedEof),
             Err(e) => return Err(Tm7Error::Xml(e)),
             _ => {}
         }
@@ -1221,33 +1226,17 @@ mod tests {
         );
     }
 
-    /// Characterization test, not an endorsement of the behavior. `quick-xml`
-    /// reports plain EOF rather than an unclosed-element error when input ends
-    /// cleanly on an element boundary, so the importer returns the prefix it
-    /// managed to parse. Pinned so a dependency upgrade cannot change it
-    /// silently; making this fail closed is a separate product decision.
     #[test]
-    fn truncated_tm7_on_an_element_boundary_yields_only_the_parsed_prefix() {
-        let truncated = &FIXTURE_TM7[..fixture_lines_tag_offset()];
-
-        let model = parse_tm7(truncated).expect("boundary-truncated input currently parses");
-        assert_eq!(
-            model.elements.len(),
-            5,
-            "elements parsed before the cut are retained"
-        );
-        assert!(
-            model.data_flows.is_empty(),
-            "no data flow survives the cut, because <Lines> was never read"
-        );
-        assert!(
-            model.threats.is_empty(),
-            "no threat survives the cut, because <ThreatInstances> was never read"
-        );
-        assert_eq!(
-            model.metadata.title, "Imported Threat Model",
-            "<MetaInformation> was never read, so the fallback title is used"
-        );
+    fn truncated_tm7_on_an_element_boundary_is_rejected() {
+        for offset in [
+            fixture_lines_tag_offset(),
+            FIXTURE_TM7.rfind("</ThreatModel>").unwrap(),
+        ] {
+            assert!(matches!(
+                parse_tm7(&FIXTURE_TM7[..offset]),
+                Err(Tm7Error::UnexpectedEof)
+            ));
+        }
     }
 
     const MINIMAL_TM7: &str = r#"<?xml version="1.0"?>

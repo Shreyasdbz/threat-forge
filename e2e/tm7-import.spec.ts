@@ -1,3 +1,4 @@
+import { readFile } from "node:fs/promises";
 import { expect, test } from "./fixtures";
 
 test("imports the native TM7 reference fixture into a new browser tab", async ({ page }) => {
@@ -46,6 +47,46 @@ test("rejects a non-TM7 XML file without opening a document", async ({ page }) =
 		name: "other.tm7",
 		mimeType: "application/xml",
 		buffer: Buffer.from("<OtherDocument/>"),
+	});
+	await expect(message).resolves.toContain("Could not import");
+	await expect(tabs).toHaveCount(count);
+});
+
+test("rejects a TM7 truncated between elements in the picker and WASM parser", async ({ page }) => {
+	const fixture = await readFile("src-tauri/src/importers/fixtures/tmt-4.3-sample.tm7", "utf8");
+	const offset = fixture.indexOf("<Lines ");
+	expect(offset).toBeGreaterThan(0);
+	const truncated = fixture.slice(0, offset);
+	await page.goto("/app");
+
+	const error = await page.evaluate(async (source) => {
+		const url = "/scene/renderer.js";
+		const renderer = await import(url);
+		await renderer.default();
+		try {
+			renderer.import_tm7(source);
+		} catch (error) {
+			return String(error);
+		}
+		return null;
+	}, truncated);
+	expect(error).toContain("Could not import the selected .tm7 file.");
+
+	const tabs = page.getByRole("tablist", { name: "Open documents" }).getByRole("tab");
+	const count = await tabs.count();
+	const [chooser] = await Promise.all([
+		page.waitForEvent("filechooser"),
+		page.getByTestId("btn-import").click(),
+	]);
+	const message = page.waitForEvent("dialog").then(async (dialog) => {
+		const text = dialog.message();
+		await dialog.dismiss();
+		return text;
+	});
+	await chooser.setFiles({
+		name: "truncated.tm7",
+		mimeType: "application/xml",
+		buffer: Buffer.from(truncated),
 	});
 	await expect(message).resolves.toContain("Could not import");
 	await expect(tabs).toHaveCount(count);
