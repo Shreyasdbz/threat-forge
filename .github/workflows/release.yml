@@ -64,7 +64,7 @@ jobs:
             libdbus-1-dev \
             libssl-dev
 
-      - uses: dtolnay/rust-toolchain@df2a88e9fe4098bad09cb42c3dec7187f15861fc # master 2026-11-15
+      - uses: dtolnay/rust-toolchain@d915a31d3cb64096b97269d1c7dd6373c82e7d31 # master 2026-11-15
         with:
           toolchain: stable
           components: clippy, rustfmt
@@ -105,7 +105,7 @@ jobs:
           node-version-file: ".node-version"
           cache: npm
       - run: node scripts/check-lockfile-registry.mjs && npm ci
-      - uses: dtolnay/rust-toolchain@df2a88e9fe4098bad09cb42c3dec7187f15861fc # master 2026-11-15
+      - uses: dtolnay/rust-toolchain@d915a31d3cb64096b97269d1c7dd6373c82e7d31 # master 2026-11-15
         with:
           toolchain: stable
       - name: Install Linux system dependencies
@@ -149,7 +149,7 @@ jobs:
           cache: npm
       - run: node scripts/check-lockfile-registry.mjs
       - run: npm ci
-      - uses: dtolnay/rust-toolchain@df2a88e9fe4098bad09cb42c3dec7187f15861fc # master 2026-11-15
+      - uses: dtolnay/rust-toolchain@d915a31d3cb64096b97269d1c7dd6373c82e7d31 # master 2026-11-15
         with:
           toolchain: stable
       - uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6.1.0
@@ -220,7 +220,7 @@ jobs:
           node-version-file: ".node-version"
           cache: npm
       - run: node scripts/check-lockfile-registry.mjs && npm ci
-      - uses: dtolnay/rust-toolchain@df2a88e9fe4098bad09cb42c3dec7187f15861fc # master 2026-11-15
+      - uses: dtolnay/rust-toolchain@d915a31d3cb64096b97269d1c7dd6373c82e7d31 # master 2026-11-15
         with:
           toolchain: stable
           targets: ${{ matrix.target }}
