@@ -65,7 +65,7 @@ export function SequenceEditor({
 						</Button>
 					</header>
 					<section aria-labelledby="sequence-lifelines">
-						<h2 id="sequence-lifelines" className="mb-2 text-editor-headline">
+						<h2 tabIndex={-1} id="sequence-lifelines" className="mb-2 text-editor-headline">
 							Lifelines
 						</h2>
 						<ol className="divide-y divide-editor-line border-y border-editor-line">
@@ -393,14 +393,18 @@ function RowActions({
 			next?.focus();
 		});
 	};
-	/** Removing a row removes this button, so the next row's takes focus, or the Add control. */
+	/** A legacy text lifeline can leave both Remove and Add disabled. */
 	const remove = (button: HTMLButtonElement) => {
 		const row = button.closest("li");
 		const neighbor = row?.nextElementSibling ?? row?.previousElementSibling;
-		const add = button.closest("section")?.querySelector<HTMLElement>("[data-sequence-add]");
+		const section = button.closest("section");
 		onRemove();
 		requestAnimationFrame(() => {
-			const next = neighbor?.querySelector<HTMLElement>("[data-sequence-remove]:enabled") ?? add;
+			const next =
+				neighbor?.querySelector<HTMLElement>("[data-sequence-remove]:enabled") ??
+				section?.querySelector<HTMLElement>("[data-sequence-add]:enabled") ??
+				neighbor?.querySelector<HTMLElement>("button:enabled") ??
+				section?.querySelector("h2");
 			next?.focus();
 		});
 	};

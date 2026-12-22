@@ -122,7 +122,7 @@ accent; it is not part of the exported scene.
 | Popovers and dialogs | One raised surface, one heading, at most one primary action. Use grouped rows for settings, hairlines only where structure needs them, and visible keyboard focus. Respect scroll, escape, and existing focus restoration. |
 | Empty state and onboarding | One quiet title, brief explanation, and clear create/open actions. Keep the starter templates scannable with aligned labels, not a gallery of promotional cards. |
 | Presentation | Diagram takes precedence; use a restrained header with title, export, and close, no editing chrome. |
-| Sequence editor | The rendered diagram sits above its form at full size and scrolls. In dark themes only its colors are inverted; Present and exports keep the light sheet. |
+| Sequence editor | The diagram above the form shrinks to fit the available width down to 70% of its original size, then scrolls. Dark themes invert the diagram colors. Present and exports keep the light sheet. |
 | Status bar | Caption type and tabular figures. One save state; keep sync conflicts and storage errors readable. Separate unrelated items with spacing and only necessary separators. |
 
 ## Canvas and export
