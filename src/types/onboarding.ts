@@ -1,3 +1,5 @@
+import type { RightPanelTab } from "@/stores/ui-store";
+
 /** A single step in an onboarding guide */
 export interface OnboardingStep {
 	/** Target element to highlight, via data-testid or CSS selector */
@@ -9,6 +11,8 @@ export interface OnboardingStep {
 	 * recognition rather than identification ("Run it"). Defaults to `title`.
 	 */
 	ariaLabel?: string;
+	/** The inspector tab that renders the target, opened when the target is not shown. */
+	inspectorTab?: RightPanelTab;
 	/** Step description */
 	content: string;
 	/** Tooltip placement relative to the target */

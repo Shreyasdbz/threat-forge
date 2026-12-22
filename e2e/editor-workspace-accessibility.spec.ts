@@ -295,6 +295,37 @@ for (const width of [900, 390]) {
 	});
 }
 
+for (const width of [1440, 900, 390]) {
+	test(`every step of the STRIDE tour points at its target from Properties at ${width}px`, async ({
+		page,
+	}) => {
+		await page.setViewportSize({ width, height: 700 });
+		await page.goto("/app");
+		await openDocument(page, fixture);
+		if (width > 390)
+			await expect(page.getByTestId("tab-properties")).toHaveAttribute("aria-selected", "true");
+		await page.getByTestId("btn-guide-picker").click();
+		await page
+			.getByRole("dialog", { name: "Tours" })
+			.getByRole("button", { name: /STRIDE Analysis/ })
+			.click();
+		const tooltip = page.getByTestId("guide-tooltip");
+		const spotlight = page.getByTestId("guide-highlight");
+		for (const target of ["tab-threats", "btn-stride-analyze", "right-panel"]) {
+			await expect(page.getByTestId(target)).toBeInViewport();
+			await expect
+				.poll(async () => {
+					const hole = await spotlight.boundingBox();
+					const box = await page.getByTestId(target).boundingBox();
+					return !!hole && !!box && Math.abs(hole.x + 8 - box.x) < 1;
+				})
+				.toBe(true);
+			await tooltip.getByRole("button", { name: /Next|Done/ }).click();
+		}
+		await expect(tooltip).toBeHidden();
+	});
+}
+
 test("following an inspector link keeps the inspector docked after narrowing", async ({ page }) => {
 	await page.setViewportSize({ width: 1280, height: 700 });
 	await page.goto("/app");
