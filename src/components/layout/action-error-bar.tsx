@@ -1,5 +1,4 @@
 import { AlertCircle, X } from "lucide-react";
-import { useEffect, useLayoutEffect, useRef } from "react";
 import { Button } from "@/components/ui/button";
 import { useDocumentRegistry } from "@/stores/document-registry";
 import { useUiStore } from "@/stores/ui-store";
@@ -10,29 +9,11 @@ import { useUiStore } from "@/stores/ui-store";
  */
 export function ActionErrorBar() {
 	const error = useUiStore((s) => s.actionErrors[0]);
-	const bar = useRef<HTMLDivElement>(null);
-	const hadFocus = useRef(false);
-
-	// Read before React removes anything, since a removed element takes focus with it.
-	useEffect(
-		() =>
-			useUiStore.subscribe((state, previous) => {
-				if (state.actionErrors[0] !== previous.actionErrors[0]) {
-					hadFocus.current ||= bar.current?.contains(document.activeElement) ?? false;
-				}
-			}),
-		[],
-	);
-	useLayoutEffect(() => {
-		if (!hadFocus.current) return;
-		hadFocus.current = false;
-		if (!bar.current?.contains(document.activeElement)) focusStableControl();
-	});
 
 	if (!error) return null;
 	return (
 		<div
-			ref={bar}
+			ref={keepFocus}
 			className="flex shrink-0 items-start gap-2 border-b border-editor-line bg-editor-surface py-1 pr-2 pl-4"
 		>
 			<AlertCircle aria-hidden="true" className="mt-1.5 shrink-0 text-editor-danger" />
@@ -62,7 +43,14 @@ export function ActionErrorBar() {
 	);
 }
 
-/** On phones an open panel covers the tabs, so its toggle comes first. */
+/** React calls this before it removes the bar, while the bar still has focus. */
+function keepFocus(bar: HTMLDivElement | null) {
+	return () => {
+		if (bar?.contains(document.activeElement)) focusStableControl();
+	};
+}
+
+/** On phones an open panel covers the tabs, so its toggle comes first; it's hidden once wider. */
 function focusStableControl() {
 	const { activeDocumentId } = useDocumentRegistry.getState();
 	const candidates = [

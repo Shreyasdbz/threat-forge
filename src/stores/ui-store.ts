@@ -284,7 +284,7 @@ export const useUiStore = create<UiState>((set, get) => ({
 			) {
 				return {};
 			}
-			const attempt = Math.max(0, ...actionErrors.map((e) => e.attempt)) + 1;
+			const attempt = (actionErrors[0]?.attempt ?? 0) + 1;
 			const others = actionErrors.filter((e) => !isFailureOf(e, action, documentId));
 			return { actionErrors: [{ action, documentId, message, attempt }, ...others] };
 		});
