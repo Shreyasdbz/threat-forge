@@ -128,7 +128,7 @@ export function ThreatsTab() {
 							setFilterByElement(!filterByElement);
 						}}
 						className={cn(
-							"-my-1.5 flex items-center gap-1.5 py-1.5 transition-colors",
+							"-my-1.5 flex items-center gap-1.5 py-1.5 text-editor-caption transition-colors",
 							filtered
 								? "shrink-0 text-editor-accent hover:underline"
 								: "w-full text-muted-foreground hover:text-foreground",
