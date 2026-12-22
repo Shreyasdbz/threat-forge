@@ -1,4 +1,4 @@
-import { afterEach, beforeEach, describe, expect, it } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { useUiStore } from "./ui-store";
 
 const THEME_STORAGE_KEY = "threatforge-theme";
@@ -42,6 +42,21 @@ describe("useUiStore", () => {
 	it("toggles right panel", () => {
 		useUiStore.getState().toggleRightPanel();
 		expect(useUiStore.getState().rightPanelOpen).toBe(false);
+	});
+
+	it("reveals a covered panel in a medium window before closing it", () => {
+		vi.stubGlobal("matchMedia", (query: string) => ({ matches: query === "(width < 80rem)" }));
+		useUiStore.setState({ preferredPanel: "library" });
+
+		useUiStore.getState().toggleRightPanel();
+		expect(useUiStore.getState()).toMatchObject({
+			leftPanelOpen: true,
+			rightPanelOpen: true,
+			preferredPanel: "inspector",
+		});
+		useUiStore.getState().toggleRightPanel();
+		expect(useUiStore.getState()).toMatchObject({ leftPanelOpen: true, rightPanelOpen: false });
+		vi.unstubAllGlobals();
 	});
 
 	it("changes right panel tab", () => {
