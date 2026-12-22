@@ -279,6 +279,7 @@ describe("DfdCanvas viewport on activation (#54 step 7)", () => {
 			passiveUpdate: before + 1,
 		});
 		act(() => rf.moveEnd(null, { x: 5, y: 6, zoom: 1 }));
+		act(() => rf.moveEnd(null, { x: 5, y: 6, zoom: 0.5 }));
 		expect(useCanvasStore.getState().passiveUpdate).toBe(before + 1);
 	});
 
