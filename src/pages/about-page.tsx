@@ -6,7 +6,7 @@ export function AboutPage() {
 	return (
 		<PageShell title="About — Threat Forge">
 			<div className="mx-auto max-w-3xl px-6 py-20">
-				<h1 className="text-3xl font-bold tracking-tight text-foreground">About Threat Forge</h1>
+				<h1 className="text-3xl font-bold text-foreground">About Threat Forge</h1>
 
 				<section className="mt-10">
 					<h2 className="text-xl font-semibold text-foreground">Why Threat Forge exists</h2>

@@ -139,9 +139,7 @@ function EmptyState({ onConfigure }: { onConfigure: () => void }) {
 					<EmptyMedia variant="icon">
 						<Bot aria-hidden="true" />
 					</EmptyMedia>
-					<EmptyTitle className="text-editor-title3 tracking-normal">
-						No API key configured
-					</EmptyTitle>
+					<EmptyTitle className="text-editor-title3">No API key configured</EmptyTitle>
 					<EmptyDescription className="text-editor-body">
 						AI is optional. STRIDE works without a key.
 					</EmptyDescription>
