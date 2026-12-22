@@ -96,6 +96,11 @@ for (const ending of ["skipped", "completed"] as const) {
 				await tooltip.getByRole("button", { name: /Next|Done/ }).click();
 		await expect(tooltip).toBeHidden();
 		await start();
+		// A replay leaves the record alone, so a skipped tour still never starts by itself.
+		const seen = await page.evaluate(() => localStorage.getItem("threatforge-onboarding") ?? "");
+		expect(
+			JSON.parse(seen)[`${ending === "skipped" ? "dismissed" : "completed"}GuideIds`],
+		).toContain("welcome");
 	});
 }
 

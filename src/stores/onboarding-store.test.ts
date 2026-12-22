@@ -128,25 +128,6 @@ describe("onboarding-store", () => {
 		expect(useOnboardingStore.getState().activeGuide?.id).toBe("ai-assistant");
 	});
 
-	it("resets a specific guide", () => {
-		useOnboardingStore.setState({
-			completedGuideIds: ["welcome", "dfd-basics"],
-			dismissedGuideIds: ["welcome"],
-		});
-		useOnboardingStore.getState().resetGuide("welcome");
-		const { completedGuideIds, dismissedGuideIds } = useOnboardingStore.getState();
-		expect(completedGuideIds).not.toContain("welcome");
-		expect(completedGuideIds).toContain("dfd-basics");
-		expect(dismissedGuideIds).not.toContain("welcome");
-	});
-
-	it("allows re-starting a guide after reset", () => {
-		useOnboardingStore.setState({ completedGuideIds: ["welcome"] });
-		useOnboardingStore.getState().resetGuide("welcome");
-		useOnboardingStore.getState().startGuide("welcome");
-		expect(useOnboardingStore.getState().activeGuide?.id).toBe("welcome");
-	});
-
 	it("resetAll clears everything", () => {
 		useOnboardingStore.setState({
 			completedGuideIds: ["welcome"],

@@ -25,7 +25,6 @@ interface OnboardingState {
 	nextStep: () => void;
 	prevStep: () => void;
 	dismissGuide: () => void;
-	resetGuide: (guideId: string) => void;
 	resetAll: () => void;
 }
 
@@ -116,14 +115,6 @@ export const useOnboardingStore = create<OnboardingState>((set, get) => ({
 			: [...dismissedGuideIds, activeGuide.id];
 		set({ activeGuide: null, activeStepIndex: 0, dismissedGuideIds: updated });
 		persistState(get().completedGuideIds, updated);
-	},
-
-	resetGuide: (guideId) => {
-		const { completedGuideIds, dismissedGuideIds } = get();
-		const updatedCompleted = completedGuideIds.filter((id) => id !== guideId);
-		const updatedDismissed = dismissedGuideIds.filter((id) => id !== guideId);
-		set({ completedGuideIds: updatedCompleted, dismissedGuideIds: updatedDismissed });
-		persistState(updatedCompleted, updatedDismissed);
 	},
 
 	resetAll: () => {
