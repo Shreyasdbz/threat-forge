@@ -133,7 +133,7 @@ export function ThreatsTab() {
 				(filtered || (!isAnalyzing && currentResult !== "failed")) && (
 					<p className="text-editor-caption text-muted-foreground">
 						{filtered
-							? "No findings match this filter."
+							? "No findings match this filter. Turn it off to see all."
 							: currentResult === "no-findings"
 								? "STRIDE found nothing. It can miss risks, so review the diagram yourself."
 								: "No current STRIDE results."}

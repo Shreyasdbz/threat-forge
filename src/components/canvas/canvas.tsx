@@ -181,7 +181,7 @@ function EmptyCanvas({ onGuidedDocument }: { onGuidedDocument: (id: string) => v
 							<section>
 								<h3 className="text-editor-title3 text-foreground">Starters</h3>
 								<p className="mt-1 mb-2 text-editor-caption text-muted-foreground">
-									No findings yet.
+									Without findings.
 								</p>
 								<div className="divide-y divide-editor-line border-y border-editor-line">
 									{ARCHITECTURE_STARTERS.filter((t) => t.id !== CLOUD_SERVICE_ID).map((t) => (

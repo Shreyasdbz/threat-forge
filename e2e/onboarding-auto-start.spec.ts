@@ -59,6 +59,7 @@ test.describe("First-run onboarding", () => {
 			await page.keyboard.press("Enter");
 
 			const review = page.getByTestId("btn-first-review");
+			await expect(review).toHaveText("Run STRIDE");
 			await expect(review).toBeFocused();
 			await page.clock.runFor(1000);
 			await expect(page.getByTestId("guide-overlay")).toBeHidden();
@@ -81,6 +82,7 @@ test.describe("First-run onboarding", () => {
 		await page.goto("/app");
 		await page.getByRole("button", { name: "Try Cloud Service" }).click();
 		const review = page.getByTestId("btn-first-review");
+		await expect(review).toHaveText("Run STRIDE");
 		await expect(review).toBeFocused();
 		await page.getByTestId("btn-new-document").click();
 		await expect(review).toBeHidden();

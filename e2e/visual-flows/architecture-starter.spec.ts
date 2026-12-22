@@ -3,7 +3,7 @@ import { canvasCheckpoint, test } from "./checkpoint";
 
 test("open a cloud architecture starter without analysis", async ({ page }) => {
 	await page.goto("/app");
-	await expect(page.getByText("No findings yet.")).toBeVisible();
+	await expect(page.getByText("Without findings.")).toBeVisible();
 	await page.getByTestId("template-cloud-service").click();
 	await expect(page.getByTestId("node-entrypoint")).toContainText("Orders Browser");
 	await expect(page.getByTestId("node-processor")).toContainText("Orders API");

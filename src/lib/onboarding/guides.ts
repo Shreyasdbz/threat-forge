@@ -14,14 +14,14 @@ export const WELCOME_GUIDE: OnboardingGuide = {
 		},
 		{
 			targetSelector: "[data-testid='component-palette']",
-			title: "The palette",
+			title: "The library",
 			content:
 				"Choose a generic shape or a named service to add it to the canvas. Drag it from the library to place it exactly where you want it.",
 			placement: "right",
 		},
 		{
 			targetSelector: "[data-testid='right-panel']",
-			title: "The right-hand panel",
+			title: "The inspector",
 			content:
 				"Everything about the selected element, plus the threats tab and the AI. Most of your time gets spent here.",
 			placement: "left",

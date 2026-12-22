@@ -80,7 +80,7 @@ pub fn build_menu(app: &App) -> Result<Menu<Wry>, Box<dyn std::error::Error>> {
     let file_close = MenuItem::with_id(
         handle,
         "file-close",
-        "Close Model",
+        "Close Document",
         true,
         Some("CmdOrCtrl+W"),
     )?;
@@ -221,7 +221,7 @@ pub fn build_menu(app: &App) -> Result<Menu<Wry>, Box<dyn std::error::Error>> {
         true,
         None::<&str>,
     )?;
-    let help_guides = MenuItem::with_id(handle, "help-guides", "Guided Tours", true, None::<&str>)?;
+    let help_guides = MenuItem::with_id(handle, "help-guides", "Tours", true, None::<&str>)?;
     // macOS exposes About in the native application menu, so a Help → About there would be a
     // duplicate. Keep the Help entry only where there is no application menu.
     #[cfg(not(target_os = "macos"))]
