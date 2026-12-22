@@ -336,7 +336,8 @@ element or flow, including threats targeting flows cascaded by element removal.
 ### Cross-platform read validation parity
 
 The browser read path applies the same checks as the desktop reader `read_threat_model`
-(`src-tauri/src/file_io/reader.rs`), in the reader's order: exact-match schema version; duplicate
+(`src-tauri/src/file_io/reader.rs`), in the reader's order: exact-match schema
+version, checked before the rest of the document is read; duplicate
 IDs within `elements`, `data_flows`, `layers`, `groups`, and `relationships`; group and
 relationship namespace collisions (a group ID that is also an element or trust-boundary ID; a
 relationship ID that is also a data-flow ID); cross-reference integrity for data-flow endpoints,

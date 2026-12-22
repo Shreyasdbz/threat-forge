@@ -235,7 +235,9 @@ describe("`.thf` fixture corpus — cross-emitter date round trip", () => {
 		// (`parseThreatModelYaml`, the shape-only reader) these three documents opened cleanly; they
 		// are now rejected. The exhaustive per-fixture parity manifest lives in
 		// `src/lib/thf-validation.test.ts` — this is the corpus-suite pointer to the fixed behavior.
-		expect(() => readThreatModelText(unsupportedVersionRaw)).toThrow(/Unsupported schema version/);
+		expect(() => readThreatModelText(unsupportedVersionRaw)).toThrow(
+			/Unsupported file version 2\.0/,
+		);
 		expect(() => readThreatModelText(duplicateElementIdRaw)).toThrow(/Duplicate ID/);
 		expect(() => readThreatModelText(unknownFlowTargetRaw)).toThrow(/Invalid reference/);
 

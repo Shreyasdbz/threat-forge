@@ -1,5 +1,5 @@
 import { YAMLException } from "js-yaml";
-import { parseThreatModelYaml } from "@/lib/thf-yaml";
+import { loadThfYaml, narrowThreatModel, parseThreatModelYaml } from "@/lib/thf-yaml";
 import type { ThreatModel } from "@/types/threat-model";
 
 /**
@@ -74,14 +74,17 @@ export class ThfValidationError extends Error {
 export function readThreatModelText(text: string): ThreatModel {
 	let model: ThreatModel;
 	try {
-		// `parseThreatModelYaml` (#115) owns YAML parsing, the metadata/date guard, and the
-		// array defaults. Reusing it keeps the shape narrowing in one place rather than parallel.
-		model = parseThreatModelYaml(text);
+		const document = loadThfYaml(text);
+		// Before the rest is read: another version may differ anywhere else.
+		const version = (document as { version?: unknown } | null | undefined)?.version;
+		if (typeof version === "string") validateThreatModelVersion(version);
+		model = narrowThreatModel(document);
 	} catch (err) {
+		if (err instanceof ThfValidationError) throw err;
 		if (err instanceof YAMLException) {
 			throw new ThfValidationError("parse", PARSE_MESSAGE);
 		}
-		// A shape-narrowing failure. `parseThreatModelYaml` already produced a user-safe, path-free
+		// A shape-narrowing failure. `narrowThreatModel` already produced a user-safe, path-free
 		// message (missing `metadata`, a non-list section, or a malformed date).
 		throw new ThfValidationError(
 			"missing-section",
@@ -130,9 +133,19 @@ export function validateThreatModelVersion(version: string): void {
 	if (!SUPPORTED_VERSIONS.includes(version)) {
 		throw new ThfValidationError(
 			"unsupported-version",
-			`Unsupported schema version '${version}'. Supported versions: ${formatIdList(SUPPORTED_VERSIONS)}`,
+			isNewerVersion(version)
+				? `Unsupported file version ${version}. Update Threat Forge to open it.`
+				: "Unsupported file version.",
 		);
 	}
+}
+
+/** Only short numbers count, so the message never repeats untrusted text from the file. */
+function isNewerVersion(version: string): boolean {
+	const match = /^(\d{1,4})\.(\d{1,4})$/.exec(version);
+	if (!match) return false;
+	const [major, minor] = SUPPORTED_VERSIONS[SUPPORTED_VERSIONS.length - 1].split(".").map(Number);
+	return Number(match[1]) > major || (Number(match[1]) === major && Number(match[2]) > minor);
 }
 
 export function assertSequencePromotionAllowed(model: ThreatModel, sourceYaml?: string): void {

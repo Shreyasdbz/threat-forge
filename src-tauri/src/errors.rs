@@ -39,7 +39,7 @@ pub enum ThreatForgeError {
         source: serde_json::Error,
     },
 
-    #[error("Unsupported schema version '{version}'. Supported versions: {supported:?}")]
+    #[error("{}", unsupported_version_message(version, supported))]
     UnsupportedVersion {
         version: String,
         supported: Vec<String>,
@@ -75,6 +75,30 @@ pub enum ThreatForgeError {
     /// sentence.
     #[error("No API key stored for provider '{provider}'")]
     NoApiKey { provider: String },
+}
+
+/// The version is untrusted text, so it is shown only when it is a short number.
+fn unsupported_version_message(version: &str, supported: &[String]) -> String {
+    let newest = supported
+        .iter()
+        .filter_map(|version| version_number(version))
+        .max();
+    match version_number(version) {
+        Some(number) if Some(number) > newest => {
+            format!("Unsupported file version {version}. Update Threat Forge to open it.")
+        }
+        _ => "Unsupported file version.".into(),
+    }
+}
+
+fn version_number(version: &str) -> Option<(u16, u16)> {
+    let (major, minor) = version.split_once('.')?;
+    let number = |part: &str| {
+        (part.len() <= 4 && part.bytes().all(|byte| byte.is_ascii_digit()))
+            .then(|| part.parse().ok())
+            .flatten()
+    };
+    Some((number(major)?, number(minor)?))
 }
 
 impl ThreatForgeError {
