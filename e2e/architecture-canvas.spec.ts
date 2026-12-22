@@ -476,3 +476,46 @@ test("keeps flow cards clear of nodes and distinguishes groups from components i
 	await toggle.click();
 	await expect(minimap).toHaveCount(0);
 });
+
+for (const width of [1280, 390]) {
+	test(`context menu actions reveal a hidden inspector at ${width}px`, async ({ page }) => {
+		await page.setViewportSize({ width, height: 844 });
+		const inspector = page.getByTestId("right-panel");
+		const hideInspector = async () => {
+			await page
+				.getByTestId("top-menu-bar")
+				.getByTestId("btn-toggle-right-panel")
+				.evaluate((button: HTMLButtonElement) => button.click());
+			await expect(inspector).toBeHidden();
+		};
+		if (width === 1280) await hideInspector();
+		await expect(inspector).toBeHidden();
+
+		const node = page.getByTestId("node-api-gateway");
+		await node.click();
+		await expect(inspector).toBeHidden();
+
+		await node.click({ button: "right" });
+		await page.getByRole("menuitem", { name: "View Threats" }).click();
+		await expect(inspector).toBeVisible();
+		await expect(page.getByTestId("tab-threats")).toHaveAttribute("aria-selected", "true");
+		await expect(page.getByTestId("tab-threats")).toBeFocused();
+		await hideInspector();
+
+		await node.click({ button: "right" });
+		await page.getByRole("menuitem", { name: "Edit Properties" }).click();
+		await expect(inspector).toBeVisible();
+		await expect(page.getByTestId("tab-properties")).toHaveAttribute("aria-selected", "true");
+		await expect(page.getByTestId("tab-properties")).toBeFocused();
+		await hideInspector();
+
+		const flow = page.getByTestId("flow-label-flow-1");
+		await flow.click();
+		await expect(inspector).toBeHidden();
+		await flow.click({ button: "right" });
+		await page.getByRole("menuitem", { name: "Edit Properties" }).click();
+		await expect(inspector).toBeVisible();
+		await expect(page.getByTestId("tab-properties")).toHaveAttribute("aria-selected", "true");
+		await expect(page.getByTestId("tab-properties")).toBeFocused();
+	});
+}
