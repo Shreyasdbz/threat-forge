@@ -205,3 +205,23 @@ test("new sequences get their own names and don't offer text notes as lifelines"
 		["Add lifeline", "Orders Browser", "Orders API", "Orders Database"],
 	);
 });
+
+test("each message's buttons line up with its fields, linked or not", async ({ page }) => {
+	await page.setViewportSize({ width: 1440, height: 900 });
+	await page.goto("/app");
+	await openDocument(page, "tests/fixtures/thf/v1.1-sequence.thf");
+	await page.getByRole("combobox", { name: "Diagram view" }).selectOption("checkout-sequence");
+	await page.getByRole("button", { name: "Add message" }).click();
+	const offsets = [];
+	for (const n of [1, 2]) {
+		const label = await page
+			.getByRole("group", { name: `Message ${n}` })
+			.getByRole("textbox", { name: "Label" })
+			.boundingBox();
+		const up = await page.getByRole("button", { name: `Move message ${n} up` }).boundingBox();
+		if (!label || !up) throw new Error(`message ${n} is not laid out`);
+		offsets.push(label.y + label.height / 2 - (up.y + up.height / 2));
+	}
+	await expect(page.getByRole("button", { name: "Show flow" })).toHaveCount(1);
+	for (const offset of offsets) expect(Math.abs(offset)).toBeLessThanOrEqual(2);
+});
