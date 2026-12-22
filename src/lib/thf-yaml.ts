@@ -139,8 +139,24 @@ export function narrowThreatModel(parsed: unknown): ThreatModel {
 	parsed.threats ??= [];
 	parsed.diagrams ??= [];
 
+	// The defaults the desktop reader's `#[serde(default)]` fields get.
 	for (const element of parsed.elements) {
+		element.trust_zone ??= "";
+		element.description ??= "";
 		element.technologies ??= [];
+	}
+	for (const flow of parsed.data_flows) {
+		flow.name ??= "";
+		flow.protocol ??= "";
+		flow.data ??= [];
+		flow.authenticated ??= false;
+	}
+	for (const boundary of parsed.trust_boundaries) {
+		boundary.contains ??= [];
+	}
+	for (const threat of parsed.threats) {
+		threat.description ??= "";
+		if (threat.mitigation) threat.mitigation.description ??= "";
 	}
 
 	return parsed;

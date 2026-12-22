@@ -81,6 +81,30 @@ describe("parseThreatModelYaml", () => {
 		expect(model.elements[0].technologies).toEqual([]);
 	});
 
+	it("fills in every field the desktop reader defaults", () => {
+		const model = parseThreatModelYaml(`${DESKTOP_YAML}elements:
+  - { id: a, type: process, name: A }
+  - { id: b, type: process, name: B }
+data_flows:
+  - { id: f, from: a, to: b }
+trust_boundaries:
+  - { id: t, name: T }
+threats:
+  - { id: x, title: X, category: Spoofing, severity: low, mitigation: { status: planned } }
+`);
+
+		expect(model.elements[0]).toMatchObject({ trust_zone: "", description: "", technologies: [] });
+		expect(model.data_flows[0]).toMatchObject({
+			name: "",
+			protocol: "",
+			data: [],
+			authenticated: false,
+		});
+		expect(model.trust_boundaries[0].contains).toEqual([]);
+		expect(model.threats[0].description).toBe("");
+		expect(model.threats[0].mitigation?.description).toBe("");
+	});
+
 	it("rejects a date carrying a time of day with an actionable, user-safe message", () => {
 		const corrupted = DESKTOP_YAML.replace("2026-03-15", "2026-03-15T00:00:00.000Z");
 
