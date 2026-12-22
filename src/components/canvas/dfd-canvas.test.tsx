@@ -25,6 +25,7 @@ const rf = vi.hoisted(() => {
 		fitView,
 		zoomIn: vi.fn(),
 		zoomOut: vi.fn(),
+		moveEnd: (_event: null, _viewport: Vp) => {},
 		screenToFlowPosition: vi.fn((p: { x: number; y: number }) => p),
 		setLive: (v: Vp) => {
 			live = v;
@@ -43,15 +44,20 @@ vi.mock("@xyflow/react", () => ({
 		children,
 		snapToGrid,
 		snapGrid,
+		onMoveEnd,
 	}: {
 		children?: React.ReactNode;
 		snapToGrid: boolean;
 		snapGrid: [number, number];
-	}) => (
-		<div data-testid="react-flow" data-snap={snapToGrid} data-grid={snapGrid.join(",")}>
-			{children}
-		</div>
-	),
+		onMoveEnd: (event: null, viewport: Vp) => void;
+	}) => {
+		rf.moveEnd = onMoveEnd;
+		return (
+			<div data-testid="react-flow" data-snap={snapToGrid} data-grid={snapGrid.join(",")}>
+				{children}
+			</div>
+		);
+	},
 	Background: () => null,
 	BackgroundVariant: { Dots: "dots" },
 	Controls: () => null,
@@ -132,6 +138,7 @@ beforeEach(() => {
 afterEach(() => {
 	globalThis.requestAnimationFrame = originalRaf;
 	vi.unstubAllGlobals();
+	vi.restoreAllMocks();
 	useSettingsStore.getState().resetToDefaults();
 });
 
@@ -251,6 +258,28 @@ describe("DfdCanvas viewport on activation (#54 step 7)", () => {
 
 		expect(rf.fitView).toHaveBeenCalled();
 		expect(rf.setViewport).not.toHaveBeenCalled();
+	});
+
+	it("treats a resize refit as passive even when its move ends after the fit settles", async () => {
+		useDocumentRegistry.getState().createDocument({
+			model: makeModel("A", [elementFixture]),
+			filePath: "/a.thf",
+			pendingLayout: null,
+		});
+		render(<DfdCanvas />);
+		await act(async () => {});
+		vi.spyOn(HTMLElement.prototype, "clientWidth", "get").mockReturnValue(600);
+		rf.fitView.mockImplementationOnce(() => rf.setLive({ x: 5, y: 6, zoom: 0.5 }));
+		await act(async () => resizeCanvas());
+
+		const before = useCanvasStore.getState().passiveUpdate;
+		act(() => rf.moveEnd(null, { x: 5, y: 6, zoom: 0.5 }));
+		expect(useCanvasStore.getState()).toMatchObject({
+			viewport: { x: 5, y: 6, zoom: 0.5 },
+			passiveUpdate: before + 1,
+		});
+		act(() => rf.moveEnd(null, { x: 5, y: 6, zoom: 1 }));
+		expect(useCanvasStore.getState().passiveUpdate).toBe(before + 1);
 	});
 
 	it("does not move the viewport when the active document is merely edited", () => {
