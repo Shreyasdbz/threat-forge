@@ -43,7 +43,7 @@ Reach every main action from the command palette, running the same code as its b
 ### 4. Add the commands
 
 - **Behavior:** Run STRIDE, Present, New sequence, Guided interview, Export SVG, Export PNG, Export HTML and Export Markdown need an open model. Tours and Keyboard shortcuts are always listed. Run STRIDE hides an open interview, keeping its draft, so the results are visible.
-- **Files:** `src/lib/command-registry.ts`, `src/lib/sequence-views.ts`, `src/components/layout/diagram-view-control.tsx`
+- **Files:** `src/lib/command-registry.ts`, `src/lib/new-sequence.ts`, `src/components/layout/diagram-view-control.tsx`
 
 ## Cross-cutting requirements
 

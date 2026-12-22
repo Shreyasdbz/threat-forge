@@ -41,6 +41,7 @@ describe("command-registry", () => {
 			exportAsMarkdown: vi.fn(),
 			getComponentPosition: vi.fn(() => ({ x: 0, y: 0 })),
 			hasModel: false,
+			resumableInterview: false,
 			closeDocument: vi.fn(),
 			nextDocument: vi.fn(),
 			previousDocument: vi.fn(),
@@ -64,6 +65,14 @@ describe("command-registry", () => {
 			expect(labels(true)).toEqual(expect.arrayContaining(needModel));
 			expect(labels(false).filter((label) => needModel.includes(label))).toEqual([]);
 			expect(labels(false)).toEqual(expect.arrayContaining(["Tours", "Keyboard shortcuts"]));
+		});
+
+		it("names the interview as its button does once it has answers", () => {
+			const labels = buildCommands({ ...mockDeps, hasModel: true, resumableInterview: true }).map(
+				({ label }) => label,
+			);
+			expect(labels).toContain("Resume interview");
+			expect(labels).not.toContain("Guided interview");
 		});
 
 		it("returns non-empty command list", () => {
@@ -196,6 +205,7 @@ describe("command-registry", () => {
 			exportAsMarkdown: vi.fn(),
 			getComponentPosition: vi.fn(() => ({ x: 0, y: 0 })),
 			hasModel: false,
+			resumableInterview: false,
 			closeDocument: vi.fn(),
 			nextDocument: vi.fn(),
 			previousDocument: vi.fn(),

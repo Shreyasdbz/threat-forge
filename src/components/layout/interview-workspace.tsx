@@ -13,7 +13,7 @@ import {
 } from "@/lib/interview-proposal";
 import { reviewInterview } from "@/lib/interview-review";
 import { useActiveStores } from "@/stores/document-stores";
-import type { InterviewDraft } from "@/stores/interview-store";
+import { type InterviewDraft, isResumable } from "@/stores/interview-store";
 import { useUiStore } from "@/stores/ui-store";
 import type { ThreatModel } from "@/types/threat-model";
 import { InterviewReviewPanel } from "./interview-review-panel";
@@ -29,7 +29,7 @@ const STEPS = [
 
 export function InterviewControl() {
 	const { interview } = useActiveStores();
-	const resumable = useStore(interview, (state) => !!state.draft || state.applied);
+	const resumable = useStore(interview, isResumable);
 	return (
 		<div className="flex h-10 shrink-0 items-center border-b border-editor-line pr-2">
 			<Button variant="outline" size="sm" onClick={interview.getState().start}>
