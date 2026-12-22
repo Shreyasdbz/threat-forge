@@ -59,7 +59,7 @@ fn text_width(text: &str, max_chars: usize, font_size: f64) -> f64 {
         .sum()
 }
 
-#[derive(Clone, Copy)]
+#[derive(Clone, Copy, Debug)]
 struct Rect {
     x: f64,
     y: f64,
@@ -101,7 +101,12 @@ impl Rect {
 
 /// Moves a label clear of `obstacles`, matching the editor canvas: the nearest free side of what it
 /// covers, then the nearest free side of the whole diagram.
-fn clear_label((x, y): (f64, f64), (width, height): (f64, f64), obstacles: &[Rect]) -> (f64, f64) {
+fn clear_label(
+    (x, y): (f64, f64),
+    (width, height): (f64, f64),
+    obstacles: &[Rect],
+    accept: impl Fn((f64, f64)) -> bool,
+) -> Option<(f64, f64)> {
     const GAP: f64 = 6.0;
     let overlaps = |(x, y): (f64, f64), rect: &Rect| {
         x + width / 2.0 + GAP > rect.x
@@ -115,7 +120,7 @@ fn clear_label((x, y): (f64, f64), (width, height): (f64, f64), obstacles: &[Rec
         .copied()
         .collect();
     if blocking.is_empty() {
-        return (x, y);
+        return Some((x, y));
     }
     let outside = |rects: &[Rect]| {
         let edge = |of: fn(&Rect) -> f64, pick: fn(f64, f64) -> f64| {
@@ -134,8 +139,18 @@ fn clear_label((x, y): (f64, f64), (width, height): (f64, f64), obstacles: &[Rec
     candidates.sort_by(|a, b| distance(a).total_cmp(&distance(b)));
     candidates
         .into_iter()
-        .find(|point| !obstacles.iter().any(|rect| overlaps(*point, rect)))
-        .unwrap_or((x, y))
+        .find(|point| accept(*point) && !obstacles.iter().any(|rect| overlaps(*point, rect)))
+}
+
+fn distance_to_segment(point: (f64, f64), from: (f64, f64), to: (f64, f64)) -> f64 {
+    let (dx, dy) = (to.0 - from.0, to.1 - from.1);
+    let length = dx * dx + dy * dy;
+    let t = if length == 0.0 {
+        0.0
+    } else {
+        (((point.0 - from.0) * dx + (point.1 - from.1) * dy) / length).clamp(0.0, 1.0)
+    };
+    (point.0 - from.0 - t * dx).hypot(point.1 - from.1 - t * dy)
 }
 
 struct Node<'a> {
@@ -518,16 +533,13 @@ impl<'a> Scene<'a> {
         }
         // Labels the user placed hold their position, so automatic labels work around them.
         let components: Vec<_> = self.nodes.iter().map(|node| node.rect).collect();
-        let mut occupied = components.clone();
         let (placed, automatic): (Vec<_>, Vec<_>) = self
             .edges
             .iter()
             .partition(|edge| edge.offset != (0.0, 0.0));
-        for edge in placed {
-            occupied.extend(edge.draw(&mut shapes, &components));
-        }
-        for edge in automatic {
-            occupied.extend(edge.draw(&mut shapes, &occupied));
+        let mut labels = Vec::new();
+        for edge in placed.into_iter().chain(automatic) {
+            labels.extend(edge.draw(&mut shapes, &components, &labels));
         }
         for node in &self.nodes {
             node.draw(&mut shapes);
@@ -734,7 +746,12 @@ impl Node<'_> {
 
 impl Edge<'_> {
     /// Draws the connector and its label, and returns the label's bounds if it has one.
-    fn draw(&self, shapes: &mut SvgShapes, obstacles: &[Rect]) -> Option<Rect> {
+    ///
+    /// A label always clears `components`. An automatic label also moves off earlier `labels`, but
+    /// only while it stays beside its own line: overlapping a label reads better than sitting by
+    /// the wrong one.
+    fn draw(&self, shapes: &mut SvgShapes, components: &[Rect], labels: &[Rect]) -> Option<Rect> {
+        const NEAR_LINE: f64 = 48.0;
         const FONT_SIZE: f64 = 13.0;
         const MAX_CHARS: usize = 80;
         let offset = self.lane as f64 * 36.0;
@@ -778,14 +795,25 @@ impl Edge<'_> {
             text_width(self.name, MAX_CHARS, FONT_SIZE) + 16.0,
             FONT_SIZE + 9.0,
         );
-        let (label_x, label_y) = clear_label(
-            (
-                default_label.0 + self.offset.0,
-                default_label.1 + self.offset.1,
-            ),
-            size,
-            obstacles,
+        let wanted = (
+            default_label.0 + self.offset.0,
+            default_label.1 + self.offset.1,
         );
+        let clear = clear_label(wanted, size, components, |_| true).unwrap_or(wanted);
+        let (label_x, label_y) = if self.offset != (0.0, 0.0) || labels.is_empty() {
+            clear
+        } else {
+            let obstacles = [components, labels].concat();
+            // A loop's label sits above the curve, so it is measured from its usual spot instead.
+            let line = if self.loops {
+                (default_label, default_label)
+            } else {
+                ((x, y), (to_x, to_y))
+            };
+            let off_line = |point| distance_to_segment(point, line.0, line.1);
+            let limit = off_line(clear).max(NEAR_LINE);
+            clear_label(wanted, size, &obstacles, |point| off_line(point) <= limit).unwrap_or(clear)
+        };
         if self.offset != (0.0, 0.0) {
             let control_x = 2.0 * label_x - mid_x;
             let control_y = 2.0 * label_y - mid_y;
@@ -961,19 +989,8 @@ mod tests {
             let scene = Scene::from_model(&model).unwrap();
             let svg = scene.render_svg(false).unwrap();
             let mut occupied: Vec<_> = scene.nodes.iter().map(|node| node.rect).collect();
-            let labels = svg.lines().filter(|line| line.starts_with("<rect x="));
-            let mut count = 0;
-            for label in labels.filter(|line| line.contains("<text")) {
-                let value = |name: &str| -> f64 {
-                    let rest = label.split(&format!(" {name}=\"")).nth(1).unwrap();
-                    rest.split('"').next().unwrap().parse().unwrap()
-                };
-                let label_rect = Rect {
-                    x: value("x"),
-                    y: value("y"),
-                    width: value("width"),
-                    height: value("height"),
-                };
+            let labels = label_rects(&svg);
+            for label_rect in labels.iter().copied() {
                 assert!(
                     occupied
                         .iter()
@@ -981,13 +998,244 @@ mod tests {
                             || label_rect.x + label_rect.width <= rect.x
                             || label_rect.y >= rect.y + rect.height
                             || label_rect.y + label_rect.height <= rect.y),
-                    "{} covers something: {label}",
+                    "{} covers something: {label_rect:?}",
                     model.metadata.title
                 );
                 occupied.push(label_rect);
-                count += 1;
             }
-            assert_eq!(count, scene.edges.len());
+            assert_eq!(labels.len(), scene.edges.len());
+        }
+    }
+
+    fn label_rects(svg: &str) -> Vec<Rect> {
+        svg.split("<rect ")
+            .filter(|rect| rect.contains(r##"rx="4" fill="#ffffff" stroke="#dcdfe3""##))
+            .map(|label| {
+                let value = |name: &str| -> f64 {
+                    let rest = label.split(&format!("{name}=\"")).nth(1).unwrap();
+                    rest.split('"').next().unwrap().parse().unwrap()
+                };
+                Rect {
+                    x: value("x"),
+                    y: value("y"),
+                    width: value("width"),
+                    height: value("height"),
+                }
+            })
+            .collect()
+    }
+
+    #[test]
+    fn moved_labels_hold_their_place_and_clear_only_components() {
+        let mut model: ThreatModel = serde_yaml::from_str(include_str!(
+            "../../src/lib/architecture-starters/cloud-service.thf"
+        ))
+        .unwrap();
+        let automatic = label_rects(
+            &Scene::from_model(&model)
+                .unwrap()
+                .render_svg(false)
+                .unwrap(),
+        );
+        // Move "Load storefront" onto where "Read and write orders" sits by default.
+        let target = automatic[1].center();
+        let start = automatic[0].center();
+        model.data_flows[0].label_offset = Some(Position {
+            x: target.0 - start.0,
+            y: target.1 - start.1,
+        });
+        let labels = label_rects(
+            &Scene::from_model(&model)
+                .unwrap()
+                .render_svg(false)
+                .unwrap(),
+        );
+        assert_eq!(
+            labels[0].center(),
+            target,
+            "the moved label keeps its place"
+        );
+        assert_ne!(labels[1].center(), target, "the automatic label moves");
+
+        // A label moved onto a component still clears it.
+        let api = Scene::from_model(&model).unwrap().nodes[1].rect;
+        model.data_flows[0].label_offset = Some(Position {
+            x: api.center().0 - start.0,
+            y: api.center().1 - start.1,
+        });
+        let label = label_rects(
+            &Scene::from_model(&model)
+                .unwrap()
+                .render_svg(false)
+                .unwrap(),
+        )[0];
+        assert!(
+            label.y + label.height <= api.y || label.y >= api.y + api.height,
+            "{label:?} covers {api:?}"
+        );
+    }
+
+    #[test]
+    fn moved_labels_may_overlap_each_other() {
+        let from = Rect {
+            x: 0.0,
+            y: 0.0,
+            width: 20.0,
+            height: 20.0,
+        };
+        let edge = |to: Rect, offset| Edge {
+            from,
+            to,
+            name: "Moved",
+            dashed: false,
+            loops: false,
+            lane: 0,
+            offset,
+        };
+        let scene = Scene {
+            title: "Moved labels",
+            containers: vec![],
+            nodes: vec![],
+            sequence: None,
+            edges: vec![
+                edge(Rect { x: 200.0, ..from }, (0.0, 100.0)),
+                edge(Rect { y: 200.0, ..from }, (100.0, 0.0)),
+            ],
+        };
+        let labels = label_rects(&scene.render_svg(false).unwrap());
+        assert_eq!(labels[0].center(), labels[1].center());
+    }
+
+    #[test]
+    fn a_crowded_label_takes_a_farther_spot_on_its_line() {
+        let from = Rect {
+            x: 0.0,
+            y: 0.0,
+            width: 20.0,
+            height: 20.0,
+        };
+        let edge = Edge {
+            from,
+            to: Rect { x: 300.0, ..from },
+            name: "Moved",
+            dashed: false,
+            loops: false,
+            lane: 0,
+            offset: (0.0, 0.0),
+        };
+        let alone = edge.draw(&mut SvgShapes::default(), &[], &[]).unwrap();
+        let (x, y) = alone.center();
+        let label = |cx: f64, cy: f64, width: f64| Rect {
+            x: cx - width / 2.0,
+            y: cy - 11.0,
+            width,
+            height: 22.0,
+        };
+        // Taken: the usual spot, the spots above and below it, and the spot to its left.
+        let labels = [
+            label(x, y, 100.0),
+            label(x, y - 30.0, 100.0),
+            label(x, y + 30.0, 100.0),
+            label(x - 100.0, y, 100.0),
+        ];
+        let placed = edge
+            .draw(&mut SvgShapes::default(), &[from, edge.to], &labels)
+            .unwrap();
+        assert_eq!(placed.center().1, y, "stays on the line");
+        assert!(
+            placed.center().0 > x + 50.0,
+            "moves past the label to its right"
+        );
+    }
+
+    #[test]
+    fn loop_labels_stay_above_their_component() {
+        let component = Rect {
+            x: 0.0,
+            y: 0.0,
+            width: 208.0,
+            height: 72.0,
+        };
+        let mut labels = Vec::new();
+        for lane in 0..3 {
+            let edge = Edge {
+                from: component,
+                to: component,
+                name: "Retry",
+                dashed: false,
+                loops: true,
+                lane,
+                offset: (0.0, 0.0),
+            };
+            let label = edge
+                .draw(&mut SvgShapes::default(), &[component], &labels)
+                .unwrap();
+            assert!(
+                label.y + label.height <= component.y,
+                "loop {lane}: {label:?}"
+            );
+            labels.push(label);
+        }
+    }
+
+    #[test]
+    fn characters_outside_inter_reserve_a_full_em() {
+        assert_eq!(text_width("注文", 80, 13.0), 26.0);
+    }
+
+    #[test]
+    fn crowded_labels_stay_near_their_connectors() {
+        let mut model: ThreatModel = serde_yaml::from_str(include_str!(
+            "../../src/lib/architecture-starters/cloud-service.thf"
+        ))
+        .unwrap();
+        let template = model.elements[0].clone();
+        let flow = model.data_flows[0].clone();
+        model.elements = (0..20)
+            .map(|i| {
+                let mut element = template.clone();
+                element.id = format!("s{i}");
+                element.name = format!("Service {i}");
+                element.position = Some(Position {
+                    x: f64::from(i % 5) * 300.0,
+                    y: f64::from(i / 5) * 200.0,
+                });
+                element
+            })
+            .collect();
+        model.groups.clear();
+        model.relationships.clear();
+        model.data_flows = (0..40)
+            .map(|i| {
+                let mut f = flow.clone();
+                f.id = format!("f{i}");
+                f.name = format!("Connector label {i}");
+                f.from = format!("s{}", i % 20);
+                f.to = format!("s{}", (i * 7 + 1) % 20);
+                f
+            })
+            .collect();
+        let scene = Scene::from_model(&model).unwrap();
+        let components: Vec<_> = scene.nodes.iter().map(|node| node.rect).collect();
+        let mut labels = Vec::new();
+        for edge in &scene.edges {
+            let line = (
+                edge.from.toward(edge.to.center()),
+                edge.to.toward(edge.from.center()),
+            );
+            let off_line = |label: Rect| distance_to_segment(label.center(), line.0, line.1);
+            let alone = edge
+                .draw(&mut SvgShapes::default(), &components, &[])
+                .unwrap();
+            let placed = edge
+                .draw(&mut SvgShapes::default(), &components, &labels)
+                .unwrap();
+            assert!(
+                off_line(placed) <= off_line(alone).max(48.0),
+                "{} drifted",
+                edge.name
+            );
+            labels.push(placed);
         }
     }
 
@@ -1052,11 +1300,11 @@ mod tests {
             lane: 0,
             offset: (0.0, 0.0),
         };
-        let label = edge.draw(&mut SvgShapes::default(), &[]).unwrap();
+        let label = edge.draw(&mut SvgShapes::default(), &[], &[]).unwrap();
         assert_eq!(label.center(), (60.0, 10.0));
         edge.offset = (12.0, 20.0);
         let mut shapes = SvgShapes::default();
-        let label = edge.draw(&mut shapes, &[]).unwrap();
+        let label = edge.draw(&mut shapes, &[], &[]).unwrap();
         assert_eq!(label.center(), (72.0, 30.0));
         assert!(shapes
             .markup
@@ -1099,7 +1347,7 @@ mod tests {
                 .unwrap()
         };
         let mut shapes = SvgShapes::default();
-        scene.edges[0].draw(&mut shapes, &[]);
+        scene.edges[0].draw(&mut shapes, &[], &[]);
         let measured = parse_svg(&format!(
             r#"<svg xmlns="http://www.w3.org/2000/svg" width="1" height="1"><g font-family="{INTER_FAMILY}, sans-serif">{}</g></svg>"#,
             shapes.edge_labels

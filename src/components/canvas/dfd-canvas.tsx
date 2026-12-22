@@ -13,11 +13,20 @@ import {
 	ReactFlow,
 	SelectionMode,
 	useReactFlow,
+	useReactFlowStoreApi,
 	type Viewport,
 } from "@xyflow/react";
 import "@xyflow/react/dist/style.css";
 import { Layers3, Map as MapIcon } from "lucide-react";
-import { type KeyboardEvent, useCallback, useEffect, useMemo, useRef, useState } from "react";
+import {
+	type KeyboardEvent,
+	useCallback,
+	useEffect,
+	useEffectEvent,
+	useMemo,
+	useRef,
+	useState,
+} from "react";
 import { Button } from "@/components/ui/button";
 import { isTauri } from "@/lib/platform";
 import { requestGraphDeletion } from "@/lib/request-graph-deletion";
@@ -59,11 +68,23 @@ const defaultEdgeOptions = {
 	},
 };
 
+function sameViewport(a: Viewport | null, b: Viewport) {
+	return a !== null && a.x === b.x && a.y === b.y && a.zoom === b.zoom;
+}
+
 function shouldKeepNativeContextMenu(target: EventTarget) {
 	return (
 		target instanceof Element &&
 		(target.closest("input, textarea, select") != null ||
 			(target instanceof HTMLElement && target.isContentEditable))
+	);
+}
+
+/** Opens the inspector and moves focus to it, since a compact drawer covers the canvas. */
+function showInspector(tab: "properties" | "threats") {
+	useUiStore.getState().openRightPanel(tab);
+	requestAnimationFrame(() =>
+		document.querySelector<HTMLButtonElement>(`[data-testid="tab-${tab}"]`)?.focus(),
 	);
 }
 
@@ -104,6 +125,7 @@ export function DfdCanvas() {
 		zoomOut: zoomOutFn,
 	} = useReactFlow();
 
+	const { viewportStore } = useReactFlowStoreApi();
 	const canvasLocked = useUiStore((s) => s.canvasLocked);
 
 	// panBy is not exposed by useReactFlow in this version — implement via viewport manipulation
@@ -118,15 +140,33 @@ export function DfdCanvas() {
 	const canvasRef = useRef<HTMLDivElement>(null);
 	const initializingViewport = useRef(false);
 	const viewportActivation = useRef(0);
-	/** The viewport the last fit produced. The view still counts as fitted while it matches. */
-	const fittedViewport = useRef<Viewport | null>(null);
+	/** The last viewport set by a refit, which React Flow reports after the fit has settled. */
+	const refittedViewport = useRef<Viewport | null>(null);
 	const fitDiagram = useCallback(async () => {
 		const activation = viewportActivation.current;
+		// The pane size React Flow fits to, which can trail the DOM by a frame.
+		const { width, height } = viewportStore.getState();
 		await fitViewFn(fitOptions);
 		if (activation !== viewportActivation.current) return;
-		fittedViewport.current =
-			useCanvasStore.getState().nodes.length > 0 ? getReactFlowViewport() : null;
-	}, [fitViewFn, getReactFlowViewport]);
+		useCanvasStore.setState(({ nodes }) => ({
+			fittedView: nodes.length > 0 ? { viewport: getReactFlowViewport(), width, height } : null,
+		}));
+	}, [fitViewFn, getReactFlowViewport, viewportStore]);
+
+	/** Refits when the canvas size changed since the last fit and the view is still what it set. */
+	const refitDiagram = useEffectEvent(async () => {
+		const fitted = useCanvasStore.getState().fittedView;
+		const { width, height } = viewportStore.getState();
+		if (
+			initializingViewport.current ||
+			!fitted ||
+			(fitted.width === width && fitted.height === height) ||
+			!sameViewport(fitted.viewport, getReactFlowViewport())
+		)
+			return;
+		await fitDiagram();
+		refittedViewport.current = getReactFlowViewport();
+	});
 
 	useEffect(() => {
 		const canvas = canvasRef.current;
@@ -134,30 +174,14 @@ export function DfdCanvas() {
 		let frame = 0;
 		const observer = new ResizeObserver(() => {
 			cancelAnimationFrame(frame);
-			frame = requestAnimationFrame(() => {
-				const fitted = fittedViewport.current;
-				const current = getReactFlowViewport();
-				if (
-					!fitted ||
-					initializingViewport.current ||
-					fitted.x !== current.x ||
-					fitted.y !== current.y ||
-					fitted.zoom !== current.zoom
-				)
-					return;
-				const activation = viewportActivation.current;
-				initializingViewport.current = true;
-				void fitDiagram().finally(() => {
-					if (activation === viewportActivation.current) initializingViewport.current = false;
-				});
-			});
+			frame = requestAnimationFrame(() => void refitDiagram());
 		});
 		observer.observe(canvas);
 		return () => {
 			observer.disconnect();
 			cancelAnimationFrame(frame);
 		};
-	}, [fitDiagram, getReactFlowViewport]);
+	}, []);
 
 	// Expose ReactFlow actions to the canvas instance store so keyboard shortcuts and document
 	// activation (viewport restore/flush on switch) can drive the mounted instance.
@@ -222,7 +246,6 @@ export function DfdCanvas() {
 		if (!initialSyncDone.current) {
 			initialSyncDone.current = true;
 			const activation = ++viewportActivation.current;
-			fittedViewport.current = null;
 			requestAnimationFrame(() => {
 				if (activation !== viewportActivation.current) return;
 				const { nodes, viewport } = useCanvasStore.getState();
@@ -234,7 +257,12 @@ export function DfdCanvas() {
 						? setReactFlowViewport(viewport)
 						: fitDiagram();
 				void Promise.resolve(initialMove).finally(() => {
-					if (activation === viewportActivation.current) initializingViewport.current = false;
+					if (activation !== viewportActivation.current) return;
+					initializingViewport.current = false;
+					// React Flow measures this document's pane after the current frame's callbacks.
+					requestAnimationFrame(() => {
+						if (activation === viewportActivation.current) void refitDiagram();
+					});
 				});
 			});
 		}
@@ -504,7 +532,7 @@ export function DfdCanvas() {
 			return buildNodeMenuItems({
 				onEditProperties: () => {
 					useModelStore.getState().setSelectedElement(contextMenu.nodeId ?? null);
-					useUiStore.getState().openRightPanel("properties");
+					showInspector("properties");
 				},
 				onDelete: () => {
 					if (contextMenu.nodeId) void requestGraphDeletion({ nodeId: contextMenu.nodeId });
@@ -514,7 +542,7 @@ export function DfdCanvas() {
 				},
 				onViewThreats: () => {
 					useModelStore.getState().setSelectedElement(contextMenu.nodeId ?? null);
-					useUiStore.getState().openRightPanel("threats");
+					showInspector("threats");
 				},
 				isTextAnnotation: node?.type === "textAnnotation",
 			});
@@ -523,7 +551,7 @@ export function DfdCanvas() {
 			return buildEdgeMenuItems({
 				onEditProperties: () => {
 					useModelStore.getState().setSelectedEdge(contextMenu.edgeId ?? null);
-					useUiStore.getState().openRightPanel("properties");
+					showInspector("properties");
 				},
 				onDelete: () => {
 					if (contextMenu.edgeId) void requestGraphDeletion({ edgeId: contextMenu.edgeId });
@@ -594,9 +622,11 @@ export function DfdCanvas() {
 				onReconnectStart={onReconnectStart}
 				onReconnectEnd={onReconnectEnd}
 				isValidConnection={isValidConnection}
-				onMoveEnd={(event, viewport) =>
-					setViewport(viewport, event === null && initializingViewport.current)
-				}
+				onMoveEnd={(event, viewport) => {
+					const refitted = sameViewport(refittedViewport.current, viewport);
+					refittedViewport.current = null;
+					setViewport(viewport, event === null && (initializingViewport.current || refitted));
+				}}
 				onDragOver={onDragOver}
 				onDrop={onDrop}
 				onPaneClick={onPaneClick}

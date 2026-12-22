@@ -58,16 +58,21 @@ test("a fitted diagram stays fitted when the canvas resizes until the user moves
 				return box.left >= area.left && box.right <= area.right;
 			});
 		});
-	const status = page.getByTestId("status-bar");
-	await expect(status).toContainText("Saved in this browser");
 	await expect.poll(allInside).toBe(true);
 
 	const wide = await transform();
 	await page.setViewportSize({ width: 900, height: 720 });
 	await expect.poll(transform).not.toBe(wide);
 	await expect.poll(allInside).toBe(true);
-	await expect(page.getByRole("tab", { name: /unsaved changes/ })).toHaveCount(0);
-	await page.getByTestId("btn-toggle-right-panel").click();
+	const inspector = page.getByTestId("right-panel");
+	const toggleInspector = page.getByTestId("btn-toggle-right-panel");
+	if (await inspector.isVisible()) {
+		await toggleInspector.click();
+		await expect(inspector).toBeHidden();
+		await waitForCanvasSettled(page, 5);
+	}
+	await toggleInspector.click();
+	await expect(inspector).toBeVisible();
 	await expect.poll(allInside).toBe(true);
 
 	await page.getByRole("button", { name: "Zoom In" }).click();
@@ -83,4 +88,72 @@ test("a fitted diagram stays fitted when the canvas resizes until the user moves
 	await waitForCanvasSettled(page, 5);
 	await page.setViewportSize({ width: 800, height: 720 });
 	await expect.poll(allInside).toBe(true);
+
+	const documents = page.getByRole("tablist", { name: "Open documents" });
+	await page.setViewportSize({ width: 1280, height: 720 });
+	// The review prompt changes the canvas height, which would refit the diagram by itself.
+	const review = page.getByTestId("canvas-area").getByRole("button", { name: /STRIDE/ });
+	await review.click();
+	await expect(review).toBeHidden();
+	await waitForCanvasSettled(page, 5);
+	const fitted = await transform();
+	await page.getByTestId("btn-new-document").click();
+	await expect(nodes).toHaveCount(0);
+	await documents.getByRole("tab", { name: "Cloud Service" }).click();
+	await waitForCanvasSettled(page, 5);
+	expect(await transform()).toBe(fitted);
+	await documents.getByRole("tab").last().click();
+	await expect(nodes).toHaveCount(0);
+	await page.setViewportSize({ width: 800, height: 720 });
+	await documents.getByRole("tab", { name: "Cloud Service" }).click();
+	await expect.poll(allInside).toBe(true);
 });
+
+test("returning to a fitted document after a resize matches Fit View", async ({ page }) => {
+	await page.setViewportSize({ width: 1280, height: 720 });
+	await page.goto("/app");
+	await page.getByRole("button", { name: "Try Cloud Service" }).click();
+	await waitForCanvasSettled(page, 5);
+	await page.getByTestId("btn-new-document").click();
+	await expect(page.locator(".react-flow__node-dfdElement")).toHaveCount(0);
+	await page.setViewportSize({ width: 1100, height: 720 });
+	await page
+		.getByRole("tablist", { name: "Open documents" })
+		.getByRole("tab", { name: "Cloud Service" })
+		.click();
+	await waitForCanvasSettled(page, 5);
+	const viewport = page.locator(".react-flow__viewport");
+	const transform = () => viewport.evaluate((element) => element.style.transform);
+	const returned = await transform();
+	await page.getByRole("button", { name: "Fit View" }).click();
+	await waitForCanvasSettled(page, 5);
+	expect(await transform()).toBe(returned);
+});
+
+for (const { starter, name, promptShown } of [
+	{ starter: "data-platform", name: /Data Platform/, promptShown: false },
+	{ starter: "cloud-service", name: /Cloud Service/, promptShown: true },
+]) {
+	test(`returning to an edited fitted ${starter} keeps its view`, async ({ page }) => {
+		await page.setViewportSize({ width: 1280, height: 720 });
+		await page.goto("/app");
+		await page.getByTestId(`template-${starter}`).click();
+		// The prompt makes this document's canvas shorter than the one it returns from.
+		await expect(page.getByTestId("btn-first-review")).toHaveCount(promptShown ? 1 : 0);
+		await waitForCanvasSettled(page, 5);
+		// Removing the leftmost component changes the diagram's bounds without moving the view.
+		page.once("dialog", (dialog) => void dialog.accept());
+		await page.getByTestId("node-entrypoint").click();
+		await page.keyboard.press("Delete");
+		await waitForCanvasSettled(page, 4);
+		const viewport = page.locator(".react-flow__viewport");
+		const transform = () => viewport.evaluate((element) => element.style.transform);
+		const edited = await transform();
+		const documents = page.getByRole("tablist", { name: "Open documents" });
+		await page.getByTestId("btn-new-document").click();
+		await expect(page.locator(".react-flow__node-dfdElement")).toHaveCount(0);
+		await documents.getByRole("tab", { name }).click();
+		await waitForCanvasSettled(page, 4);
+		expect(await transform()).toBe(edited);
+	});
+}

@@ -42,6 +42,7 @@ import { WorkspaceRecoveryDialog } from "./workspace-recovery-dialog";
  * Shrinking starts from what is on screen. Growing never reduces the saved width.
  */
 function resizedPaneWidth(saved: number, pane: HTMLElement | null, growth: number) {
+	if (growth === 0) return saved;
 	const cap = (pane && Number.parseFloat(getComputedStyle(pane).maxWidth)) || saved;
 	const width = Math.min(saved, cap) + growth;
 	return growth > 0 ? Math.max(saved, width) : width;

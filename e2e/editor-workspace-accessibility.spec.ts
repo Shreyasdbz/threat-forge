@@ -271,23 +271,29 @@ for (const width of [768, 900, 1279]) {
 	});
 }
 
-test("tours reveal a panel hidden by the docked one", async ({ page }) => {
-	await page.setViewportSize({ width: 900, height: 700 });
-	await page.goto("/app");
-	await openDocument(page, fixture);
-	await expect(page.getByTestId("right-panel")).toBeHidden();
-	await page.getByTestId("btn-guide-picker").click();
-	await page.getByRole("button", { name: /STRIDE Analysis/ }).click();
-	const target = page.getByTestId("tab-threats");
-	const tooltip = page.getByTestId("guide-tooltip");
-	await expect(target).toBeVisible();
-	await expect(page.getByTestId("guide-overlay").locator("mask")).toHaveCount(1);
-	const tooltipBox = await tooltip.boundingBox();
-	const targetBox = await target.boundingBox();
-	if (!tooltipBox || !targetBox) throw new Error("Tour step is not visible");
-	expect(tooltipBox.x + tooltipBox.width).toBeLessThanOrEqual(targetBox.x);
-	expect(tooltipBox.y).toBeLessThan(targetBox.y + targetBox.height);
-});
+for (const width of [900, 390]) {
+	test(`every step of the DFD tour points at its target at ${width}px`, async ({ page }) => {
+		await page.setViewportSize({ width, height: 700 });
+		// The shared fixture marks this tour as seen, which stops it from starting.
+		await page.addInitScript(() => localStorage.removeItem("threatforge-onboarding"));
+		await page.goto("/app");
+		await openDocument(page, fixture);
+		const tooltip = page.getByTestId("guide-tooltip");
+		const spotlight = page.getByTestId("guide-highlight");
+		for (const target of ["palette-item-generic", "palette-item-trust-boundary", "tab-threats"]) {
+			await expect(page.getByTestId(target)).toBeInViewport();
+			await expect
+				.poll(async () => {
+					const hole = await spotlight.boundingBox();
+					const box = await page.getByTestId(target).boundingBox();
+					return !!hole && !!box && Math.abs(hole.x + 8 - box.x) < 1;
+				})
+				.toBe(true);
+			await tooltip.getByRole("button", { name: /Next|Done/ }).click();
+		}
+		await expect(tooltip).toBeHidden();
+	});
+}
 
 test("following an inspector link keeps the inspector docked after narrowing", async ({ page }) => {
 	await page.setViewportSize({ width: 1280, height: 700 });
@@ -310,13 +316,13 @@ for (const [panel, toggle, handleSide] of [
 		await openDocument(page, fixture);
 		const aside = page.locator(`#${panel}`);
 		if (!(await aside.isVisible())) await page.getByTestId(toggle).click();
-		const drag = async (delta: number) => {
+		const drag = async (delta: number, down = 0) => {
 			const box = await aside.boundingBox();
 			if (!box) throw new Error("Panel is not visible");
 			const x = handleSide === "left" ? box.x + 3 : box.x + box.width - 3;
 			await page.mouse.move(x, 500);
 			await page.mouse.down();
-			await page.mouse.move(x + delta, 500, { steps: 6 });
+			await page.mouse.move(x + delta, 500 + down, { steps: 6 });
 			await page.mouse.up();
 		};
 		const outward = handleSide === "left" ? -250 : 250;
@@ -332,9 +338,49 @@ for (const [panel, toggle, handleSide] of [
 		const savedWidth = () => page.evaluate(() => localStorage.getItem("threatforge-panel-widths"));
 		const saved = await savedWidth();
 		await drag(outward / 25);
+		await drag(0, 20);
 		expect(await savedWidth()).toBe(saved);
 
 		await drag(-outward / 5);
 		expect((await aside.boundingBox())?.width).toBeCloseTo(widest - 50, -1);
 	});
 }
+
+test("a tour started with no document open leaves the panels alone", async ({ page }) => {
+	await page.setViewportSize({ width: 390, height: 700 });
+	await page.goto("/app");
+	await page.getByTestId("btn-guide-picker").click();
+	await page.getByRole("button", { name: /Welcome/ }).click();
+	const tooltip = page.getByTestId("guide-tooltip");
+	while (await tooltip.isVisible()) {
+		await tooltip.getByRole("button", { name: /Next|Done/ }).click();
+	}
+	await page.getByTestId("btn-empty-new").click();
+	await expect(page.getByTestId("canvas-area")).toBeVisible();
+	await expect(page.locator("#editor-inspector")).toBeHidden();
+	await expect(page.locator("#editor-library")).toBeHidden();
+});
+
+test("a tour started with no document shows the inspector in a medium window", async ({ page }) => {
+	await page.setViewportSize({ width: 900, height: 700 });
+	await page.goto("/app");
+	await expect(page.locator("#editor-inspector")).toBeHidden();
+	await page.getByTestId("btn-guide-picker").click();
+	await page.getByRole("button", { name: /Welcome/ }).click();
+	const tooltip = page.getByTestId("guide-tooltip");
+	const highlight = page.getByTestId("guide-highlight");
+	const inspector = page.getByTestId("right-panel");
+	for (let step = 0; step < 4 && (await tooltip.isVisible()); step++) {
+		if ((await tooltip.textContent())?.includes("Step 3")) {
+			await expect(inspector).toBeVisible();
+			await expect
+				.poll(async () => {
+					const hole = await highlight.boundingBox();
+					const box = await inspector.boundingBox();
+					return !!hole && !!box && Math.abs(hole.x + 8 - box.x) < 1;
+				})
+				.toBe(true);
+		}
+		await tooltip.getByRole("button", { name: /Next|Done/ }).click();
+	}
+});
