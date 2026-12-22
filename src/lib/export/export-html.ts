@@ -214,8 +214,9 @@ function renderDiagram(model: ThreatModel): string {
 }
 
 /** A longer piece of text under a cell's main line, or nothing when there is none. */
-function renderNote(text: string | undefined): string {
-	return text?.trim() ? `<div class="note">${escapeHtml(text)}</div>` : "";
+function renderNote(text: unknown): string {
+	const html = escapeHtml(text);
+	return html.trim() ? `<div class="note">${html}</div>` : "";
 }
 
 /** Render the threat table. */

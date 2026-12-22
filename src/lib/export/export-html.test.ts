@@ -181,6 +181,12 @@ describe("generateHtmlReport", () => {
 		expect(html).toContain("<td>None</td>");
 	});
 
+	it("shows a description the file wrote as a number", () => {
+		const model = makeModel();
+		Object.assign(model.threats[0], { description: 123 });
+		expect(generateHtmlReport(model)).toContain('SQL Injection<div class="note">123</div>');
+	});
+
 	it("names an unnamed data flow by its endpoints", () => {
 		const model = makeModel();
 		model.data_flows[0].name = "";
