@@ -30,7 +30,12 @@ export function Canvas({
 	const selectSequence = useModelStore((s) => s.selectSequence);
 	const editDiagrams = useModelStore((s) => s.editSequenceDiagrams);
 	const sequenceError = useModelStore((s) => s.sequenceError);
+	const isAnalyzing = useModelStore((s) => s.isAnalyzing);
 	const focusReviewAction = useCallback((button: HTMLButtonElement | null) => button?.focus(), []);
+
+	useEffect(() => {
+		if (guided && isAnalyzing) onGuidedDocument(null);
+	}, [guided, isAnalyzing, onGuidedDocument]);
 
 	if (!model) {
 		return <EmptyCanvas onGuidedDocument={onGuidedDocument} />;
@@ -49,7 +54,6 @@ export function Canvas({
 						variant="secondary"
 						onClick={() => {
 							useUiStore.getState().openRightPanel("threats");
-							onGuidedDocument(null);
 							requestAnimationFrame(() =>
 								document.querySelector<HTMLButtonElement>('[data-testid="tab-threats"]')?.focus(),
 							);

@@ -75,6 +75,29 @@ test.describe("First-run onboarding", () => {
 		});
 	}
 
+	test("running STRIDE from Threats retires the first-review prompt without moving focus", async ({
+		page,
+	}) => {
+		await page.goto("/app");
+		await page.getByRole("button", { name: "Try Cloud Service" }).click();
+		const review = page.getByRole("button", { name: "Run first STRIDE review" });
+		await expect(review).toBeFocused();
+		await page.getByTestId("btn-new-document").click();
+		await expect(review).toBeHidden();
+		await page
+			.getByRole("tablist", { name: "Open documents" })
+			.getByRole("tab", { name: "Cloud Service" })
+			.click();
+		await expect(review).toBeVisible();
+
+		await page.getByTestId("tab-threats").click();
+		const analyze = page.getByTestId("btn-stride-analyze");
+		await analyze.press("Enter");
+		await expect(page.getByRole("button", { name: /Spoofing of Orders API/ })).toBeVisible();
+		await expect(review).toBeHidden();
+		await expect(analyze).toBeFocused();
+	});
+
 	test("dfd-basics guide auto-starts after the first model is created and can be dismissed through its UI", async ({
 		page,
 	}) => {
