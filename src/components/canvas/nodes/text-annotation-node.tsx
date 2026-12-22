@@ -1,4 +1,4 @@
-import type { NodeProps } from "@xyflow/react";
+import { Handle, type NodeProps, Position } from "@xyflow/react";
 import { useCallback, useRef, useState } from "react";
 import { useCanvasDraft } from "@/hooks/use-canvas-draft";
 import { cn } from "@/lib/utils";
@@ -64,7 +64,14 @@ export function TextAnnotationNode({ id, data, selected }: NodeProps) {
 				color: textColor ?? "hsl(var(--foreground))",
 			}}
 		>
-			{/* No handles — text elements are not connectable */}
+			{/* Text cannot be connected by hand. These only anchor connectors the file already holds. */}
+			<Handle type="target" position={Position.Top} isConnectable={false} className="invisible" />
+			<Handle
+				type="source"
+				position={Position.Bottom}
+				isConnectable={false}
+				className="invisible"
+			/>
 			{isEditing ? (
 				<input
 					ref={inputRef}

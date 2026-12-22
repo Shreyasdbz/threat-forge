@@ -361,6 +361,23 @@ describe("canvas-store", () => {
 		expect(newElement?.id).toBe("comp-2");
 	});
 
+	it("never gives a new data flow a relationship's id", () => {
+		const model = createTestModel();
+		useModelStore.getState().setModel(
+			{
+				...model,
+				relationships: [
+					{ id: "flow-7", type: "depends_on", from: "process-1", to: "data-store-1" },
+				],
+			},
+			null,
+		);
+		useCanvasStore.getState().syncFromModel();
+
+		const id = useCanvasStore.getState().addDataFlow("process-1", "data-store-1");
+		expect(id).toBe("flow-8");
+	});
+
 	it("allows self-loop when adding data flow", () => {
 		useModelStore.getState().setModel(createTestModel(), null);
 		useCanvasStore.getState().syncFromModel();
