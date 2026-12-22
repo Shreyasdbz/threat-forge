@@ -82,7 +82,7 @@ describe("parseThreatModelYaml", () => {
 		expect(model.elements[0].technologies).toEqual([]);
 	});
 
-	it("fills in every field the desktop reader defaults", () => {
+	it("fills in every field the desktop writes", () => {
 		const model = parseThreatModelYaml(`${DESKTOP_YAML}elements:
   - { id: a, type: process, name: A }
   - { id: b, type: process, name: B }
@@ -123,6 +123,14 @@ x-extension: *f
 			);
 		},
 	);
+
+	it("opens a threat whose mitigation is only text", () => {
+		const model = parseThreatModelYaml(`${DESKTOP_YAML}threats:
+  - { id: t, mitigation: done }
+`);
+
+		expect(model.threats[0]?.mitigation).toBe("done");
+	});
 
 	it("rejects a date carrying a time of day with an actionable, user-safe message", () => {
 		const corrupted = DESKTOP_YAML.replace("2026-03-15", "2026-03-15T00:00:00.000Z");
