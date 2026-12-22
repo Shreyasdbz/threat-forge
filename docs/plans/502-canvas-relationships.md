@@ -56,6 +56,6 @@ Open each architecture starter and compare the canvas with Present.
 
 - **Text notes:** A relationship may end at a text note, which had no handles. Notes now carry hidden handles that cannot start or take a connection, so these relationships are drawn.
 - **Data-flow ids:** New data flows are numbered past relationship ids too. A relationship called `flow-2` had been reused as the next data flow's id.
-- **Crowded pairs:** A label yields to at most 32 others between the same elements. Each yielding label waits for the one before it, and a file with 75 relationships between two components exceeded React's limit on nested updates and blanked the editor.
+- **Crowded pairs:** Past 32 others between the same elements, a label stops yielding. Each yielding label waits for the one before it, and a file with 75 relationships between two components exceeded React's limit on nested updates and blanked the editor.
 - **Empty names:** A relationship named `""` draws no label, as exports do.
 - **Geometry claim:** The canvas matches `scene.rs` for lines between components. Exports aim at a default box for a text note without a stored size, and keep automatic labels near their line; the canvas uses the note's real size and moves labels as far as needed.
