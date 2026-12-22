@@ -52,12 +52,16 @@ test.describe("App Launch", () => {
 		await expect(page.getByTestId("btn-settings-dialog")).toBeInViewport({ ratio: 1 });
 	});
 
-	test("keeps the header on one row with threat counts at 1024 px", async ({ page }) => {
+	test("keeps the header on one row with threat counts and a long title", async ({ page }) => {
 		await page.getByTestId("template-ecommerce-platform").click();
 		await page.getByTestId("tab-threats").click();
 		await page.getByTestId("btn-stride-analyze").click();
 		const counts = page.getByTestId("canvas-count-badge");
 		const header = page.getByTestId("top-menu-bar");
+		await header.getByTitle(/Double-click to rename$/).dblclick();
+		const title = header.getByRole("textbox");
+		await title.fill("Payments platform threat model for the 2027 regional rollout");
+		await Promise.all([page.waitForEvent("download"), title.press("Enter")]);
 		for (const [width, shown] of [
 			[1024, ["Threats", "Mitigated"]],
 			[1280, ["Components", "Data flows", "Threats", "Mitigated"]],
@@ -76,6 +80,7 @@ test.describe("App Launch", () => {
 						return (top + bottom) / 2;
 					}),
 			);
+			await expect(page.getByTestId("btn-settings-dialog")).toBeInViewport({ ratio: 1 });
 			expect(Math.max(...middles) - Math.min(...middles)).toBeLessThan(4);
 		}
 	});
