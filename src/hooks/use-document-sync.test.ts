@@ -1,4 +1,5 @@
 import { act, fireEvent, render, renderHook, screen } from "@testing-library/react";
+import { ReactFlowProvider } from "@xyflow/react";
 import { createElement } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { TextAnnotationNode } from "@/components/canvas/nodes/text-annotation-node";
@@ -229,20 +230,24 @@ describe("desktop document sync", () => {
 		mocks.checkDocumentUpdate.mockResolvedValue(update);
 		renderHook(() => useDocumentSync());
 		render(
-			createElement(TextAnnotationNode, {
-				id: "note",
-				data: { label: "Note" },
-				type: "text",
-				selected: false,
-				dragging: false,
-				draggable: true,
-				selectable: true,
-				deletable: true,
-				zIndex: 0,
-				isConnectable: false,
-				positionAbsoluteX: 0,
-				positionAbsoluteY: 0,
-			}),
+			createElement(
+				ReactFlowProvider,
+				null,
+				createElement(TextAnnotationNode, {
+					id: "note",
+					data: { label: "Note" },
+					type: "text",
+					selected: false,
+					dragging: false,
+					draggable: true,
+					selectable: true,
+					deletable: true,
+					zIndex: 0,
+					isConnectable: false,
+					positionAbsoluteX: 0,
+					positionAbsoluteY: 0,
+				}),
+			),
 		);
 		fireEvent.doubleClick(screen.getByText("Note"));
 		const field = screen.getByRole("textbox");
