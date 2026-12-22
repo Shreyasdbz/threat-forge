@@ -30,6 +30,8 @@ it("ignores a render that finishes after a newer one, and releases every drawing
 	await act(async () => finish[1](svg(2)));
 	await act(async () => finish[0](svg(1)));
 	expect(result.current.image?.width).toBe(2);
+	rerender({ model: {} as ThreatModel });
+	expect(result.current.image?.width).toBe(2);
 	unmount();
 	expect(live.size).toBe(0);
 });
