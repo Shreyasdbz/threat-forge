@@ -217,7 +217,7 @@ test("insets the compact horizontal canvas controls", async ({ page }) => {
 });
 
 test("keeps the minimap clear of its toggle on narrow canvases", async ({ page }) => {
-	await page.setViewportSize({ width: 768, height: 720 });
+	await page.setViewportSize({ width: 300, height: 720 });
 	const toggle = page.getByRole("button", { name: "Show minimap" });
 	const minimap = page.locator(".react-flow__minimap");
 	const controls = page.locator(".react-flow__controls");
