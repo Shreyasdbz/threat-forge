@@ -15,6 +15,12 @@ test("keyboard Save commits the focused sequence label", async ({ page }, testIn
 		page.waitForEvent("download"),
 		label.press("ControlOrMeta+s"),
 	]);
+	await expect(label).toBeFocused();
+	await page.keyboard.type(" now");
+	await expect(label).toHaveValue("Submit payment now");
+	await page.keyboard.press("Enter");
+	await page.keyboard.press("ControlOrMeta+z");
+	await expect(label).toHaveValue("Submit payment");
 	const path = testInfo.outputPath("keyboard-save.thf");
 	await download.saveAs(path);
 	await openDocument(page, path);
