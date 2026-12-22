@@ -13,6 +13,7 @@ import {
 	ReactFlow,
 	SelectionMode,
 	useReactFlow,
+	useReactFlowStoreApi,
 	type Viewport,
 } from "@xyflow/react";
 import "@xyflow/react/dist/style.css";
@@ -124,6 +125,7 @@ export function DfdCanvas() {
 		zoomOut: zoomOutFn,
 	} = useReactFlow();
 
+	const { viewportStore } = useReactFlowStoreApi();
 	const canvasLocked = useUiStore((s) => s.canvasLocked);
 
 	// panBy is not exposed by useReactFlow in this version — implement via viewport manipulation
@@ -142,18 +144,24 @@ export function DfdCanvas() {
 	const refittedViewport = useRef<Viewport | null>(null);
 	const fitDiagram = useCallback(async () => {
 		const activation = viewportActivation.current;
+		// The pane size React Flow fits to, which can trail the DOM by a frame.
+		const { width, height } = viewportStore.getState();
 		await fitViewFn(fitOptions);
 		if (activation !== viewportActivation.current) return;
 		useCanvasStore.setState(({ nodes }) => ({
-			fittedView: nodes.length > 0 ? getReactFlowViewport() : null,
+			fittedView: nodes.length > 0 ? { viewport: getReactFlowViewport(), width, height } : null,
 		}));
-	}, [fitViewFn, getReactFlowViewport]);
+	}, [fitViewFn, getReactFlowViewport, viewportStore]);
 
-	/** Refits after a size change, but only while the view is still exactly what the last fit set. */
+	/** Refits when the canvas size changed since the last fit and the view is still what it set. */
 	const refitDiagram = useEffectEvent(async () => {
+		const fitted = useCanvasStore.getState().fittedView;
+		const { width, height } = viewportStore.getState();
 		if (
 			initializingViewport.current ||
-			!sameViewport(useCanvasStore.getState().fittedView, getReactFlowViewport())
+			!fitted ||
+			(fitted.width === width && fitted.height === height) ||
+			!sameViewport(fitted.viewport, getReactFlowViewport())
 		)
 			return;
 		await fitDiagram();

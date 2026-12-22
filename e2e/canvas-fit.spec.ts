@@ -92,7 +92,7 @@ test("a fitted diagram stays fitted when the canvas resizes until the user moves
 	const documents = page.getByRole("tablist", { name: "Open documents" });
 	await page.setViewportSize({ width: 1280, height: 720 });
 	// The review prompt changes the canvas height, which would refit the diagram by itself.
-	const review = page.getByRole("button", { name: "Run first STRIDE review" });
+	const review = page.getByTestId("canvas-area").getByRole("button", { name: /STRIDE/ });
 	await review.click();
 	await expect(review).toBeHidden();
 	await waitForCanvasSettled(page, 5);
@@ -128,4 +128,28 @@ test("returning to a fitted document after a resize matches Fit View", async ({ 
 	await page.getByRole("button", { name: "Fit View" }).click();
 	await waitForCanvasSettled(page, 5);
 	expect(await transform()).toBe(returned);
+});
+
+test("returning to an edited fitted document keeps its view", async ({ page }) => {
+	await page.setViewportSize({ width: 1280, height: 720 });
+	await page.goto("/app");
+	await page.getByRole("button", { name: "Try Cloud Service" }).click();
+	await waitForCanvasSettled(page, 5);
+	const node = page.getByTestId("node-destination");
+	const box = await node.boundingBox();
+	if (!box) throw new Error("Component is not visible");
+	await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
+	await page.mouse.down();
+	await page.mouse.move(box.x + box.width / 2 + 120, box.y + 160, { steps: 8 });
+	await page.mouse.up();
+	await waitForCanvasSettled(page, 5);
+	const viewport = page.locator(".react-flow__viewport");
+	const transform = () => viewport.evaluate((element) => element.style.transform);
+	const edited = await transform();
+	const documents = page.getByRole("tablist", { name: "Open documents" });
+	await page.getByTestId("btn-new-document").click();
+	await expect(page.locator(".react-flow__node-dfdElement")).toHaveCount(0);
+	await documents.getByRole("tab", { name: /Cloud Service/ }).click();
+	await waitForCanvasSettled(page, 5);
+	expect(await transform()).toBe(edited);
 });

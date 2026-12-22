@@ -26,11 +26,13 @@ const rf = vi.hoisted(() => {
 		zoomIn: vi.fn(),
 		zoomOut: vi.fn(),
 		moveEnd: (_event: null, _viewport: Vp) => {},
+		pane: { width: 800, height: 600 },
 		screenToFlowPosition: vi.fn((p: { x: number; y: number }) => p),
 		setLive: (v: Vp) => {
 			live = v;
 		},
-		reset: () => {
+		reset() {
+			this.pane = { width: 800, height: 600 };
 			live = { x: 0, y: 0, zoom: 1 };
 			setViewport.mockClear();
 			getViewport.mockClear();
@@ -71,6 +73,7 @@ vi.mock("@xyflow/react", () => ({
 	EdgeLabelRenderer: ({ children }: { children?: React.ReactNode }) => <>{children}</>,
 	getBezierPath: () => ["", 0, 0],
 	useViewport: () => ({ x: 0, y: 0, zoom: 1 }),
+	useReactFlowStoreApi: () => ({ viewportStore: { getState: () => rf.pane } }),
 	useReactFlow: () => ({
 		screenToFlowPosition: rf.screenToFlowPosition,
 		setViewport: rf.setViewport,
@@ -268,6 +271,7 @@ describe("DfdCanvas viewport on activation (#54 step 7)", () => {
 		});
 		render(<DfdCanvas />);
 		await act(async () => {});
+		rf.pane = { width: 600, height: 600 };
 		rf.fitView.mockImplementationOnce(() => rf.setLive({ x: 5, y: 6, zoom: 0.5 }));
 		await act(async () => resizeCanvas());
 
