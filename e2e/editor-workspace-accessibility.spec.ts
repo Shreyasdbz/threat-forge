@@ -1,3 +1,4 @@
+import type { Page } from "@playwright/test";
 import { createModel, expect, test } from "./fixtures";
 import { assertNoSeriousAccessibilityViolations, scanAccessibility } from "./support/accessibility";
 import { openDocument } from "./support/interactions";
@@ -310,11 +311,37 @@ for (const width of [900, 390]) {
 	});
 }
 
+async function expectTourStep(page: Page, target: string) {
+	const control = page.getByTestId(target);
+	const tooltip = page.getByTestId("guide-tooltip");
+	const spotlight = page.getByTestId("guide-highlight");
+	await expect(control).toBeInViewport();
+	await expect(tooltip).toBeInViewport({ ratio: 1 });
+	await expect
+		.poll(async () => {
+			const box = await control.boundingBox();
+			const hole = await spotlight.boundingBox();
+			const card = await tooltip.boundingBox();
+			if (!box || !hole || !card) return false;
+			if (Math.abs(hole.x + 8 - box.x) >= 1 || Math.abs(hole.y + 8 - box.y) >= 1) return false;
+			if (target === "right-panel" && page.viewportSize()?.width === 390)
+				return card.x < box.x && card.y < box.y;
+			if (card.x + card.width + 12 <= box.x) return true;
+			if (page.viewportSize()?.width === 1440) return false;
+			return (
+				card.y >= box.y + box.height + 12 ||
+				card.y + card.height + 12 <= box.y ||
+				card.x >= box.x + box.width + 12
+			);
+		}, `Card clears ${target} and spotlight follows it`)
+		.toBe(true);
+}
+
 for (const width of [1440, 900, 390]) {
 	test(`every step of the STRIDE tour points at its target from Properties at ${width}px`, async ({
 		page,
 	}) => {
-		await page.setViewportSize({ width, height: 700 });
+		await page.setViewportSize({ width, height: width === 390 ? 844 : 700 });
 		await page.goto("/app");
 		await openDocument(page, fixture);
 		if (width > 390)
@@ -325,23 +352,41 @@ for (const width of [1440, 900, 390]) {
 			.getByRole("button", { name: /STRIDE Analysis/ })
 			.click();
 		const tooltip = page.getByTestId("guide-tooltip");
-		const spotlight = page.getByTestId("guide-highlight");
+
 		for (const target of ["tab-threats", "btn-stride-analyze", "right-panel"]) {
-			await expect(page.getByTestId(target)).toBeInViewport();
-			await expect
-				.poll(async () => {
-					const hole = await spotlight.boundingBox();
-					const box = await page.getByTestId(target).boundingBox();
-					return (
-						!!hole && !!box && Math.abs(hole.x + 8 - box.x) < 1 && Math.abs(hole.y + 8 - box.y) < 1
-					);
-				})
-				.toBe(true);
+			await expectTourStep(page, target);
 			await tooltip.getByRole("button", { name: /Next|Done/ }).click();
 		}
 		await expect(tooltip).toBeHidden();
 	});
 }
+
+test("the STRIDE tour follows a control across breakpoints and keyboard steps", async ({
+	page,
+}) => {
+	await page.setViewportSize({ width: 1440, height: 844 });
+	await page.goto("/app");
+	await openDocument(page, fixture);
+	await page.getByTestId("btn-guide-picker").click();
+	await page
+		.getByRole("dialog", { name: "Tours" })
+		.getByRole("button", { name: /STRIDE Analysis/ })
+		.click();
+	const tooltip = page.getByTestId("guide-tooltip");
+	const next = tooltip.getByRole("button", { name: "Next" });
+	await next.press("Enter");
+	await expectTourStep(page, "btn-stride-analyze");
+	await page.setViewportSize({ width: 320, height: 568 });
+	await expectTourStep(page, "btn-stride-analyze");
+	await page.keyboard.press("Shift+Tab");
+	await expect(tooltip.getByRole("button", { name: "Back" })).toBeFocused();
+	await page.keyboard.press("Enter");
+	await expectTourStep(page, "tab-threats");
+	await next.press("Enter");
+	await expectTourStep(page, "btn-stride-analyze");
+	await page.keyboard.press("Escape");
+	await expect(tooltip).toBeHidden();
+});
 
 test("the STRIDE tour reveals its button in a scrolled inspector", async ({ page }) => {
 	await page.setViewportSize({ width: 1280, height: 600 });

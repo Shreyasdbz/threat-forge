@@ -34,24 +34,40 @@ export function GuideProvider() {
 	const dismissGuide = useOnboardingStore((s) => s.dismissGuide);
 
 	const step = activeGuide?.steps[activeStepIndex];
-	const targetSelector = step?.targetSelector;
+	const [revealed, setRevealed] = useState<{ selector: string }>();
+	const [target, setTarget] = useState<DOMRect | null>(null);
 
-	// The overlay and tooltip measure the target, so they wait until its panel has rendered.
-	const [revealedTarget, setRevealedTarget] = useState<string>();
+	// Crossing a breakpoint can move the inspector into a closed drawer.
 	useLayoutEffect(() => {
-		if (step) revealPanel(step);
-		setRevealedTarget(step?.targetSelector);
+		if (!step) {
+			setRevealed(undefined);
+			return;
+		}
+		const reveal = () => {
+			revealPanel(step);
+			setRevealed({ selector: step.targetSelector });
+		};
+		reveal();
+		window.addEventListener("resize", reveal);
+		return () => window.removeEventListener("resize", reveal);
 	}, [step]);
-	const targetReady = revealedTarget === targetSelector;
 
+	// Once the panel renders, measure the same target for the card and the spotlight.
 	useLayoutEffect(() => {
-		if (!targetReady || !targetSelector) return;
-		document.querySelector(targetSelector)?.scrollIntoView?.({
-			block: "nearest",
-			inline: "nearest",
-			behavior: "instant",
-		});
-	}, [targetReady, targetSelector]);
+		if (!revealed) {
+			setTarget(null);
+			return;
+		}
+		const element = document.querySelector(revealed.selector);
+		element?.scrollIntoView?.({ block: "nearest", inline: "nearest", behavior: "instant" });
+		const measure = () => {
+			const rect = element?.getBoundingClientRect();
+			setTarget(rect?.width && rect.height ? rect : null);
+		};
+		measure();
+		window.addEventListener("scroll", measure, true);
+		return () => window.removeEventListener("scroll", measure, true);
+	}, [revealed]);
 
 	if (!activeGuide || !step) return null;
 
@@ -63,14 +79,10 @@ export function GuideProvider() {
 			}}
 		>
 			<Dialog.Portal>
-				<GuideOverlay
-					targetSelector={step.targetSelector}
-					targetReady={targetReady}
-					onClickOutside={dismissGuide}
-				/>
+				<GuideOverlay target={target} onClickOutside={dismissGuide} />
 				<GuideTooltip
 					step={step}
-					targetReady={targetReady}
+					target={target}
 					stepIndex={activeStepIndex}
 					totalSteps={activeGuide.steps.length}
 					onNext={nextStep}
