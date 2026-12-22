@@ -31,7 +31,7 @@ export function InterviewControl() {
 	const { interview } = useActiveStores();
 	const resumable = useStore(interview, isResumable);
 	return (
-		<div className="flex h-10 shrink-0 items-center border-b border-editor-line pr-2 max-md:grow max-md:pl-2">
+		<div className="flex h-10 shrink-0 items-center border-b border-editor-line pr-2 @max-xl/main:grow @max-xl/main:pl-2">
 			<Button variant="outline" size="sm" onClick={interview.getState().start}>
 				{resumable ? "Resume interview" : "Guided interview"}
 			</Button>
