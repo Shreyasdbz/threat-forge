@@ -27,10 +27,10 @@ export function KeyboardShortcutsDialog() {
 		return KEYBOARD_SHORTCUTS.filter((shortcut) => {
 			const searchableText = [
 				shortcut.label,
-				shortcut.id,
 				shortcut.macKeys,
 				shortcut.winKeys,
 				CATEGORY_LABELS[shortcut.category],
+				shortcut.id,
 			]
 				.join(" ")
 				.toLowerCase();
