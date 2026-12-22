@@ -77,13 +77,18 @@ test("deleting a component removes its relationship, and undo restores it", asyn
 	await expect(edge).toHaveCount(1);
 });
 
-async function openStarter(page: Page, name: string, edit: (file: string) => string) {
+async function openStarter(
+	page: Page,
+	name: string,
+	edit: (file: string) => string,
+	path = starter,
+) {
 	const chooser = page.waitForEvent("filechooser");
 	await page.getByTestId("btn-open").click();
 	await (await chooser).setFiles({
 		name: `${name}.thf`,
 		mimeType: "application/yaml",
-		buffer: Buffer.from(edit(await readFile(starter, "utf8"))),
+		buffer: Buffer.from(edit(await readFile(path, "utf8"))),
 	});
 	await expect(page.getByRole("tab", { name })).toBeVisible();
 }
@@ -216,8 +221,7 @@ for (const id of [
 	"ai-application",
 ]) {
 	test(`labels do not cover each other in the ${id} starter`, async ({ page }) => {
-		await page.goto("/app");
-		await page.getByTestId(`template-${id}`).click();
+		await openStarter(page, id, (file) => file, `src/lib/architecture-starters/${id}.thf`);
 		await waitForCanvasSettled(page, 5);
 		const labels = page.locator(".react-flow__edgelabel-renderer > *");
 		await expect(labels).toHaveCount(3);
