@@ -81,17 +81,27 @@ describe("TopMenuBar title", () => {
 });
 
 describe("TopMenuBar canvas count badge", () => {
-	it("shows component, data-flow, and identified / mitigated threat totals", () => {
+	it("shows component, data-flow, threat and mitigated totals, without text notes", () => {
 		const registry = useDocumentRegistry.getState();
 		const model = createTestModel("Overview", {
-			elements: Array.from({ length: 2 }, (_, index) => ({
-				id: `component-${index + 1}`,
-				type: "process",
-				name: `Component ${index + 1}`,
-				trust_zone: "",
-				description: "",
-				technologies: [],
-			})),
+			elements: [
+				...Array.from({ length: 2 }, (_, index) => ({
+					id: `component-${index + 1}`,
+					type: "process",
+					name: `Component ${index + 1}`,
+					trust_zone: "",
+					description: "",
+					technologies: [],
+				})),
+				{
+					id: "note",
+					type: "text",
+					name: "Note",
+					trust_zone: "",
+					description: "",
+					technologies: [],
+				},
+			],
 			data_flows: [
 				{
 					id: "flow-1",
@@ -142,7 +152,8 @@ describe("TopMenuBar canvas count badge", () => {
 		});
 		expect(badge).toHaveTextContent("Components 2");
 		expect(badge).toHaveTextContent("Data flows 1");
-		expect(badge).toHaveTextContent("Threats 3 / 1");
+		expect(badge).toHaveTextContent("Threats 3");
+		expect(badge).toHaveTextContent("Mitigated 1");
 
 		act(() => {
 			registry.createDocument({
@@ -152,14 +163,14 @@ describe("TopMenuBar canvas count badge", () => {
 			});
 		});
 		expect(screen.getByTestId("canvas-count-badge")).toHaveTextContent(
-			"Components 0Data flows 0Threats 0 / 0",
+			"Components 0Data flows 0Threats 0Mitigated 0",
 		);
 
 		act(() => {
 			registry.activateDocument(overviewId);
 		});
 		expect(screen.getByTestId("canvas-count-badge")).toHaveTextContent(
-			"Components 2Data flows 1Threats 3 / 1",
+			"Components 2Data flows 1Threats 3Mitigated 1",
 		);
 	});
 });
