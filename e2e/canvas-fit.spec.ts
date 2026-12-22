@@ -53,10 +53,19 @@ test("a fitted diagram stays fitted when the canvas resizes until the user moves
 	const allInside = () =>
 		page.locator(".react-flow__pane").evaluate((pane) => {
 			const area = pane.getBoundingClientRect();
-			return Array.from(document.querySelectorAll(".react-flow__node-dfdElement")).every((node) => {
-				const box = node.getBoundingClientRect();
-				return box.left >= area.left && box.right <= area.right;
-			});
+			const nodes = pane.querySelectorAll(".react-flow__node-dfdElement");
+			return (
+				nodes.length === 3 &&
+				Array.from(nodes).every((node) => {
+					const box = node.getBoundingClientRect();
+					return (
+						box.left >= area.left &&
+						box.right <= area.right &&
+						box.top >= area.top &&
+						box.bottom <= area.bottom
+					);
+				})
+			);
 		});
 	await expect.poll(allInside).toBe(true);
 
