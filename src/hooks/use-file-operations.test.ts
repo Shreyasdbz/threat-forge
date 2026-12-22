@@ -104,6 +104,37 @@ describe("useFileOperations lifecycle through the document registry", () => {
 		field.remove();
 	});
 
+	it("keeps a document unsaved when a component moves during the save", async () => {
+		adapter.createNewModel.mockResolvedValue(makeModel("Doc"));
+		const { result } = renderHook(() => useFileOperations());
+		await act(() => result.current.newModel());
+		act(() => {
+			useCanvasStore.getState().addElement("web_server", { x: 0, y: 0 });
+			useCanvasStore.getState().syncFromModel();
+		});
+		const moveNodes = (x: number) =>
+			useCanvasStore.setState(({ nodes }) => ({
+				nodes: nodes.map((node) => ({ ...node, position: { x, y: 0 } })),
+			}));
+
+		adapter.saveThreatModel.mockImplementationOnce(async () => {
+			moveNodes(320);
+			return "/doc.thf";
+		});
+		await act(() => result.current.autosaveModel());
+		expect(useModelStore.getState().isDirty).toBe(true);
+		expect(useModelStore.getState().filePath).toBe("/doc.thf");
+		expect(useCanvasStore.getState().nodes[0]?.position.x).toBe(320);
+
+		// A redraw that moves nothing isn't a later edit.
+		adapter.saveThreatModel.mockImplementationOnce(async () => {
+			moveNodes(320);
+			return "/doc.thf";
+		});
+		await act(() => result.current.autosaveModel());
+		expect(useModelStore.getState().isDirty).toBe(false);
+	});
+
 	it("New opens an active registry document with a clean history and no file path", async () => {
 		adapter.createNewModel.mockResolvedValue(makeModel("Untitled Threat Model"));
 		const { result } = renderHook(() => useFileOperations());
