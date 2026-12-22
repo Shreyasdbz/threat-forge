@@ -466,7 +466,7 @@ describe("streamConversation terminal semantics", () => {
 				Promise.reject(
 					new ProtocolException({
 						code: "no_api_key",
-						message: "No API key configured for anthropic. Open AI Settings to add one.",
+						message: "No API key configured for anthropic. Open AI settings to add one.",
 					}),
 				),
 		};
@@ -480,7 +480,7 @@ describe("streamConversation terminal semantics", () => {
 				type: "error",
 				error: {
 					code: "no_api_key",
-					message: "No API key configured for anthropic. Open AI Settings to add one.",
+					message: "No API key configured for anthropic. Open AI settings to add one.",
 				},
 			},
 		]);

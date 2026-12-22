@@ -159,7 +159,7 @@ for (const colorScheme of ["light", "dark"] as const) {
 		const appearance = inspector.locator("section").filter({
 			has: page.getByRole("heading", { name: "Appearance", exact: true }),
 		});
-		await expect(appearance.getByLabel("Fill Color", { exact: true })).toHaveValue("#3b82f6");
+		await expect(appearance.getByLabel("Fill color", { exact: true })).toHaveValue("#3b82f6");
 		await expect(appearance).toHaveScreenshot(`inspector-appearance-${colorScheme}.png`);
 	});
 

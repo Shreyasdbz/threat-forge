@@ -13,7 +13,7 @@ describe("KeyboardShortcutsDialog", () => {
 
 		const dialog = screen.getByTestId("keyboard-shortcuts-dialog");
 		expect(dialog).toBeInTheDocument();
-		expect(within(dialog).getByText("Keyboard Shortcuts")).toBeInTheDocument();
+		expect(within(dialog).getByText("Keyboard shortcuts")).toBeInTheDocument();
 		expect(within(dialog).getByText("File")).toBeInTheDocument();
 		expect(within(dialog).getByText("View")).toBeInTheDocument();
 		expect(within(dialog).getByText("New model")).toBeInTheDocument();

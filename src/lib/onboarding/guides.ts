@@ -101,7 +101,7 @@ export const STRIDE_ANALYSIS_GUIDE: OnboardingGuide = {
 
 export const AI_ASSISTANT_GUIDE: OnboardingGuide = {
 	id: "ai-assistant",
-	name: "AI Assistant",
+	name: "AI",
 	showOnce: false,
 	steps: [
 		{

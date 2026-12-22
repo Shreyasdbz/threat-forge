@@ -27,7 +27,7 @@ import { TauriChatTransport } from "./tauri-chat-adapter";
  * feeds it to the transport, so a change to either side fails one of them.
  */
 const RUST_NO_API_KEY_REFUSAL =
-	"no API key is configured for this provider — add one in AI Settings";
+	"no API key is configured for this provider — add one in AI settings";
 
 const relay = vi.hoisted(() => {
 	type Handler = (event: { payload: unknown }) => void;
@@ -359,7 +359,7 @@ describe("TauriChatTransport missing-key refusal", () => {
 
 		const open = new TauriChatTransport().open(anthropicRequest, recordingCallbacks());
 
-		// A consumer branching on `no_api_key` — to open AI Settings rather than
+		// A consumer branching on `no_api_key` — to open AI settings rather than
 		// offer a retry — must reach the same decision on both platforms.
 		await expect(open).rejects.toMatchObject({
 			error: missingApiKeyError("anthropic").error,

@@ -55,13 +55,13 @@ export function AiChatTab() {
 		<div data-ai-chat className="flex h-full min-h-0 min-w-0 flex-col">
 			{/* Header with settings */}
 			<div className="mb-1 flex h-11 shrink-0 items-center justify-between">
-				<h2 className="text-editor-title3">AI Assistant</h2>
+				<h2 className="text-editor-title3">AI</h2>
 				<button
 					type="button"
 					onClick={openAiSettings}
 					className="flex size-11 items-center justify-center rounded-md text-muted-foreground hover:bg-accent hover:text-foreground active:bg-accent focus-visible:outline-1 focus-visible:outline-foreground"
-					aria-label="AI Settings"
-					title="AI Settings"
+					aria-label="AI settings"
+					title="AI settings"
 				>
 					<Settings className="h-3.5 w-3.5" />
 				</button>

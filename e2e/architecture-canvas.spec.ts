@@ -83,8 +83,8 @@ test("keeps Inter canvas metrics separate from preset editor typography", async 
 	await expect(caption).toHaveCSS("text-rendering", /geometricprecision/i);
 	await page.getByTestId("node-web-app").click();
 	const samples = [
-		page.getByText("Trust Zone", { exact: true }),
-		page.getByText("Fill Color", { exact: true }),
+		page.getByText("Trust zone", { exact: true }),
+		page.getByText("Fill color", { exact: true }),
 		page.getByText("Corporate Network", { exact: true }),
 		page.getByTestId("canvas-count-badge").getByText("Components", { exact: true }),
 		page.getByText("Saved in this browser", { exact: true }),
@@ -113,12 +113,12 @@ test("aligns inspector rows and section headings on the same inset", async ({ pa
 		.locator("section")
 		.filter({ has: page.getByRole("heading", { name: "Appearance", exact: true }) });
 	await expect(architecture.getByRole("textbox", { name: "Technologies" })).toBeVisible();
-	await expect(appearance.getByLabel("Fill Color", { exact: true })).toHaveAttribute(
+	await expect(appearance.getByLabel("Fill color", { exact: true })).toHaveAttribute(
 		"type",
 		"color",
 	);
 	await expect(
-		appearance.getByRole("spinbutton", { name: "Stroke Color opacity (%)" }),
+		appearance.getByRole("spinbutton", { name: "Stroke color opacity (%)" }),
 	).toBeVisible();
 	const x = async (locator: Locator) =>
 		locator.evaluate(
@@ -150,13 +150,13 @@ test("previews configured appearance colors and keeps default opacity aligned", 
 }) => {
 	await page.getByTestId("node-api-gateway").click();
 	const panel = page.getByTestId("right-panel");
-	const fill = panel.getByLabel("Fill Color", { exact: true });
-	const stroke = panel.getByLabel("Stroke Color", { exact: true });
+	const fill = panel.getByLabel("Fill color", { exact: true });
+	const stroke = panel.getByLabel("Stroke color", { exact: true });
 	const swatch = (picker: Locator) => picker.locator("..").locator('[aria-hidden="true"]');
 	await expect(swatch(fill)).toHaveCSS("background-color", "rgb(59, 130, 246)");
 	await expect(swatch(stroke)).toHaveCSS("background-color", "rgb(30, 64, 175)");
-	const fillOpacity = panel.getByRole("spinbutton", { name: "Fill Color opacity (%)" });
-	const strokeOpacity = panel.getByRole("spinbutton", { name: "Stroke Color opacity (%)" });
+	const fillOpacity = panel.getByRole("spinbutton", { name: "Fill color opacity (%)" });
+	const strokeOpacity = panel.getByRole("spinbutton", { name: "Stroke color opacity (%)" });
 	await expect(fillOpacity).toHaveValue("15");
 	await expect(strokeOpacity).toHaveValue("90");
 	await panel.getByRole("button", { name: "Reset fill color to default" }).click();
@@ -192,7 +192,7 @@ test("keeps stored connector colors resettable even without a hex preview", asyn
 	for (const id of ["flow-1", "flow-2"]) {
 		await page.getByTestId(`flow-label-${id}`).click();
 		const panel = page.getByTestId("right-panel");
-		const stroke = panel.getByLabel("Stroke Color", { exact: true });
+		const stroke = panel.getByLabel("Stroke color", { exact: true });
 		const reset = panel.getByRole("button", { name: "Reset stroke color to default" });
 		await expect(reset).toBeVisible();
 		await expect(stroke).toHaveAttribute("aria-description", "Color preview unavailable");

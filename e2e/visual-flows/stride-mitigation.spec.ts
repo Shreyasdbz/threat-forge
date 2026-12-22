@@ -18,8 +18,8 @@ test("analyze a service and record a mitigation", async ({ page }) => {
 
 	await test.step("Set mitigation status and notes", async () => {
 		await threat.click();
-		const status = inspector.getByRole("combobox", { name: "Mitigation Status" });
-		const notes = inspector.getByRole("textbox", { name: "Mitigation Notes" });
+		const status = inspector.getByRole("combobox", { name: "Mitigation status" });
+		const notes = inspector.getByRole("textbox", { name: "Mitigation notes" });
 		await status.selectOption("mitigated");
 		await notes.fill("Require authenticated service identities.");
 		await threat.click();

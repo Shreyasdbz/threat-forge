@@ -42,11 +42,11 @@ test.describe("Element Editing", () => {
 		const node = page.locator("[data-testid^='node-']").first();
 		await node.click();
 
-		// Find the Trust Zone input
+		// Find the Trust zone input
 		const trustZoneInput = page
 			.getByTestId("right-panel")
 			.locator("label")
-			.filter({ hasText: "Trust Zone" })
+			.filter({ hasText: "Trust zone" })
 			.locator("input");
 
 		await trustZoneInput.fill("dmz");
@@ -60,7 +60,7 @@ test.describe("Element Editing", () => {
 		const node = page.locator("[data-testid^='node-']").first();
 		await node.click();
 
-		// Change the type dropdown (use .first() to avoid matching "Sub Type" label)
+		// Change the type dropdown (use .first() to avoid matching "Subtype" label)
 		const typeSelect = page
 			.getByTestId("right-panel")
 			.locator("label")

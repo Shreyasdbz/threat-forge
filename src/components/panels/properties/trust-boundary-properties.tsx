@@ -57,7 +57,7 @@ export function TrustBoundaryProperties({ boundaryId }: { boundaryId: string }) 
 
 			<InspectorGroup title="Appearance">
 				<ColorField
-					label="Fill Color"
+					label="Fill color"
 					color={fillColor}
 					opacity={fillOpacity}
 					onColorChange={(color) => {
@@ -71,7 +71,7 @@ export function TrustBoundaryProperties({ boundaryId }: { boundaryId: string }) 
 				/>
 
 				<ColorField
-					label="Stroke Color"
+					label="Stroke color"
 					color={strokeColor}
 					opacity={strokeOpacity}
 					onColorChange={(color) => {

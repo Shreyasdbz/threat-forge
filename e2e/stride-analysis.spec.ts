@@ -23,7 +23,7 @@ test.describe("STRIDE Analysis", () => {
 		const inspector = page.getByTestId("right-panel");
 		await inspector.getByRole("button", { name: /Spoofing of Web Server/ }).click();
 		const description = inspector.getByRole("textbox", { name: "Description" });
-		const notes = inspector.getByRole("textbox", { name: "Mitigation Notes" });
+		const notes = inspector.getByRole("textbox", { name: "Mitigation notes" });
 		await description.fill(Array(8).fill("The caller may forge its identity.").join(" "));
 		await notes.fill(Array(6).fill("Require mutual TLS.").join(" "));
 		for (const field of [description, notes]) {
