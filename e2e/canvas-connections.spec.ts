@@ -1,4 +1,4 @@
-import { addPaletteItem, createModel, expect, test } from "./fixtures";
+import { addPaletteItem, createModel, expect, test, waitForCanvasSettled } from "./fixtures";
 
 test("a selected flow does not intercept clicks on a crossing component", async ({ page }) => {
 	await page.goto("/app");
@@ -435,4 +435,35 @@ ${workers}data_flows: []
 	await queue.click({ button: "right" });
 	await expect(actions.getByRole("menuitem", { name: "Edit" })).toBeVisible();
 	await expect(actions.getByRole("menuitem", { name: "Connect to…" })).toHaveCount(0);
+});
+
+test("a component's menu closes when another document opens", async ({ page }) => {
+	await page.goto("/app");
+	for (const ids of [
+		["app", "store", "queue"],
+		["app", "store"],
+	]) {
+		const chooser = page.waitForEvent("filechooser");
+		await page.getByTestId("btn-open").click();
+		await (await chooser).setFiles({
+			name: `${ids.length}.thf`,
+			mimeType: "text/yaml",
+			buffer: Buffer.from(`version: "1.0"
+metadata: { title: "${ids.length} components", created: 2026-01-04, modified: 2026-01-04 }
+elements:
+${ids.map((id, i) => `  - { id: ${id}, type: process, name: ${id}, position: { x: ${i * 260}, y: 0 } }\n`).join("")}data_flows: []
+`),
+		});
+		await waitForCanvasSettled(page, ids.length);
+	}
+	await page.locator(".react-flow__node[data-id='app']").focus();
+	await page.keyboard.press("Shift+F10");
+	await page.getByRole("menuitem", { name: "Connect to…" }).press("Enter");
+	const targets = page.getByRole("menu", { name: "Connect to" });
+	await expect(targets).toBeVisible();
+	await page.keyboard.press("ControlOrMeta+k");
+	await page.getByTestId("command-palette").getByRole("textbox").fill("Next document");
+	await page.keyboard.press("Enter");
+	await expect(page.locator(".react-flow__node")).toHaveCount(3);
+	await expect(targets).toBeHidden();
 });
