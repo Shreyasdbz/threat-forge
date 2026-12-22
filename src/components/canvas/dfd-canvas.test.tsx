@@ -105,9 +105,20 @@ const elementFixture: Element = {
 };
 
 let originalRaf: typeof requestAnimationFrame;
+let resizeCanvas: () => void;
 
 beforeEach(() => {
 	rf.reset();
+	vi.stubGlobal(
+		"ResizeObserver",
+		class {
+			constructor(callback: () => void) {
+				resizeCanvas = callback;
+			}
+			observe() {}
+			disconnect() {}
+		},
+	);
 	// Run the effect's requestAnimationFrame decision synchronously so a single act() settles it.
 	originalRaf = globalThis.requestAnimationFrame;
 	globalThis.requestAnimationFrame = ((cb: FrameRequestCallback) => {
@@ -120,6 +131,7 @@ beforeEach(() => {
 
 afterEach(() => {
 	globalThis.requestAnimationFrame = originalRaf;
+	vi.unstubAllGlobals();
 	useSettingsStore.getState().resetToDefaults();
 });
 
@@ -223,6 +235,7 @@ describe("DfdCanvas viewport on activation (#54 step 7)", () => {
 			registry.activateDocument(a);
 		});
 		expect(rf.setViewport).toHaveBeenLastCalledWith({ x: 120, y: -40, zoom: 2 });
+		act(() => resizeCanvas());
 		expect(rf.fitView).not.toHaveBeenCalled();
 	});
 
