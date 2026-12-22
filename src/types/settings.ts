@@ -145,7 +145,7 @@ export const KEYBOARD_SHORTCUTS: KeyboardShortcut[] = [
 		category: "view",
 	},
 	{
-		id: "tab-ai",
+		id: "tab-ai-chat",
 		label: "View AI",
 		macKeys: "3",
 		winKeys: "3",
@@ -229,7 +229,7 @@ export const KEYBOARD_SHORTCUTS: KeyboardShortcut[] = [
 		category: "view",
 	},
 	{
-		id: "open-ai-tab",
+		id: "open-ai-chat",
 		label: "View AI",
 		macKeys: "⌘⇧I",
 		winKeys: "Ctrl+Shift+I",

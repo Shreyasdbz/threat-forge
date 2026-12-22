@@ -31,6 +31,16 @@ describe("KeyboardShortcutsDialog", () => {
 		expect(screen.queryByText("New model")).not.toBeInTheDocument();
 	});
 
+	it("finds the AI panel by what it does", () => {
+		render(<KeyboardShortcutsDialog />);
+
+		fireEvent.change(screen.getByTestId("keyboard-shortcuts-search"), {
+			target: { value: "chat" },
+		});
+
+		expect(screen.getAllByText("View AI")).toHaveLength(3);
+	});
+
 	it("closes on Escape", () => {
 		render(<KeyboardShortcutsDialog />);
 
