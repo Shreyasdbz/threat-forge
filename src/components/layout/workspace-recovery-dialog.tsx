@@ -208,7 +208,7 @@ export function WorkspaceRecoveryDialog({ onClose }: { onClose: () => void }) {
 						<Button
 							type="button"
 							variant="ghost"
-							className="text-editor-danger hover:bg-editor-danger hover:text-editor-surface"
+							className="text-editor-danger hover:bg-editor-danger hover:text-editor-surface dark:hover:bg-editor-danger"
 							disabled={busy}
 							onClick={() => void clear()}
 						>

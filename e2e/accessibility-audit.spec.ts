@@ -98,6 +98,20 @@ test("Delete threat passes contrast in every theme, at rest and hovered", async 
 	await expectContrastInEveryTheme(page, "[data-contrast-target]", () => remove.hover());
 });
 
+test("Clear browser workspace passes contrast hovered in a dark theme", async ({ page }) => {
+	await page.emulateMedia({ colorScheme: "dark" });
+	await page.goto("/app");
+	await page.getByRole("button", { name: "Workspace recovery" }).click();
+	const clear = page.getByRole("button", { name: "Clear browser workspace…" });
+	await clear.evaluate((element) => {
+		element.setAttribute("data-contrast-target", "");
+		element.style.transition = "none";
+	});
+	await clear.hover();
+	const scan = await scanAccessibility(page, { include: ["[data-contrast-target]"] });
+	expect(scan.passes.find(({ id }) => id === "color-contrast")?.nodes).toHaveLength(1);
+});
+
 test("a failed open passes contrast in every theme and has no serious violations", async ({
 	page,
 }) => {
