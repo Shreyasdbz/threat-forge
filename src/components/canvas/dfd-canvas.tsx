@@ -566,18 +566,24 @@ export function DfdCanvas() {
 			const { nodes } = useCanvasStore.getState();
 			const node = nodes.find((n) => n.id === nodeId);
 			if (contextMenu.connecting) {
-				return nodes
-					.filter((target) => hasMenu(target) && target.type !== "textAnnotation")
-					.map((target) => ({
-						id: target.id,
-						label: target.data.label,
-						onClick: () => {
-							// Shortcuts still work while the menu is open, so either may have changed.
-							const { nodes } = useCanvasStore.getState();
-							const endsExist = [nodeId, target.id].every((id) => nodes.some((n) => n.id === id));
-							if (endsExist && !useUiStore.getState().canvasLocked) addDataFlow(nodeId, target.id);
-						},
-					}));
+				const targets = nodes.filter(
+					(target) => hasMenu(target) && target.type !== "textAnnotation",
+				);
+				const uses = new Map<string, number>();
+				for (const { data } of targets) uses.set(data.label, (uses.get(data.label) ?? 0) + 1);
+				return targets.map((target) => ({
+					id: target.id,
+					label:
+						uses.get(target.data.label) === 1
+							? target.data.label
+							: `${target.data.label} (${target.id})`,
+					onClick: () => {
+						// Shortcuts still work while the menu is open, so either may have changed.
+						const { nodes } = useCanvasStore.getState();
+						const endsExist = [nodeId, target.id].every((id) => nodes.some((n) => n.id === id));
+						if (endsExist && !useUiStore.getState().canvasLocked) addDataFlow(nodeId, target.id);
+					},
+				}));
 			}
 			return buildNodeMenuItems({
 				onConnect: canvasLocked
