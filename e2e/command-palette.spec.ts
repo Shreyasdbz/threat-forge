@@ -59,7 +59,7 @@ test("the command palette runs the main actions on the open model", async ({ pag
 	await expect(interview).toBeHidden();
 	await expect(page.getByRole("combobox", { name: "Diagram view" })).toHaveValue("sequence-2");
 
-	await run(page, "interview", "Guided interview");
+	await run(page, "interview", "Resume interview");
 	await expect(interview).toBeVisible();
 	await run(page, "stride", "Run STRIDE");
 	await expect(interview).toBeHidden();
