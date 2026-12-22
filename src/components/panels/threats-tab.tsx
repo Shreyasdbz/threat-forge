@@ -127,7 +127,12 @@ export function ThreatsTab() {
 							if (model.threats.length === 0) analyzeButton.current?.focus();
 							setFilterByElement(!filterByElement);
 						}}
-						className="flex min-h-editor-icon shrink-0 items-center gap-1.5 text-editor-accent hover:underline"
+						className={cn(
+							"-my-1.5 flex items-center gap-1.5 py-1.5 transition-colors",
+							filtered
+								? "shrink-0 text-editor-accent hover:underline"
+								: "w-full text-muted-foreground hover:text-foreground",
+						)}
 					>
 						{filtered ? (
 							"Show all"
