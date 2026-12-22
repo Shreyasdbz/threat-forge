@@ -41,6 +41,12 @@ In presentation, SVG and PNG, connector labels stay clear of components and text
 - **Implementation:** Build on x86-64 Linux with the CI toolchain. A macOS build is not byte-identical, even from unchanged source.
 - **Targeted verification:** CI's WASM comparison and `e2e/export-parity.spec.ts`.
 
+### 4. Refresh the landing page diagram
+
+- **Behavior:** The landing page shows the same render as the app.
+- **Files:** `public/cloud-service-preview.svg`, `src/pages/landing-page.tsx`
+- **Targeted verification:** A renderer test fails if the committed image differs from the current output.
+
 ## Cross-cutting requirements
 
 - **`.thf` compatibility:** Read-only use of existing optional fields.
@@ -61,3 +67,4 @@ Present and export Cloud Service and one of your own crowded diagrams. Check tha
 |------|--------|---------------------|
 | 2026-12-22 | Initial plan | Baseline captures of presentation mode |
 | 2026-12-22 | Place user-moved labels first | Side-by-side renders showed "Queue subscription" covering an automatic label |
+| 2026-12-22 | Refresh the landing diagram and test it against the renderer | The committed image came from an older renderer and cut off three labels |
