@@ -126,7 +126,7 @@ export function useFileOperations() {
 		if (!model) return false;
 		const saving = { id, title: documentDisplayTitle(model, filePath) };
 		if (isTauri() && hasUnloadedLegacyLayout(model)) {
-			useUiStore.getState().reportActionError("Save", RESTORE_LEGACY_LAYOUT, saving, automatic);
+			useUiStore.getState().reportActionError("Save", RESTORE_LEGACY_LAYOUT, saving);
 			return false;
 		}
 

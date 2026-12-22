@@ -269,7 +269,7 @@ export const useUiStore = create<UiState>((set, get) => ({
 		const failure = document ? `${action} failed for ${document.title}` : `${action} failed`;
 		const message = reason ? `${failure}: ${reason}` : `${failure}.`;
 		set(({ actionError: shown }) => {
-			// Autosave retries on its own, so the same failure is only announced once.
+			// Autosave can fail again without the user asking, so it announces a failure once.
 			if (automatic && shown?.message === message && shown.documentId === document?.id) return {};
 			const attempt = (shown?.attempt ?? 0) + 1;
 			return { actionError: { action, documentId: document?.id, message, attempt } };

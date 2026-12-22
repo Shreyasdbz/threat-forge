@@ -124,12 +124,15 @@ test("the error bar announces a repeat, scrolls by keyboard and keeps focus on D
 
 	await openDocument(page, file);
 	await expect(alert).toContainText("Open failed: Duplicate ID");
-	const first = await alert.elementHandle();
-	await openDocument(page, file);
+	await alert.focus();
+	const first = await alert.locator("span").elementHandle();
+	const chooser = page.waitForEvent("filechooser");
+	await page.keyboard.press("ControlOrMeta+o");
+	await (await chooser).setFiles(file);
 	await expect.poll(() => first?.evaluate((node) => node.isConnected)).toBe(false);
 	await expect(alert).toHaveCount(1);
+	await expect(alert).toBeFocused();
 
-	await alert.focus();
 	await page.keyboard.press("End");
 	await expect.poll(() => alert.evaluate((node) => node.scrollTop)).toBeGreaterThan(0);
 	const scan = await scanAccessibility(page, { include: ['[role="alert"]'] });
