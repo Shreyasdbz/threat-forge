@@ -47,6 +47,12 @@ test("Autosave leaves an unfinished label alone, and leaving the page still asks
 			return event.defaultPrevented;
 		});
 
+	const saved = await label.inputValue();
+	await label.fill("Pay");
+	expect(await asksBeforeLeaving()).toBe(true);
+	await label.fill(saved);
+	expect(await asksBeforeLeaving()).toBe(false);
+
 	await label.fill("Pay");
 	await label.press("Enter");
 	const autosave = page.waitForEvent("download");

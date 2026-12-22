@@ -91,7 +91,13 @@ export function useCloseGuard(): ReactNode {
 			recompute();
 		});
 
+		// An unfinished field changes no store until it is committed.
+		document.addEventListener("input", recompute);
+		document.addEventListener("focusout", recompute);
+
 		return () => {
+			document.removeEventListener("input", recompute);
+			document.removeEventListener("focusout", recompute);
 			registryUnsub();
 			for (const unsub of modelUnsubs.values()) unsub();
 			modelUnsubs.clear();
