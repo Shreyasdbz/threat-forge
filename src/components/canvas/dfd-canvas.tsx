@@ -556,17 +556,16 @@ export function DfdCanvas() {
 		const item = event.target;
 		if (!(item instanceof Element) || !item.matches(".react-flow__node, .react-flow__edge")) return;
 		const id = item.getAttribute("data-id");
-		const node = nodes.find((candidate) => candidate.id === id);
-		const edge = edges.find((candidate) => candidate.id === id);
 		event.preventDefault();
-		if (!id || (node ? !hasMenu(node) : !edge)) return;
+		if (!id) return;
 		const { left, bottom, top, width, height } = item.getBoundingClientRect();
-		setContextMenu({
-			...(node
-				? { x: left, y: bottom, nodeId: id }
-				: { x: left + width / 2, y: top + height / 2, edgeId: id }),
-			trigger: item,
-		});
+		if (item.matches(".react-flow__node")) {
+			const node = nodes.find((candidate) => candidate.id === id);
+			if (!node || !hasMenu(node)) return;
+			setContextMenu({ x: left, y: bottom, nodeId: id, trigger: item });
+		} else if (edges.some((edge) => edge.id === id)) {
+			setContextMenu({ x: left + width / 2, y: top + height / 2, edgeId: id, trigger: item });
+		}
 	};
 
 	const contextMenuItems = useMemo(() => {
@@ -585,10 +584,8 @@ export function DfdCanvas() {
 				for (const { data } of targets) uses.set(data.label, (uses.get(data.label) ?? 0) + 1);
 				return targets.map((target) => ({
 					id: target.id,
-					label:
-						uses.get(target.data.label) === 1
-							? target.data.label
-							: `${target.data.label} (${target.id})`,
+					label: target.data.label,
+					showId: uses.get(target.data.label) !== 1,
 					onClick: () => {
 						// Shortcuts still work while the menu is open, so either may have changed.
 						const { nodes } = useCanvasStore.getState();
