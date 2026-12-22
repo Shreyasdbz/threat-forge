@@ -21,17 +21,28 @@ it("ignores a render that finishes after a newer one, and releases every drawing
 		return url;
 	});
 	vi.spyOn(URL, "revokeObjectURL").mockImplementation((url) => void live.delete(url));
-	const older = {} as ThreatModel;
-	const newer = {} as ThreatModel;
+	const older: ThreatModel = {
+		version: "1.1",
+		metadata: { title: "Preview", author: "", created: "", modified: "", description: "" },
+		elements: [],
+		data_flows: [],
+		trust_boundaries: [],
+		threats: [],
+		diagrams: [],
+	};
 	const { result, rerender, unmount } = renderHook(({ model }) => useDiagramImage(model), {
 		initialProps: { model: older },
 	});
-	rerender({ model: newer });
+	rerender({ model: { ...older } });
 	await act(async () => finish[1](svg(2)));
 	await act(async () => finish[0](svg(1)));
 	expect(result.current.image?.width).toBe(2);
-	rerender({ model: {} as ThreatModel });
+	rerender({ model: { ...older } });
 	expect(result.current.image?.width).toBe(2);
+	expect(live).toEqual(new Set(["blob:1"]));
+	await act(async () => finish[2](svg(3)));
+	expect(result.current.image).toEqual({ url: "blob:2", width: 3 });
+	expect(live).toEqual(new Set(["blob:2"]));
 	unmount();
 	expect(live.size).toBe(0);
 });
