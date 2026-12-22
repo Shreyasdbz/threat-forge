@@ -12,6 +12,7 @@ import {
 	isInterviewElementAnswer,
 } from "@/lib/interview-proposal";
 import { reviewInterview } from "@/lib/interview-review";
+import { useDocumentRegistry } from "@/stores/document-registry";
 import { useActiveStores } from "@/stores/document-stores";
 import { type InterviewDraft, isResumable } from "@/stores/interview-store";
 import { useUiStore } from "@/stores/ui-store";
@@ -55,6 +56,7 @@ export function InterviewWorkspace({ children }: { children: ReactNode }) {
 	const model = useStore(modelStore, (state) => state.model);
 	const { update, hide, discard } = interview.getState();
 	const formId = useId();
+	const documentId = useDocumentRegistry((state) => state.activeDocumentId);
 	const showing = (!!draft || applied) && !!model;
 	const advance = () =>
 		update((state) => ({
@@ -117,6 +119,7 @@ export function InterviewWorkspace({ children }: { children: ReactNode }) {
 							<InterviewReviewPanel key={draft.review?.documentId} stores={stores} draft={draft} />
 						) : (
 							<form
+								key={documentId}
 								id={formId}
 								noValidate
 								onSubmit={(event) => {
@@ -171,7 +174,12 @@ function Field({
 	missing?: string;
 	children: (
 		id: string,
-		check: { required: boolean; "aria-invalid": boolean; "aria-describedby"?: string },
+		check: {
+			ref: (field: HTMLInputElement | HTMLSelectElement | null) => void;
+			required: true;
+			"aria-invalid": boolean;
+			"aria-describedby"?: string;
+		},
 	) => ReactNode;
 }) {
 	const id = useId();
@@ -181,7 +189,8 @@ function Field({
 		<div className="grid gap-1 text-editor-caption" onInvalidCapture={() => setChecked(true)}>
 			<label htmlFor={id}>{label}</label>
 			{children(id, {
-				required: missing !== undefined,
+				ref: (field) => field?.setCustomValidity(missing ?? ""),
+				required: true,
 				"aria-invalid": !!error,
 				"aria-describedby": error && `${id}-error`,
 			})}
@@ -201,7 +210,6 @@ function NameField({ value, onChange }: { value: string; onChange: (value: strin
 				<Input
 					id={id}
 					{...check}
-					pattern="[\s\S]*\S[\s\S]*"
 					value={value}
 					onChange={(event) => onChange(event.target.value)}
 				/>

@@ -160,7 +160,10 @@ test("Continue points out what is missing, and Skip moves on", async ({ page }) 
 	await interview.getByRole("button", { name: "Add actor or service" }).click();
 	const name = interview.getByRole("textbox", { name: "Name" });
 	await expect(interview.getByText("Enter a name.")).toHaveCount(0);
+	await next.click();
+	await expect(name).toHaveAccessibleDescription("Enter a name.");
 	await name.fill("  ");
+	await interview.getByRole("button", { name: "Add actor or service" }).focus();
 	await next.click();
 	await expect(name).toBeFocused();
 	await expect(name).toHaveAccessibleDescription("Enter a name.");
@@ -183,4 +186,22 @@ test("Continue points out what is missing, and Skip moves on", async ({ page }) 
 	await expect(interview).toBeHidden();
 	await page.getByRole("button", { name: "Resume interview" }).click();
 	await expect(interview.getByRole("heading", { name: "Trust boundaries" })).toBeVisible();
+});
+
+test("a missing name on one document isn't reported on another", async ({ page }) => {
+	await page.goto("/app");
+	const interview = page.getByRole("region", { name: "Guided interview" });
+	const next = interview.getByRole("button", { name: "Continue" });
+	const error = interview.getByText("Enter a name.");
+	for (const _ of [1, 2]) {
+		await openDocument(page, "tests/fixtures/thf/v1.1-sequence.thf");
+		await page.getByRole("button", { name: "Guided interview" }).click();
+		await next.click();
+		await interview.getByRole("button", { name: "Add actor or service" }).click();
+	}
+	await next.click();
+	await expect(error).toBeVisible();
+	await page.getByRole("tablist", { name: "Open documents" }).getByRole("tab").first().click();
+	await expect(interview.getByRole("textbox", { name: "Name" })).toBeVisible();
+	await expect(error).toHaveCount(0);
 });
