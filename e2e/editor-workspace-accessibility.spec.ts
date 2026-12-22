@@ -421,3 +421,29 @@ test("a tour started with no document shows the inspector in a medium window", a
 		await tooltip.getByRole("button", { name: /Next|Done/ }).click();
 	}
 });
+
+test("documents and diagram views stay on screen and apart at 390 px", async ({ page }) => {
+	await page.setViewportSize({ width: 390, height: 844 });
+	await page.goto("/app");
+	await openDocument(page, "tests/fixtures/thf/v1.1-sequence.thf");
+	const controls = [
+		page.getByRole("tab", { name: "v1.1-sequence" }),
+		page.getByTestId("btn-new-document"),
+		page.getByRole("combobox", { name: "Diagram view" }),
+		page.getByRole("button", { name: "New sequence" }),
+		page.getByRole("button", { name: "Guided interview" }),
+	];
+	const boxes = [];
+	for (const control of controls) {
+		await control.click({ trial: true });
+		const box = await control.boundingBox();
+		if (!box) throw new Error("Control must be visible");
+		expect(box.x).toBeGreaterThanOrEqual(0);
+		expect(box.x + box.width).toBeLessThanOrEqual(390);
+		boxes.push(box);
+	}
+	const [tab, add, ...views] = boxes;
+	expect(tab.width).toBeGreaterThan(80);
+	expect(tab.x + tab.width).toBeLessThanOrEqual(add.x);
+	for (const view of views) expect(view.y).toBeGreaterThanOrEqual(add.y + add.height);
+});
