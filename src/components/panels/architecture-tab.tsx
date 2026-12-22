@@ -7,13 +7,13 @@ import type { Element, Group, Layer } from "@/types/threat-model";
 export function ArchitectureTab() {
 	const model = useModelStore((state) => state.model);
 	const selectElement = useModelStore((state) => state.setSelectedElement);
-	const setTab = useUiStore((state) => state.setRightPanelTab);
+	const openTab = useUiStore((state) => state.openRightPanel);
 
 	if (!model) return <p className="text-editor-caption text-muted-foreground">No model open.</p>;
 
 	function inspect(id: string) {
 		selectElement(id);
-		setTab("properties");
+		openTab("properties");
 	}
 
 	return (

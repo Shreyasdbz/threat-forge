@@ -288,3 +288,14 @@ test("tours reveal a panel hidden by the docked one", async ({ page }) => {
 	expect(tooltipBox.x + tooltipBox.width).toBeLessThanOrEqual(targetBox.x);
 	expect(tooltipBox.y).toBeLessThan(targetBox.y + targetBox.height);
 });
+
+test("following an inspector link keeps the inspector docked after narrowing", async ({ page }) => {
+	await page.setViewportSize({ width: 1280, height: 700 });
+	await page.goto("/app");
+	await openDocument(page, fixture);
+	await page.getByTestId("node-web-app").click();
+	await page.getByRole("button", { name: "Browse layers and groups" }).click();
+	await page.setViewportSize({ width: 900, height: 700 });
+	await expect(page.getByTestId("right-panel")).toBeVisible();
+	await expect(page.getByTestId("tab-architecture")).toHaveAttribute("aria-selected", "true");
+});
