@@ -53,4 +53,5 @@ Open Cloud Service and drag a side panel wider. The diagram should follow. Zoom 
 | 2026-12-22 | Initial plan | Found while checking #476 at 900 px |
 | 2026-12-22 | Keep the fitted view per document and compare canvas size | Playthrough found a fitted document was cropped after switching away and back, then narrowing. Automated review found refits were saved as user moves |
 | 2026-12-22 | Stop comparing canvas size | Slop audit found a fit recorded the new size after using the old one, which skipped a needed refit. Refitting at an unchanged size is harmless |
-| 2026-12-22 | Compare canvas size again, read before the fit | Automated review found that returning to an edited document refitted it with no size change. Reading the size before the fit fixes the drift the slop audit found |
+| 2026-12-22 | Compare canvas size again, read before the fit | Automated review found that returning to an edited document refitted it with no size change. Using React Flow's own pane size, not the DOM's, fixes the drift the slop audit found |
+| 2026-12-22 | Wait a frame after restoring a document before comparing sizes | Slop audit: with the first-review prompt showing, React Flow still held the other document's pane height, so returning refitted the view |
