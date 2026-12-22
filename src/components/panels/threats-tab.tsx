@@ -270,7 +270,7 @@ function ThreatCard({
 	onNavigate?: (event: KeyboardEvent<HTMLButtonElement>) => void;
 }) {
 	const setSelectedElement = useModelStore((s) => s.setSelectedElement);
-	const setRightPanelTab = useUiStore((s) => s.setRightPanelTab);
+	const openRightPanel = useUiStore((s) => s.openRightPanel);
 	const model = useModelStore((s) => s.model);
 	const [contextMenu, setContextMenu] = useState<{
 		x: number;
@@ -348,7 +348,7 @@ function ThreatCard({
 						type="button"
 						onClick={() => {
 							setSelectedElement(linkedElement.id);
-							setRightPanelTab("properties");
+							openRightPanel("properties");
 						}}
 						title={linkedElement.name}
 						className="min-h-editor-icon max-w-[35%] shrink-0 truncate px-1 text-left text-editor-caption text-editor-secondary-label hover:bg-editor-hover hover:text-editor-accent"
@@ -379,7 +379,7 @@ function ThreatEditor({ threat }: { threat: Threat }) {
 	const deleteThreat = useModelStore((s) => s.deleteThreat);
 	const setSelectedThreat = useModelStore((s) => s.setSelectedThreat);
 	const setSelectedElement = useModelStore((s) => s.setSelectedElement);
-	const setRightPanelTab = useUiStore((s) => s.setRightPanelTab);
+	const openRightPanel = useUiStore((s) => s.openRightPanel);
 	const model = useModelStore((s) => s.model);
 
 	const linkedElement = model?.elements.find((e) => e.id === threat.element);
@@ -460,7 +460,7 @@ function ThreatEditor({ threat }: { threat: Threat }) {
 						type="button"
 						onClick={() => {
 							setSelectedElement(linkedElement.id);
-							setRightPanelTab("properties");
+							openRightPanel("properties");
 						}}
 						className="text-editor-caption text-primary hover:underline"
 					>
