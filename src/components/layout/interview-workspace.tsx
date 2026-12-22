@@ -12,10 +12,10 @@ import {
 	isInterviewElementAnswer,
 } from "@/lib/interview-proposal";
 import { reviewInterview } from "@/lib/interview-review";
+import { showInspector } from "@/lib/show-inspector";
 import { useDocumentRegistry } from "@/stores/document-registry";
 import { useActiveStores } from "@/stores/document-stores";
 import { type InterviewDraft, isResumable } from "@/stores/interview-store";
-import { useUiStore } from "@/stores/ui-store";
 import type { ThreatModel } from "@/types/threat-model";
 import { InterviewReviewPanel } from "./interview-review-panel";
 
@@ -31,6 +31,26 @@ const STEPS = [
 /** Pressing a button can remove it, which drops focus to the page. */
 function takeLostFocus(element: HTMLElement | null) {
 	if (document.activeElement === document.body) element?.focus();
+}
+
+/** Removing a row removes this button too, so focus moves to the step's Add button. */
+function RemoveButton({ label, onRemove }: { label: string; onRemove: () => void }) {
+	return (
+		<Button
+			className="justify-self-start"
+			variant="ghost"
+			aria-label={label}
+			onClick={(event) => {
+				const add = event.currentTarget
+					.closest("fieldset")
+					?.parentElement?.querySelector<HTMLElement>("[data-interview-add]");
+				onRemove();
+				requestAnimationFrame(() => takeLostFocus(add ?? null));
+			}}
+		>
+			Remove
+		</Button>
+	);
 }
 
 export function InterviewControl() {
@@ -102,10 +122,7 @@ export function InterviewWorkspace({ children }: { children: ReactNode }) {
 							onClick={() => {
 								discard();
 								modelStore.getState().selectSequence(null);
-								useUiStore.getState().openRightPanel("threats");
-								requestAnimationFrame(() =>
-									document.querySelector<HTMLButtonElement>('[data-testid="tab-threats"]')?.focus(),
-								);
+								showInspector("threats");
 							}}
 						>
 							View threats
@@ -403,22 +420,19 @@ function Questions({
 									)}
 								</>
 							)}
-							<Button
-								className="justify-self-start"
-								variant="ghost"
-								aria-label={`Remove ${label.toLowerCase()}`}
-								onClick={() =>
+							<RemoveButton
+								label={`Remove ${label.toLowerCase()}`}
+								onRemove={() =>
 									edit("elements", (items) =>
 										items.filter((item) => !isInterviewElementAnswer(item) || item.key !== row.key),
 									)
 								}
-							>
-								Remove
-							</Button>
+							/>
 						</fieldset>
 					);
 				})}
 				<Button
+					data-interview-add
 					variant="outline"
 					onClick={() =>
 						add("elements", {
@@ -481,18 +495,17 @@ function Questions({
 									/>
 								)}
 							</Field>
-							<Button
-								className="justify-self-start"
-								variant="ghost"
-								aria-label={`Remove flow ${index + 1}`}
-								onClick={() => edit("flows", (items) => items.filter(({ key }) => key !== row.key))}
-							>
-								Remove
-							</Button>
+							<RemoveButton
+								label={`Remove flow ${index + 1}`}
+								onRemove={() =>
+									edit("flows", (items) => items.filter(({ key }) => key !== row.key))
+								}
+							/>
 						</fieldset>
 					);
 				})}
 				<Button
+					data-interview-add
 					variant="outline"
 					onClick={() => add("flows", { key: 0, from: "", to: "", name: "", data: "" })}
 				>
@@ -520,18 +533,18 @@ function Questions({
 									)
 								}
 							/>
-							<Button
-								className="justify-self-start"
-								variant="ghost"
-								aria-label={`Remove boundary ${index + 1}`}
-								onClick={() => removeBoundary(row.key)}
-							>
-								Remove
-							</Button>
+							<RemoveButton
+								label={`Remove boundary ${index + 1}`}
+								onRemove={() => removeBoundary(row.key)}
+							/>
 						</fieldset>
 					);
 				})}
-				<Button variant="outline" onClick={() => add("boundaries", { key: 0, name: "" })}>
+				<Button
+					data-interview-add
+					variant="outline"
+					onClick={() => add("boundaries", { key: 0, name: "" })}
+				>
 					Add boundary
 				</Button>
 				{boundaries.length > 0 && (

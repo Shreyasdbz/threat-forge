@@ -232,6 +232,34 @@ test("the interview keeps keyboard focus as its steps and buttons change", async
 	await press("Discard");
 	await expect(start).toBeFocused();
 
+	await start.press("Enter");
+	const open = page.getByTestId("btn-open");
+	await open.focus();
+	await page.keyboard.press("ControlOrMeta+k");
+	await page.getByTestId("command-palette").getByRole("textbox").fill("interview");
+	await page.keyboard.press("Enter");
+	await expect(interview).toBeHidden();
+	await expect(open).toBeFocused();
+
+	await start.press("Enter");
+	await press("Continue");
+	for (const [name, remove] of [
+		["Add actor or service", "Remove actor or service 1"],
+		["Add data store", "Remove store 1"],
+		["Add flow", "Remove flow 1"],
+		["Add boundary", "Remove boundary 1"],
+	]) {
+		const add = interview.getByRole("button", { name, exact: true });
+		await add.press("Enter");
+		await add.press("Enter");
+		await press(remove);
+		await expect(add).toBeFocused();
+		await press(remove);
+		await expect(add).toBeFocused();
+		await press("Skip");
+	}
+	await press("Discard");
+
 	for (const [action, target] of [
 		["Done", start],
 		["View threats", page.getByTestId("tab-threats")],
