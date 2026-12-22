@@ -47,3 +47,4 @@ Correctness and slop review apply. The change affects presentation only.
 | Date | Change | Evidence and reason |
 |------|--------|---------------------|
 | 2026-12-22 | Initial plan | #558 reports overlap. The card measures only on step changes at `1dd70fe`. |
+| 2026-12-22 | Add the three STRIDE card edits from #570 | The mobile walkthrough showed that “Run it” could read like a command to press Next. Keep this a preview and name the separate analysis action. Recheck card geometry and the findings count after Done. |
