@@ -81,22 +81,25 @@ test("a threat's element link passes contrast in every theme", async ({ page }) 
 	await expectContrastInEveryTheme(page, "[data-contrast-target]");
 });
 
-test("Delete threat passes contrast in every theme, at rest and hovered", async ({ page }) => {
-	await page.goto("/app");
-	await createModel(page);
-	await addPaletteItem(page, "palette-item-web-server");
-	await page.getByTestId("tab-threats").click();
-	await page.getByTestId("btn-stride-analyze").click();
-	const inspector = page.getByTestId("right-panel");
-	await inspector.getByRole("button", { name: /Spoofing of Web Server/ }).click();
-	const remove = inspector.getByRole("button", { name: "Delete threat" });
-	await remove.evaluate((element) => {
-		element.setAttribute("data-contrast-target", "");
-		element.style.transition = "none";
+for (const state of ["at rest", "hovered"]) {
+	test(`Delete threat passes contrast in every theme ${state}`, async ({ page }) => {
+		await page.goto("/app");
+		await createModel(page);
+		await addPaletteItem(page, "palette-item-web-server");
+		await page.getByTestId("tab-threats").click();
+		await page.getByTestId("btn-stride-analyze").click();
+		const inspector = page.getByTestId("right-panel");
+		await inspector.getByRole("button", { name: /Spoofing of Web Server/ }).click();
+		const remove = inspector.getByRole("button", { name: "Delete threat" });
+		await remove.evaluate((element) => {
+			element.setAttribute("data-contrast-target", "");
+			element.style.transition = "none";
+		});
+		await expectContrastInEveryTheme(page, "[data-contrast-target]", () =>
+			state === "hovered" ? remove.hover() : page.mouse.move(0, 0),
+		);
 	});
-	await expectContrastInEveryTheme(page, "[data-contrast-target]", () => page.mouse.move(0, 0));
-	await expectContrastInEveryTheme(page, "[data-contrast-target]", () => remove.hover());
-});
+}
 
 test("Clear browser workspace passes contrast hovered in a dark theme", async ({ page }) => {
 	await page.emulateMedia({ colorScheme: "dark" });
