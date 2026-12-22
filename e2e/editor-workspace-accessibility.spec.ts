@@ -270,3 +270,21 @@ for (const width of [768, 900, 1279]) {
 		await expect(library).toBeHidden();
 	});
 }
+
+test("tours reveal a panel hidden by the docked one", async ({ page }) => {
+	await page.setViewportSize({ width: 900, height: 700 });
+	await page.goto("/app");
+	await openDocument(page, fixture);
+	await expect(page.getByTestId("right-panel")).toBeHidden();
+	await page.getByTestId("btn-guide-picker").click();
+	await page.getByRole("button", { name: /STRIDE Analysis/ }).click();
+	const target = page.getByTestId("tab-threats");
+	const tooltip = page.getByTestId("guide-tooltip");
+	await expect(target).toBeVisible();
+	await expect(page.getByTestId("guide-overlay").locator("mask")).toHaveCount(1);
+	const tooltipBox = await tooltip.boundingBox();
+	const targetBox = await target.boundingBox();
+	if (!tooltipBox || !targetBox) throw new Error("Tour step is not visible");
+	expect(tooltipBox.x + tooltipBox.width).toBeLessThanOrEqual(targetBox.x);
+	expect(tooltipBox.y).toBeLessThan(targetBox.y + targetBox.height);
+});
