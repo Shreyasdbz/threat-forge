@@ -1,6 +1,7 @@
 import { load, YAML11_SCHEMA } from "js-yaml";
 import { describe, expect, it } from "vitest";
 import type { Threat, ThreatModel } from "@/types/threat-model";
+import { readThreatModelText } from "./thf-validation";
 import {
 	parseThreatModelYaml,
 	serializeThreatModelYaml,
@@ -104,6 +105,24 @@ threats:
 		expect(model.threats[0].description).toBe("");
 		expect(model.threats[0].mitigation?.description).toBe("");
 	});
+
+	it("leaves an extension that shares a flow by alias as it was written", () => {
+		const model = parseThreatModelYaml(`${DESKTOP_YAML}data_flows:
+  - &f { id: f, from: a, to: b }
+x-extension: *f
+`);
+
+		expect(model).toHaveProperty("x-extension", { id: "f", from: "a", to: "b" });
+	});
+
+	it.each(["elements", "data_flows", "trust_boundaries", "threats"])(
+		"names a blank entry in %s",
+		(section) => {
+			expect(() => readThreatModelText(`${DESKTOP_YAML}${section}:\n  -\n`)).toThrow(
+				"is not a valid entry",
+			);
+		},
+	);
 
 	it("rejects a date carrying a time of day with an actionable, user-safe message", () => {
 		const corrupted = DESKTOP_YAML.replace("2026-03-15", "2026-03-15T00:00:00.000Z");

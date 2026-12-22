@@ -139,25 +139,43 @@ export function narrowThreatModel(parsed: unknown): ThreatModel {
 	parsed.threats ??= [];
 	parsed.diagrams ??= [];
 
-	// The defaults the desktop reader's `#[serde(default)]` fields get.
-	for (const element of parsed.elements) {
-		element.trust_zone ??= "";
-		element.description ??= "";
-		element.technologies ??= [];
-	}
-	for (const flow of parsed.data_flows) {
-		flow.name ??= "";
-		flow.protocol ??= "";
-		flow.data ??= [];
-		flow.authenticated ??= false;
-	}
-	for (const boundary of parsed.trust_boundaries) {
-		boundary.contains ??= [];
-	}
-	for (const threat of parsed.threats) {
-		threat.description ??= "";
-		if (threat.mitigation) threat.mitigation.description ??= "";
-	}
+	// The defaults the desktop reader's `#[serde(default)]` fields get. Each entry is copied, since a
+	// YAML alias can share it with a part of the file that must stay as it was written.
+	parsed.elements = parsed.elements.map((element) =>
+		isMapping(element)
+			? {
+					...element,
+					trust_zone: element.trust_zone ?? "",
+					description: element.description ?? "",
+					technologies: element.technologies ?? [],
+				}
+			: element,
+	);
+	parsed.data_flows = parsed.data_flows.map((flow) =>
+		isMapping(flow)
+			? {
+					...flow,
+					name: flow.name ?? "",
+					protocol: flow.protocol ?? "",
+					data: flow.data ?? [],
+					authenticated: flow.authenticated ?? false,
+				}
+			: flow,
+	);
+	parsed.trust_boundaries = parsed.trust_boundaries.map((boundary) =>
+		isMapping(boundary) ? { ...boundary, contains: boundary.contains ?? [] } : boundary,
+	);
+	parsed.threats = parsed.threats.map((threat) => {
+		if (!isMapping(threat)) return threat;
+		const { mitigation } = threat;
+		return {
+			...threat,
+			description: threat.description ?? "",
+			...(isMapping(mitigation) && {
+				mitigation: { ...mitigation, description: mitigation.description ?? "" },
+			}),
+		};
+	});
 
 	return parsed;
 }
@@ -195,11 +213,13 @@ function assertThreatModelShape(value: unknown): asserts value is ThreatModel {
 	}
 }
 
+function isMapping(value: unknown): value is Record<string, unknown> {
+	return typeof value === "object" && value !== null && !Array.isArray(value);
+}
+
 function requireMapping(value: unknown, message: string): Record<string, unknown> {
-	if (typeof value !== "object" || value === null || Array.isArray(value)) {
-		throw new Error(message);
-	}
-	return value as Record<string, unknown>;
+	if (!isMapping(value)) throw new Error(message);
+	return value;
 }
 
 function requireCalendarDate(metadata: Record<string, unknown>, key: "created" | "modified"): void {
