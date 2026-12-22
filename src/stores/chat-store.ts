@@ -460,14 +460,14 @@ const createChatState: StateCreator<ChatState> = (set, get) => ({
 			: [...messages];
 		const sessions = current.sessions.map((session) => {
 			if (session.id !== sessionId) return session;
-			const firstUser = messages.find((m) => m.role === "user");
+			const shouldName =
+				(session.title === "New chat" || session.title === "New Chat") &&
+				!session.messages.some((message) => message.role === "user");
+			const firstUser = shouldName && messages.find((message) => message.role === "user");
 			return {
 				...session,
 				messages: bounded,
-				title:
-					session.title.toLowerCase() === "new chat" && firstUser
-						? generateSessionTitle(flattenText(firstUser))
-						: session.title,
+				title: firstUser ? generateSessionTitle(flattenText(firstUser)) : session.title,
 				updatedAt: settled ? new Date().toISOString() : session.updatedAt,
 			};
 		});
