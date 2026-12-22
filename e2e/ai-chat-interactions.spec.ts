@@ -92,7 +92,7 @@ test.describe("Chat interactions", () => {
 			await send(page, `Review architecture ${i}`);
 			await expect(page.getByRole("button", { name: "Send message" })).toBeVisible();
 		}
-		const input = page.getByRole("textbox", { name: "Message AI assistant" });
+		const input = page.getByRole("textbox", { name: "Message AI" });
 		await input.fill("Last chat draft");
 		await page.getByRole("button", { name: "Choose chat" }).click();
 		const path = testInfo.outputPath("chat-picker.png");
@@ -138,7 +138,7 @@ test.describe("Chat interactions", () => {
 		await openAiPanelWithModel(page);
 		await send(page, "Review first document");
 		await expect(page.getByTestId("chat-messages")).toContainText("First document response.");
-		const input = page.getByRole("textbox", { name: "Message AI assistant" });
+		const input = page.getByRole("textbox", { name: "Message AI" });
 		await input.fill("First document draft");
 		await page.getByTestId("tab-properties").click();
 		await page.getByTestId("tab-ai").click();
@@ -179,7 +179,7 @@ test.describe("Chat interactions", () => {
 				]),
 			]);
 			await openAiPanelWithModel(page);
-			const input = page.getByRole("textbox", { name: "Message AI assistant" });
+			const input = page.getByRole("textbox", { name: "Message AI" });
 			const empty = testInfo.outputPath(`${mode}-empty.png`);
 			await page.screenshot({ path: empty });
 			await testInfo.attach(`${mode}-empty`, { path: empty, contentType: "image/png" });

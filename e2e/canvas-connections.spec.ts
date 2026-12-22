@@ -1,4 +1,5 @@
-import { addPaletteItem, createModel, expect, test } from "./fixtures";
+import { addPaletteItem, createModel, expect, test, waitForCanvasSettled } from "./fixtures";
+import { openDocument } from "./support/interactions";
 
 test("a selected flow does not intercept clicks on a crossing component", async ({ page }) => {
 	await page.goto("/app");
@@ -421,7 +422,11 @@ ${workers}data_flows: []
 	await expect(page.locator(".react-flow__node").getByText("Web Server")).toHaveCount(0);
 	await page.keyboard.press("Enter");
 	await expect(targets).toBeHidden();
-	await expect(edges).toHaveCount(0);
+	// A connector to a missing component isn't drawn, so count what the model holds.
+	await expect(page.getByTestId("canvas-count-badge")).toHaveAttribute(
+		"aria-label",
+		/, 0 data flows,/,
+	);
 
 	await openTargets();
 	await page.keyboard.press("ControlOrMeta+Shift+l");
@@ -470,4 +475,64 @@ test("the padlock, the command and the shortcut share one lock", async ({ page }
 	await expect(lock).toHaveAttribute("aria-pressed", "true");
 	await command("Unlock canvas");
 	await expect(lock).toHaveAttribute("aria-pressed", "false");
+});
+
+test("a locked canvas keeps boundary sizes and connector labels in place", async ({ page }) => {
+	await page.goto("/app");
+	await openDocument(page, "tests/fixtures/thf/v1.0-canonical-full.thf");
+	const boundary = page.locator(".react-flow__node-trustBoundary").first();
+	const label = page.locator("[data-testid^='flow-label-']").first();
+	await expect(label).toBeVisible();
+	const resize = boundary.locator(".react-flow__resize-control");
+	const drag = async () => {
+		const box = await label.boundingBox();
+		if (!box) throw new Error("Expected a connector label");
+		await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
+		await page.mouse.down();
+		await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2 - 80, { steps: 4 });
+		await page.mouse.up();
+	};
+	const place = () => label.evaluate((element) => element.style.transform);
+	const start = await place();
+
+	await page.getByRole("button", { name: "Lock canvas" }).click();
+	await expect(resize).toHaveCount(0);
+	await drag();
+	expect(await place()).toBe(start);
+
+	await page.getByRole("button", { name: "Lock canvas" }).click();
+	await expect(resize).toHaveCount(1);
+	await drag();
+	await expect.poll(place).not.toBe(start);
+});
+
+test("a component's menu closes when another document opens", async ({ page }) => {
+	await page.goto("/app");
+	for (const ids of [
+		["app", "store", "queue"],
+		["app", "store"],
+	]) {
+		const chooser = page.waitForEvent("filechooser");
+		await page.getByTestId("btn-open").click();
+		await (await chooser).setFiles({
+			name: `${ids.length}.thf`,
+			mimeType: "text/yaml",
+			buffer: Buffer.from(`version: "1.0"
+metadata: { title: "${ids.length} components", created: 2026-01-04, modified: 2026-01-04 }
+elements:
+${ids.map((id, i) => `  - { id: ${id}, type: process, name: ${id}, position: { x: ${i * 260}, y: 0 } }\n`).join("")}data_flows: []
+`),
+		});
+		await waitForCanvasSettled(page, ids.length);
+	}
+	await page.locator(".react-flow__node[data-id='app']").focus();
+	await page.keyboard.press("Shift+F10");
+	await page.getByRole("menuitem", { name: "Connect to…" }).press("Enter");
+	const targets = page.getByRole("menu", { name: "Connect to" });
+	await expect(targets).toBeVisible();
+	await page.keyboard.press("ControlOrMeta+k");
+	await page.getByTestId("command-palette").getByRole("textbox").fill("Next document");
+	await page.keyboard.press("Enter");
+	await expect(page.locator(".react-flow__node")).toHaveCount(3);
+	await expect(targets).toBeHidden();
 });

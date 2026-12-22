@@ -53,7 +53,7 @@ export function buildCommands(deps: {
 	exportAsMarkdown: () => void;
 	hasModel: boolean;
 	canvasLocked: boolean;
-	/** Whether the interview has answers to pick up */
+	/** Whether the interview is closed with answers to pick up */
 	resumableInterview: boolean;
 	/** A free position in the visible canvas for a new component. */
 	getComponentPosition: () => { x: number; y: number };
@@ -240,7 +240,11 @@ export function buildCommands(deps: {
 						id: "canvas:interview",
 						label: deps.resumableInterview ? "Resume interview" : "Guided interview",
 						category: "canvas" as const,
-						action: () => getActiveStores().interview.getState().start(),
+						action: () => {
+							const { visible, start, hide } = getActiveStores().interview.getState();
+							if (visible) hide();
+							else start();
+						},
 					},
 				]
 			: []),

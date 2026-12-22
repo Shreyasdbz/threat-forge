@@ -97,7 +97,7 @@ export function ChatInput({ canSend }: { canSend: boolean }) {
 						onChange={(e) => setInput(e.target.value)}
 						onKeyDown={handleKeyDown}
 						placeholder="Ask about threats..."
-						aria-label="Message AI assistant"
+						aria-label="Message AI"
 						rows={2}
 						className="block max-h-40 w-full resize-none overflow-y-auto bg-transparent px-2 py-1 text-editor-body leading-relaxed placeholder:text-muted-foreground focus:outline-none"
 					/>

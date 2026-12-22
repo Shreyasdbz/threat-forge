@@ -240,7 +240,7 @@ test("a file with a saved view opens at that view after an empty document", asyn
 test("the first component in an empty document is centered", async ({ page }) => {
 	await page.goto("/app");
 	await page.getByTestId("btn-new").click();
-	await page.getByTestId("palette-item-web-server").click();
+	await page.getByRole("button", { name: "Add component" }).click();
 	const node = page.locator(".react-flow__node");
 	await waitForCanvasSettled(page, 1);
 	const canvas = await page.locator(".react-flow").boundingBox();

@@ -24,7 +24,7 @@ const CATEGORY_LABELS: Record<string, string> = {
 	canvas: "Canvas",
 	navigate: "Navigate",
 	settings: "Settings",
-	component: "Add Component",
+	component: "Add component",
 };
 
 export function CommandPalette({ open, onClose, onRecoverWorkspace }: CommandPaletteProps) {
@@ -73,7 +73,10 @@ export function CommandPalette({ open, onClose, onRecoverWorkspace }: CommandPal
 			.activateDocument(ids[(current + delta + ids.length) % ids.length]);
 	}, []);
 
-	const resumableInterview = useStore(useActiveStores().interview, isResumable);
+	const resumableInterview = useStore(
+		useActiveStores().interview,
+		(state) => !state.visible && isResumable(state),
+	);
 	const allCommands = useMemo(
 		() =>
 			buildCommands({

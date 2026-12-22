@@ -61,6 +61,10 @@ test("the command palette runs the main actions on the open model", async ({ pag
 
 	await run(page, "interview", "Resume interview");
 	await expect(interview).toBeVisible();
+	await run(page, "interview", "Guided interview");
+	await expect(interview).toBeHidden();
+	await run(page, "interview", "Resume interview");
+	await expect(interview).toBeVisible();
 	await run(page, "stride", "Run STRIDE");
 	await expect(interview).toBeHidden();
 	await expect(page.getByRole("heading", { name: /^Threats/ })).toBeVisible();
