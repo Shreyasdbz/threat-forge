@@ -350,14 +350,44 @@ test.describe("Canvas pointer connections", () => {
 	});
 });
 
+test("keyboard menus distinguish a component and a flow with the same ID", async ({ page }) => {
+	await page.goto("/app");
+	const chooser = page.waitForEvent("filechooser");
+	await page.getByTestId("btn-open").click();
+	await (await chooser).setFiles({
+		name: "shared-id.thf",
+		mimeType: "text/yaml",
+		buffer: Buffer.from(`version: "1.0"
+metadata: { title: Shared ID, created: 2026-01-04, modified: 2026-01-04 }
+elements:
+  - { id: app, type: process, name: App, position: { x: 0, y: 0 } }
+  - { id: store, type: data_store, name: Store, position: { x: 300, y: 0 } }
+data_flows:
+  - { id: app, name: Write, from: app, to: store, data: [] }
+`),
+	});
+	await waitForCanvasSettled(page, 2);
+	const node = page.locator('.react-flow__node[data-id="app"]');
+	const edge = page.getByLabel("Edge from app to store");
+	await node.press("Shift+F10");
+	await expect(page.getByRole("menuitem", { name: "Connect to…" })).toBeVisible();
+	await page.keyboard.press("Escape");
+	await expect(node).toBeFocused();
+	await edge.press("Shift+F10");
+	await expect(page.getByRole("menuitem", { name: "Reverse" })).toBeVisible();
+	await page.keyboard.press("Escape");
+	await expect(edge).toBeFocused();
+});
+
 test("components connect by keyboard from their menu", async ({ page }) => {
 	await page.goto("/app");
 	const chooser = page.waitForEvent("filechooser");
 	await page.getByTestId("btn-open").click();
+	const workerName = "Worker processing international customer payment notifications";
 	const workers = Array.from(
 		{ length: 14 },
 		(_, i) =>
-			`  - { id: worker-${i}, type: process, name: Worker, position: { x: ${(i % 7) * 260}, y: ${i < 7 ? 200 : 360} } }\n`,
+			`  - { id: worker-${i}, type: process, name: ${workerName}, position: { x: ${(i % 7) * 260}, y: ${i < 7 ? 200 : 360} } }\n`,
 	).join("");
 	await (await chooser).setFiles({
 		name: "workers.thf",
@@ -390,14 +420,17 @@ ${workers}data_flows: []
 	await expect(targets.getByRole("menuitem", { name: "Worker" })).toHaveCount(14);
 	await expect(targets.getByRole("menuitem", { name: "Reminder" })).toHaveCount(0);
 	await expect(
-		targets.getByRole("menuitem", { name: "Worker (worker-0)", exact: true }),
+		targets.getByRole("menuitem", { name: `${workerName} (worker-0)`, exact: true }),
 	).toBeFocused();
 	await page.keyboard.press("End");
 	await expect(targets.getByRole("menuitem", { name: "Queue", exact: true })).toBeFocused();
 	await page.keyboard.press("ArrowUp");
-	const last = targets.getByRole("menuitem", { name: "Worker (worker-13)", exact: true });
+	const last = targets.getByRole("menuitem", { name: `${workerName} (worker-13)`, exact: true });
 	await expect(last).toBeFocused();
 	await expect(last).toBeInViewport({ ratio: 1 });
+	const identifier = last.getByText("(worker-13)");
+	await expect(identifier).toBeInViewport({ ratio: 1 });
+	expect(await identifier.evaluate((el) => el.scrollWidth <= el.clientWidth)).toBe(true);
 	await page.keyboard.press("Enter");
 
 	await expect(targets).toBeHidden();
