@@ -9,7 +9,7 @@ const mockSaveModel = vi.fn(() => Promise.resolve());
 
 vi.mock("@/hooks/use-file-operations", () => ({
 	useFileOperations: () => ({
-		saveModel: mockSaveModel,
+		autosaveModel: mockSaveModel,
 		saveModelAs: vi.fn(),
 		openModel: vi.fn(),
 		newModel: vi.fn(),

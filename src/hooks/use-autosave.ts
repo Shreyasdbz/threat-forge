@@ -20,7 +20,7 @@ export function useAutosave(): AutosaveStatus {
 	const layoutNotLoaded = useModelStore((s) => isTauri() && hasUnloadedLegacyLayout(s.model));
 	const enabled = useSettingsStore((s) => s.settings.autosaveEnabled);
 	const intervalSeconds = useSettingsStore((s) => s.settings.autosaveIntervalSeconds);
-	const { saveModel } = useFileOperations();
+	const { autosaveModel } = useFileOperations();
 
 	const timerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 	const statusRef = useRef<"idle" | "saving" | "saved">("idle");
@@ -51,7 +51,7 @@ export function useAutosave(): AutosaveStatus {
 		timerRef.current = setTimeout(() => {
 			if (useDocumentRegistry.getState().activeDocumentId !== activeDocumentId) return;
 			statusRef.current = "saving";
-			void saveModel().then((saved) => {
+			void autosaveModel().then((saved) => {
 				if (!saved) {
 					statusRef.current = "idle";
 					return;
@@ -71,7 +71,7 @@ export function useAutosave(): AutosaveStatus {
 		fileSync,
 		layoutNotLoaded,
 		intervalSeconds,
-		saveModel,
+		autosaveModel,
 		clearTimer,
 	]);
 

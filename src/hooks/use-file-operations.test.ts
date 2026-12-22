@@ -428,6 +428,24 @@ describe("useFileOperations surfaces open rejections without partial loads", () 
 		expect(useUiStore.getState().actionError).toBeNull();
 	});
 
+	it("announces a repeated failure again unless Autosave repeats it", async () => {
+		adapter.createNewModel.mockResolvedValue(makeModel("Alpha"));
+		const { result } = renderHook(() => useFileOperations());
+		await act(() => result.current.newModel());
+		adapter.saveThreatModel.mockRejectedValue(new Error("disk full"));
+		const attempt = () => useUiStore.getState().actionError?.attempt;
+
+		await act(() => result.current.autosaveModel());
+		expect(attempt()).toBe(1);
+		await act(() => result.current.autosaveModel());
+		expect(attempt()).toBe(1);
+		await act(() => result.current.saveModel());
+		expect(attempt()).toBe(2);
+		adapter.saveThreatModel.mockRejectedValue(new Error("file changed"));
+		await act(() => result.current.autosaveModel());
+		expect(attempt()).toBe(3);
+	});
+
 	it("clears a failed open once one succeeds", async () => {
 		adapter.createNewModel.mockResolvedValue(makeModel("First"));
 		const { result } = renderHook(() => useFileOperations());
