@@ -329,6 +329,11 @@ for (const [panel, toggle, handleSide] of [
 		expect(tabs.width).toBeGreaterThanOrEqual(112);
 		expect(add.x + add.width).toBeLessThanOrEqual(sequence.x);
 
+		const savedWidth = () => page.evaluate(() => localStorage.getItem("threatforge-panel-widths"));
+		const saved = await savedWidth();
+		await drag(outward / 25);
+		expect(await savedWidth()).toBe(saved);
+
 		await drag(-outward / 5);
 		expect((await aside.boundingBox())?.width).toBeCloseTo(widest - 50, -1);
 	});
