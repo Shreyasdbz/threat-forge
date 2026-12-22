@@ -20,6 +20,7 @@ function hexToRgba(hex: string, opacity: number): string {
 
 export function TrustBoundaryNode({ id, data, selected }: NodeProps) {
 	const nodeData = data as DfdNodeData;
+	const locked = useUiStore((s) => s.canvasLocked);
 	const [isEditing, setIsEditing] = useState(false);
 	useCanvasDraft(isEditing);
 	const [isDragOver, setIsDragOver] = useState(false);
@@ -69,20 +70,22 @@ export function TrustBoundaryNode({ id, data, selected }: NodeProps) {
 
 	return (
 		<div className="group size-full">
-			<NodeResizeControl
-				minWidth={200}
-				minHeight={150}
-				onResizeEnd={(_event, { width, height }) =>
-					useCanvasStore.getState().resizeTrustBoundary(id, { width, height })
-				}
-				className={cn(
-					"!bg-transparent !border-none group-hover:opacity-100",
-					!selected && "opacity-0",
-				)}
-				style={{ pointerEvents: "auto" }}
-			>
-				<ResizeIcon />
-			</NodeResizeControl>
+			{!locked && (
+				<NodeResizeControl
+					minWidth={200}
+					minHeight={150}
+					onResizeEnd={(_event, { width, height }) =>
+						useCanvasStore.getState().resizeTrustBoundary(id, { width, height })
+					}
+					className={cn(
+						"!bg-transparent !border-none group-hover:opacity-100",
+						!selected && "opacity-0",
+					)}
+					style={{ pointerEvents: "auto" }}
+				>
+					<ResizeIcon />
+				</NodeResizeControl>
+			)}
 			{/* Content wrapper: pointer-events:none so interior clicks pass through.
           The ReactFlow node wrapper also has pointer-events:none (set via node.style).
           Border strips and label opt back in with pointer-events:auto. */}

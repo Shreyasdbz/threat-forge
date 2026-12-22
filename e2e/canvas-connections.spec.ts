@@ -1,4 +1,5 @@
 import { addPaletteItem, createModel, expect, test } from "./fixtures";
+import { openDocument } from "./support/interactions";
 
 test("a selected flow does not intercept clicks on a crossing component", async ({ page }) => {
 	await page.goto("/app");
@@ -474,4 +475,33 @@ test("the padlock, the command and the shortcut share one lock", async ({ page }
 	await expect(lock).toHaveAttribute("aria-pressed", "true");
 	await command("Unlock canvas");
 	await expect(lock).toHaveAttribute("aria-pressed", "false");
+});
+
+test("a locked canvas keeps boundary sizes and connector labels in place", async ({ page }) => {
+	await page.goto("/app");
+	await openDocument(page, "tests/fixtures/thf/v1.0-canonical-full.thf");
+	const boundary = page.locator(".react-flow__node-trustBoundary").first();
+	const label = page.locator("[data-testid^='flow-label-']").first();
+	await expect(label).toBeVisible();
+	const resize = boundary.locator(".react-flow__resize-control");
+	const drag = async () => {
+		const box = await label.boundingBox();
+		if (!box) throw new Error("Expected a connector label");
+		await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
+		await page.mouse.down();
+		await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2 - 80, { steps: 4 });
+		await page.mouse.up();
+	};
+	const place = () => label.evaluate((element) => element.style.transform);
+	const start = await place();
+
+	await page.getByRole("button", { name: "Lock canvas" }).click();
+	await expect(resize).toHaveCount(0);
+	await drag();
+	expect(await place()).toBe(start);
+
+	await page.getByRole("button", { name: "Lock canvas" }).click();
+	await expect(resize).toHaveCount(1);
+	await drag();
+	await expect.poll(place).not.toBe(start);
 });
