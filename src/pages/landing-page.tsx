@@ -79,7 +79,7 @@ function HeroSection() {
 					</h1>
 					<p className="mt-4 max-w-md text-sm/6 text-muted-foreground">
 						Connect components, run STRIDE, and save the architecture as a portable .thf file. It
-						runs in your browser, with no account.
+						runs in your browser. No account required.
 					</p>
 					<div className="mt-6 flex flex-wrap gap-2">
 						<Link
