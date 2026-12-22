@@ -571,7 +571,12 @@ export function DfdCanvas() {
 					.map((target) => ({
 						id: target.id,
 						label: target.data.label,
-						onClick: () => addDataFlow(nodeId, target.id),
+						onClick: () => {
+							// Shortcuts still work while the menu is open, so either may have changed.
+							const { nodes } = useCanvasStore.getState();
+							const endsExist = [nodeId, target.id].every((id) => nodes.some((n) => n.id === id));
+							if (endsExist && !useUiStore.getState().canvasLocked) addDataFlow(nodeId, target.id);
+						},
 					}));
 			}
 			return buildNodeMenuItems({
