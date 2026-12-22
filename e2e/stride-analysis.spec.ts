@@ -16,6 +16,23 @@ test.describe("STRIDE Analysis", () => {
 		await expect(btn).toBeDisabled();
 	});
 
+	test("a threat's description and notes show all their text", async ({ page }) => {
+		await addPaletteItem(page, "palette-item-web-server");
+		await page.getByTestId("tab-threats").click();
+		await page.getByTestId("btn-stride-analyze").click();
+		const inspector = page.getByTestId("right-panel");
+		await inspector.getByRole("button", { name: /Spoofing of Web Server/ }).click();
+		const description = inspector.getByRole("textbox", { name: "Description" });
+		const notes = inspector.getByRole("textbox", { name: "Mitigation Notes" });
+		await description.fill(Array(8).fill("The caller may forge its identity.").join(" "));
+		await notes.fill(Array(6).fill("Require mutual TLS.").join(" "));
+		for (const field of [description, notes]) {
+			expect(
+				await field.evaluate(({ scrollHeight, clientHeight }) => scrollHeight - clientHeight),
+			).toBe(0);
+		}
+	});
+
 	test("generates threats and copies one as YAML", async ({ page }) => {
 		// Add two elements so STRIDE rules can fire
 		await addPaletteItem(page, "palette-item-web-server");
