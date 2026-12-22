@@ -69,3 +69,4 @@ Present and export Cloud Service and one of your own crowded diagrams. Check tha
 | 2026-12-22 | Place user-moved labels first | Side-by-side renders showed "Queue subscription" covering an automatic label |
 | 2026-12-22 | Refresh the landing diagram and test it against the renderer | The committed image came from an older renderer and cut off three labels |
 | 2026-12-22 | Keep automatic labels within 48 px of their connector | Review found that in a crowded diagram a label could move 470 px, next to the wrong connector |
+| 2026-12-22 | Try farther spots that stay beside the line, and measure loops from their usual label spot | Automated review found a crowded label kept an overlap while a clear spot on its own line was available |
