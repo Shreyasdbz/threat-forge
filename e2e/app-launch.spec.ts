@@ -51,4 +51,32 @@ test.describe("App Launch", () => {
 		).toBeVisible();
 		await expect(page.getByTestId("btn-settings-dialog")).toBeInViewport({ ratio: 1 });
 	});
+
+	test("keeps the header on one row with threat counts at 1024 px", async ({ page }) => {
+		await page.getByTestId("template-ecommerce-platform").click();
+		await page.getByTestId("tab-threats").click();
+		await page.getByTestId("btn-stride-analyze").click();
+		const counts = page.getByTestId("canvas-count-badge");
+		const header = page.getByTestId("top-menu-bar");
+		for (const [width, shown] of [
+			[1024, ["Threats", "Mitigated"]],
+			[1280, ["Components", "Data flows", "Threats", "Mitigated"]],
+		] as const) {
+			await page.setViewportSize({ width, height: 800 });
+			for (const label of ["Components", "Data flows", "Threats", "Mitigated"]) {
+				const term = counts.getByText(label, { exact: true });
+				if (shown.some((name) => name === label)) await expect(term).toBeVisible();
+				else await expect(term).toBeHidden();
+			}
+			const middles = await header.evaluate((bar) =>
+				[...bar.querySelectorAll("button")]
+					.filter((button) => button.offsetParent)
+					.map((button) => {
+						const { top, bottom } = button.getBoundingClientRect();
+						return (top + bottom) / 2;
+					}),
+			);
+			expect(Math.max(...middles) - Math.min(...middles)).toBeLessThan(4);
+		}
+	});
 });
