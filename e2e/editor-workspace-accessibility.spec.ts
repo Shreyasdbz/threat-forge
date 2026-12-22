@@ -92,9 +92,19 @@ test("uses the same native select treatment and exposes switch state", async ({ 
 	await openDocument(page, fixture);
 	const category = page.getByRole("combobox", { name: "Component category" });
 	await expect(category).toHaveAttribute("data-slot", "native-select");
-	await category.press("End");
-	await expect(category).not.toHaveValue("all");
-	await category.press("Home");
+	if (process.platform === "darwin") {
+		// macOS Chromium leaves a closed native select unchanged on End and Home.
+		await category.press("d");
+		await expect(category).toHaveValue("databases");
+		await category.press("Tab");
+		await page.keyboard.press("Shift+Tab");
+		await expect(category).toBeFocused();
+		await category.pressSequentially("all");
+	} else {
+		await category.press("End");
+		await expect(category).not.toHaveValue("all");
+		await category.press("Home");
+	}
 	await expect(category.locator("option:checked")).toHaveText("All categories");
 	await page.getByTestId("node-web-app").click();
 	const type = page.getByRole("combobox", { name: "Type", exact: true });
