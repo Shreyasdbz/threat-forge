@@ -138,7 +138,7 @@ export function DfdCanvas() {
 		zoomOut: zoomOutFn,
 	} = useReactFlow();
 
-	const { viewportStore } = useReactFlowStoreApi();
+	const { optionsStore, viewportStore } = useReactFlowStoreApi();
 	const canvasLocked = useUiStore((s) => s.canvasLocked);
 
 	// panBy is not exposed by useReactFlow in this version — implement via viewport manipulation
@@ -260,6 +260,8 @@ export function DfdCanvas() {
 		// geometry. Property edits re-run this effect with the latch still set and never move the view.
 		if (!initialSyncDone.current) {
 			initialSyncDone.current = true;
+			// A fit in an empty document waits for components, so it would run on this document's.
+			optionsStore.setState({ fitViewQueued: false });
 			const activation = ++viewportActivation.current;
 			requestAnimationFrame(() => {
 				if (activation !== viewportActivation.current) return;
@@ -282,7 +284,7 @@ export function DfdCanvas() {
 				});
 			});
 		}
-	}, [syncFromModel, model, activeDocumentId, setReactFlowViewport, fitDiagram]);
+	}, [syncFromModel, model, activeDocumentId, setReactFlowViewport, fitDiagram, optionsStore]);
 
 	const onConnect = useCallback(
 		(connection: Connection) => {
