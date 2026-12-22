@@ -124,7 +124,7 @@ export function SequenceEditor({
 							{messages.map((message, index) => (
 								<li
 									key={message.id}
-									className="grid grid-cols-[auto_minmax(0,1fr)] gap-2 py-2 @min-[42rem]/sequence:grid-cols-[auto_minmax(0,1fr)_auto] @min-[42rem]/sequence:items-end"
+									className="grid grid-cols-[auto_minmax(0,1fr)] gap-2 py-2 @min-[42rem]/sequence:grid-cols-[auto_minmax(0,1fr)_auto]"
 								>
 									<span className="w-4 self-start text-editor-caption tabular-nums">
 										{index + 1}.
@@ -143,6 +143,8 @@ export function SequenceEditor({
 										}
 									/>
 									<RowActions
+										// Level with the first row of fields, below their labels.
+										className="@min-[42rem]/sequence:mt-5"
 										label={`message ${index + 1}`}
 										index={index}
 										size={messages.length}
@@ -354,7 +356,9 @@ function RowActions({
 	onMove,
 	onRemove,
 	removeDisabled,
+	className = "",
 }: {
+	className?: string;
 	label: string;
 	index: number;
 	size: number;
@@ -363,7 +367,9 @@ function RowActions({
 	removeDisabled?: boolean;
 }) {
 	return (
-		<div className="col-start-2 flex flex-wrap gap-1 @min-[42rem]/sequence:col-start-auto">
+		<div
+			className={`col-start-2 flex flex-wrap gap-1 @min-[42rem]/sequence:col-start-auto ${className}`}
+		>
 			<Button
 				variant="ghost"
 				size="sm"
