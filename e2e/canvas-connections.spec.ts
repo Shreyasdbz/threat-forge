@@ -451,6 +451,7 @@ test("the padlock, the command and the shortcut share one lock", async ({ page }
 		await page.keyboard.press("Enter");
 	};
 
+	await expect(page.locator(".react-flow__controls-interactive")).toHaveCount(0);
 	await component.click();
 	const position = () => component.evaluate((element) => element.style.transform);
 	const start = await position();
