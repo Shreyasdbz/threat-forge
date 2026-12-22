@@ -120,10 +120,9 @@ describe("desktop document sync", () => {
 		);
 	});
 
-	it("reloads a clean background document and clears its stale undo history, interview and view", async () => {
+	it("reloads a clean background document and clears its stale undo history and interview", async () => {
 		const background = open();
 		background.history.getState().pushSnapshot(model("Undo"));
-		background.canvas.setState({ viewportShown: true });
 		background.interview.getState().start();
 		const active = open(null);
 		mocks.checkDocumentUpdate.mockResolvedValueOnce(update).mockResolvedValue(null);
@@ -140,7 +139,6 @@ describe("desktop document sync", () => {
 		});
 		expect(background.history.getState().past).toEqual([]);
 		expect(background.interview.getState().draft).toBeNull();
-		expect(background.canvas.getState().viewportShown).toBe(false);
 		await poll();
 		expect(mocks.checkDocumentUpdate.mock.calls).toEqual([
 			[path, "one"],

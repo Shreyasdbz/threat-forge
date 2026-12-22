@@ -67,7 +67,6 @@ async function refreshDocument(id: DocumentId, cancelled: () => boolean, discard
 		pendingLayout: buildLayoutFromModel(update.model),
 		nodes: [],
 		edges: [],
-		viewportShown: false,
 	});
 	stores.history.getState().clear();
 	stores.interview.getState().discard();
