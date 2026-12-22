@@ -116,7 +116,12 @@ export function useFileOperations() {
 
 	const saveDocument = useCallback(async (saveAs: boolean, automatic = false) => {
 		const focused = document.activeElement;
-		if (focused instanceof HTMLInputElement && focused.hasAttribute("data-sequence-draft")) {
+		// Autosave can run mid-word, so it leaves an unfinished field alone.
+		if (
+			!automatic &&
+			focused instanceof HTMLInputElement &&
+			focused.hasAttribute("data-sequence-draft")
+		) {
 			focused.blur();
 		}
 		const registry = useDocumentRegistry.getState();
@@ -153,7 +158,15 @@ export function useFileOperations() {
 			const savedYaml = typeof saved === "string" ? undefined : saved.sourceYaml;
 			const current = target.getState();
 			if (current.model === model) {
+				const { selectedElementId, selectedEdgeId, selectedBoundaryId, selectedThreatId } = current;
 				current.setModel(captured, path, revision, savedYaml);
+				// Same document, so whatever is being edited stays open.
+				target.setState({
+					selectedElementId,
+					selectedEdgeId,
+					selectedBoundaryId,
+					selectedThreatId,
+				});
 				if (id) registry.setDocumentFileSettings(id, captured.metadata.settings ?? null);
 			} else if (id && current.filePath === filePath && current.fileRevision === expectedRevision) {
 				target.setState({

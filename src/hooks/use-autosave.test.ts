@@ -1,7 +1,6 @@
 import { act, renderHook } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { createDocumentId } from "@/lib/document-id";
-import { useCanvasStore } from "@/stores/canvas-store";
 import { useDocumentRegistry } from "@/stores/document-registry";
 import { useModelStore } from "@/stores/model-store";
 import { useSettingsStore } from "@/stores/settings-store";
@@ -138,7 +137,7 @@ describe("useAutosave", () => {
 		expect(mockSaveModel).not.toHaveBeenCalled();
 	});
 
-	it("restarts the debounce when switching dirty tabs with the same file path", async () => {
+	it("restarts the delay when switching dirty tabs with the same file path", async () => {
 		useSettingsStore.setState({
 			settings: {
 				...useSettingsStore.getState().settings,
@@ -220,37 +219,31 @@ describe("useAutosave", () => {
 			expect(mockSaveModel).toHaveBeenCalledTimes(2);
 		});
 
-		it("waits the delay after the last edit", async () => {
+		it("saves on time while edits keep coming", async () => {
 			renderHook(() => useAutosave());
-			await act(async () => vi.advanceTimersByTime(9_000));
-			edit();
-			await act(async () => vi.advanceTimersByTime(9_000));
-			expect(mockSaveModel).not.toHaveBeenCalled();
-			await act(async () => vi.advanceTimersByTime(1_000));
-			expect(mockSaveModel).toHaveBeenCalledOnce();
+			for (let second = 0; second < 30; second += 1) {
+				edit();
+				await act(async () => vi.advanceTimersByTime(1_000));
+			}
+			expect(mockSaveModel.mock.calls.length).toBeGreaterThanOrEqual(2);
 		});
 
-		it("waits the delay after the last move on the canvas", async () => {
-			renderHook(() => useAutosave());
-			await act(async () => vi.advanceTimersByTime(9_000));
-			act(() => useCanvasStore.setState({ nodes: [] }));
-			await act(async () => vi.advanceTimersByTime(9_000));
-			expect(mockSaveModel).not.toHaveBeenCalled();
-			await act(async () => vi.advanceTimersByTime(1_000));
-			expect(mockSaveModel).toHaveBeenCalledOnce();
-		});
-
-		it("doesn't wait longer when only the selection changes", async () => {
-			renderHook(() => useAutosave());
-			await act(async () => vi.advanceTimersByTime(9_000));
-			act(() =>
-				useCanvasStore.setState((state) => ({
-					nodes: [],
-					passiveUpdate: state.passiveUpdate + 1,
-				})),
+		it("doesn't start a save while one is running", async () => {
+			let finish = (_saved: boolean) => {};
+			mockSaveModel.mockImplementationOnce(
+				() =>
+					new Promise<boolean>((resolve) => {
+						finish = resolve;
+					}),
 			);
-			await act(async () => vi.advanceTimersByTime(1_000));
+			renderHook(() => useAutosave());
+			await act(async () => vi.advanceTimersByTime(10_000));
+			edit();
+			await act(async () => vi.advanceTimersByTime(15_000));
 			expect(mockSaveModel).toHaveBeenCalledOnce();
+			await act(async () => finish(true));
+			await act(async () => vi.advanceTimersByTime(10_000));
+			expect(mockSaveModel).toHaveBeenCalledTimes(2);
 		});
 	});
 });

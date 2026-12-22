@@ -80,6 +80,30 @@ describe("useFileOperations lifecycle through the document registry", () => {
 		expect(adapter.saveThreatModel).not.toHaveBeenCalled();
 	});
 
+	it("Autosave keeps the selection and an unfinished sequence field", async () => {
+		adapter.createNewModel.mockResolvedValue(makeModel("Doc"));
+		adapter.saveThreatModel.mockResolvedValue("/doc.thf");
+		const { result } = renderHook(() => useFileOperations());
+		await act(() => result.current.newModel());
+		act(() => {
+			useCanvasStore.getState().addElement("web_server", { x: 0, y: 0 });
+		});
+		const id = useModelStore.getState().model?.elements[0]?.id ?? null;
+		act(() => useModelStore.getState().setSelectedElement(id));
+		const field = document.createElement("input");
+		field.setAttribute("data-sequence-draft", "");
+		document.body.append(field);
+		field.focus();
+
+		await act(() => result.current.autosaveModel());
+		expect(useModelStore.getState().isDirty).toBe(false);
+		expect(useModelStore.getState().selectedElementId).toBe(id);
+		expect(document.activeElement).toBe(field);
+		await act(() => result.current.saveModel());
+		expect(document.activeElement).not.toBe(field);
+		field.remove();
+	});
+
 	it("New opens an active registry document with a clean history and no file path", async () => {
 		adapter.createNewModel.mockResolvedValue(makeModel("Untitled Threat Model"));
 		const { result } = renderHook(() => useFileOperations());
