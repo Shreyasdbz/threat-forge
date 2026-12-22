@@ -579,6 +579,8 @@ export function DfdCanvas() {
 				const targets = nodes.filter(
 					(target) => hasMenu(target) && target.type !== "textAnnotation",
 				);
+				// Enter picks the first one, so the component itself goes last.
+				targets.sort((a, b) => Number(a.id === nodeId) - Number(b.id === nodeId));
 				const uses = new Map<string, number>();
 				for (const { data } of targets) uses.set(data.label, (uses.get(data.label) ?? 0) + 1);
 				return targets.map((target) => ({
