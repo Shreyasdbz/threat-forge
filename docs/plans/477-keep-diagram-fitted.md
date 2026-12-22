@@ -18,7 +18,7 @@ A diagram that was fitted stays fitted when a side panel or the window changes t
 
 - **Refit on every resize.** Rejected: it would discard a view the user panned or zoomed to.
 - **Track pan and zoom events.** Rejected: buttons, shortcuts and document switches move the view without a pointer event, so each would need its own flag.
-- **Compare viewports.** Chosen: remember the viewport and canvas size of the last fit, per document and for the session only. The view counts as fitted while its viewport still matches, and it refits only when the size differs.
+- **Compare viewports.** Chosen: remember the viewport the last fit produced, per document and for the session only. The view counts as fitted while its viewport still matches.
 
 ## Accepted limit
 
@@ -52,3 +52,4 @@ Open Cloud Service and drag a side panel wider. The diagram should follow. Zoom 
 |------|--------|---------------------|
 | 2026-12-22 | Initial plan | Found while checking #476 at 900 px |
 | 2026-12-22 | Keep the fitted view per document and compare canvas size | Playthrough found a fitted document was cropped after switching away and back, then narrowing. Automated review found refits were saved as user moves |
+| 2026-12-22 | Stop comparing canvas size | Slop audit found a fit recorded the new size after using the old one, which skipped a needed refit. Refitting at an unchanged size is harmless |

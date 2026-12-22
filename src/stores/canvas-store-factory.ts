@@ -59,8 +59,8 @@ export interface CanvasState {
 	edges: DfdEdge[];
 	viewport: Viewport;
 	passiveUpdate: number;
-	/** What the last fit produced, and for what canvas size. Kept for the session, never saved. */
-	fittedView: { viewport: Viewport; width: number; height: number } | null;
+	/** The viewport the last fit produced. Kept for the session, never saved. */
+	fittedView: Viewport | null;
 
 	/** Layout to apply on next syncFromModel (set before loading a model) */
 	pendingLayout: DiagramLayout | null;

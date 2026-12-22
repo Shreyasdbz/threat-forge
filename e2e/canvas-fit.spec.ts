@@ -108,3 +108,24 @@ test("a fitted diagram stays fitted when the canvas resizes until the user moves
 	await documents.getByRole("tab", { name: "Cloud Service" }).click();
 	await expect.poll(allInside).toBe(true);
 });
+
+test("returning to a fitted document after a resize matches Fit View", async ({ page }) => {
+	await page.setViewportSize({ width: 1280, height: 720 });
+	await page.goto("/app");
+	await page.getByRole("button", { name: "Try Cloud Service" }).click();
+	await waitForCanvasSettled(page, 5);
+	await page.getByTestId("btn-new-document").click();
+	await expect(page.locator(".react-flow__node-dfdElement")).toHaveCount(0);
+	await page.setViewportSize({ width: 1100, height: 720 });
+	await page
+		.getByRole("tablist", { name: "Open documents" })
+		.getByRole("tab", { name: "Cloud Service" })
+		.click();
+	await waitForCanvasSettled(page, 5);
+	const viewport = page.locator(".react-flow__viewport");
+	const transform = () => viewport.evaluate((element) => element.style.transform);
+	const returned = await transform();
+	await page.getByRole("button", { name: "Fit View" }).click();
+	await waitForCanvasSettled(page, 5);
+	expect(await transform()).toBe(returned);
+});

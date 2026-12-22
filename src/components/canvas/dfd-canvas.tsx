@@ -135,24 +135,17 @@ export function DfdCanvas() {
 	const fitDiagram = useCallback(async () => {
 		const activation = viewportActivation.current;
 		await fitViewFn(fitOptions);
-		const canvas = canvasRef.current;
-		if (activation !== viewportActivation.current || !canvas) return;
-		const { clientWidth: width, clientHeight: height } = canvas;
+		if (activation !== viewportActivation.current) return;
 		useCanvasStore.setState(({ nodes }) => ({
-			fittedView: nodes.length > 0 ? { viewport: getReactFlowViewport(), width, height } : null,
+			fittedView: nodes.length > 0 ? getReactFlowViewport() : null,
 		}));
 	}, [fitViewFn, getReactFlowViewport]);
 
 	/** Refits after a size change, but only while the view is still exactly what the last fit set. */
 	const refitDiagram = useEffectEvent(async () => {
-		const fitted = useCanvasStore.getState().fittedView;
-		const canvas = canvasRef.current;
 		if (
 			initializingViewport.current ||
-			!fitted ||
-			!canvas ||
-			(fitted.width === canvas.clientWidth && fitted.height === canvas.clientHeight) ||
-			!sameViewport(fitted.viewport, getReactFlowViewport())
+			!sameViewport(useCanvasStore.getState().fittedView, getReactFlowViewport())
 		)
 			return;
 		await fitDiagram();
