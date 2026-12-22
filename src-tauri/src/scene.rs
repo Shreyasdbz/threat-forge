@@ -1,6 +1,6 @@
 use crate::models::{Position, SequenceView, Size, ThreatModel};
 use base64::{engine::general_purpose::STANDARD, Engine};
-use read_fonts::{collections::IntSet, FontRef};
+use read_fonts::{collections::IntSet, FontRef, TableProvider};
 use resvg::{tiny_skia, usvg};
 use skera::{subset_font, Plan, SubsetFlags, DEFAULT_LAYOUT_FEATURES};
 use std::collections::HashMap;
@@ -32,6 +32,31 @@ fn inter_subset(characters: &IntSet<u32>) -> Result<Vec<u8>, &'static str> {
         &IntSet::all(),
     );
     subset_font(&font, &plan).map_err(|_| FONT_ERROR)
+}
+
+/// Advance width in Inter Medium, the face used for connector labels.
+fn text_width(text: &str, max_chars: usize, font_size: f64) -> f64 {
+    static FONT: OnceLock<Option<FontRef<'static>>> = OnceLock::new();
+    let font = FONT
+        .get_or_init(|| FontRef::new(include_bytes!("../assets/fonts/Inter-Medium.ttf")).ok())
+        .as_ref();
+    let tables = font.and_then(|font| {
+        let units = f64::from(font.head().ok()?.units_per_em());
+        Some((font.cmap().ok()?, font.hmtx().ok()?, units))
+    });
+    rendered_chars(text, max_chars)
+        .map(|ch| {
+            tables
+                .as_ref()
+                .and_then(|(cmap, hmtx, units)| {
+                    let advance = hmtx.advance(cmap.map_codepoint(ch)?)?;
+                    Some(f64::from(advance) / units)
+                })
+                // Characters outside Inter use a fallback face, and wide scripts fill the em.
+                .unwrap_or(1.0)
+                * font_size
+        })
+        .sum()
 }
 
 #[derive(Clone, Copy)]
@@ -74,6 +99,45 @@ impl Rect {
     }
 }
 
+/// Moves a label clear of `obstacles`, matching the editor canvas: the nearest free side of what it
+/// covers, then the nearest free side of the whole diagram.
+fn clear_label((x, y): (f64, f64), (width, height): (f64, f64), obstacles: &[Rect]) -> (f64, f64) {
+    const GAP: f64 = 6.0;
+    let overlaps = |(x, y): (f64, f64), rect: &Rect| {
+        x + width / 2.0 + GAP > rect.x
+            && x - width / 2.0 - GAP < rect.x + rect.width
+            && y + height / 2.0 + GAP > rect.y
+            && y - height / 2.0 - GAP < rect.y + rect.height
+    };
+    let blocking: Vec<_> = obstacles
+        .iter()
+        .filter(|rect| overlaps((x, y), rect))
+        .copied()
+        .collect();
+    if blocking.is_empty() {
+        return (x, y);
+    }
+    let outside = |rects: &[Rect]| {
+        let edge = |of: fn(&Rect) -> f64, pick: fn(f64, f64) -> f64| {
+            rects.iter().map(of).reduce(pick).unwrap_or_default()
+        };
+        let (clear_x, clear_y) = (width / 2.0 + GAP + 1.0, height / 2.0 + GAP + 1.0);
+        [
+            (edge(|r| r.x, f64::min) - clear_x, y),
+            (edge(|r| r.x + r.width, f64::max) + clear_x, y),
+            (x, edge(|r| r.y, f64::min) - clear_y),
+            (x, edge(|r| r.y + r.height, f64::max) + clear_y),
+        ]
+    };
+    let distance = |point: &(f64, f64)| (point.0 - x).hypot(point.1 - y);
+    let mut candidates = [outside(&blocking), outside(obstacles)].concat();
+    candidates.sort_by(|a, b| distance(a).total_cmp(&distance(b)));
+    candidates
+        .into_iter()
+        .find(|point| !obstacles.iter().any(|rect| overlaps(*point, rect)))
+        .unwrap_or((x, y))
+}
+
 struct Node<'a> {
     name: &'a str,
     caption: String,
@@ -83,6 +147,7 @@ struct Node<'a> {
     fill_opacity: f64,
     stroke_opacity: f64,
     kind: &'static str,
+    font: (f64, u16),
 }
 
 struct Edge<'a> {
@@ -277,6 +342,7 @@ impl<'a> Scene<'a> {
                 caption: String::new(),
                 rect,
                 kind: "boundary",
+                font: (13.0, 500),
                 fill: color(boundary.fill_color.as_deref(), "none"),
                 stroke: color(
                     boundary
@@ -296,6 +362,7 @@ impl<'a> Scene<'a> {
                 name: &group.name,
                 rect,
                 kind: "group",
+                font: (13.0, 500),
                 fill: "none",
                 stroke: color(
                     group
@@ -316,7 +383,24 @@ impl<'a> Scene<'a> {
                 "text" => "annotation",
                 _ => "process",
             };
+            let font = if kind == "annotation" {
+                let bold = element.font_weight.as_deref() == Some("bold");
+                let size = bounded(element.font_size.unwrap_or(14.0), 14.0, 4.0, 200.0);
+                (size, if bold { 600 } else { 400 })
+            } else {
+                (14.0, 600)
+            };
+            let rect = if kind == "annotation" && element.size.is_none() {
+                Rect {
+                    width: text_width(&element.name, usize::MAX, font.0) + 16.0,
+                    height: font.0 * 1.5 + 8.0,
+                    ..rect
+                }
+            } else {
+                rect
+            };
             nodes.push(Node {
+                font,
                 name: &element.name,
                 caption: if kind == "annotation" || rect.height < 44.0 {
                     String::new()
@@ -330,7 +414,14 @@ impl<'a> Scene<'a> {
                 },
                 rect,
                 kind,
-                fill: color(element.fill_color.as_deref(), "#ffffff"),
+                fill: color(
+                    element.fill_color.as_deref(),
+                    if kind == "annotation" {
+                        "#16181c"
+                    } else {
+                        "#ffffff"
+                    },
+                ),
                 stroke: color(element.stroke_color.as_deref(), "#a3a5a3"),
                 fill_opacity: opacity(element.fill_opacity),
                 stroke_opacity: opacity(element.stroke_opacity),
@@ -418,8 +509,18 @@ impl<'a> Scene<'a> {
         for node in &self.containers {
             node.draw(&mut shapes);
         }
-        for edge in &self.edges {
-            edge.draw(&mut shapes);
+        // Labels the user placed hold their position, so automatic labels work around them.
+        let components: Vec<_> = self.nodes.iter().map(|node| node.rect).collect();
+        let mut occupied = components.clone();
+        let (placed, automatic): (Vec<_>, Vec<_>) = self
+            .edges
+            .iter()
+            .partition(|edge| edge.offset != (0.0, 0.0));
+        for edge in placed {
+            occupied.extend(edge.draw(&mut shapes, &components));
+        }
+        for edge in automatic {
+            occupied.extend(edge.draw(&mut shapes, &occupied));
         }
         for node in &self.nodes {
             node.draw(&mut shapes);
@@ -568,22 +669,27 @@ impl Node<'_> {
         } else {
             6
         };
-        let label = shapes.text(
-            self.name,
-            if self.kind == "annotation" {
-                usize::MAX
-            } else {
-                (width / 8.0).floor().max(1.0) as usize
-            },
-        );
-        let (label_x, label_y, font_size, weight, anchor, ink) = if is_container {
-            (x + 30.0, y + 25.0, 13, 500, "start", "#505863")
+        if self.kind == "annotation" {
+            let label = shapes.text(self.name, usize::MAX);
+            let (size, weight) = self.font;
+            let _ = writeln!(
+                shapes.markup,
+                r#"<g class="annotation"><text x="{:.2}" y="{:.2}" font-size="{size}" font-weight="{weight}" fill="{}" fill-opacity="{:.3}">{label}</text></g>"#,
+                x + 8.0,
+                y + 4.0 + size * 1.1,
+                self.fill,
+                self.fill_opacity,
+            );
+            return;
+        }
+        let label = shapes.text(self.name, (width / 8.0).floor().max(1.0) as usize);
+        let (font_size, weight) = self.font;
+        let (label_x, label_y, anchor, ink) = if is_container {
+            (x + 30.0, y + 25.0, "start", "#505863")
         } else {
             (
                 x + width / 2.0,
                 y + height / 2.0 + if self.caption.is_empty() { 5.0 } else { -4.0 },
-                14,
-                600,
                 "middle",
                 "#16181c",
             )
@@ -620,66 +726,64 @@ impl Node<'_> {
 }
 
 impl Edge<'_> {
-    fn draw(&self, shapes: &mut SvgShapes) -> (f64, f64) {
-        let (x, y) = self.from.toward(self.to.center());
-        let (to_x, to_y) = self.to.toward(self.from.center());
-        let mid_x = (x + to_x) / 2.0;
-        let mid_y = (y + to_y) / 2.0;
+    /// Draws the connector and its label, and returns the label's bounds if it has one.
+    fn draw(&self, shapes: &mut SvgShapes, obstacles: &[Rect]) -> Option<Rect> {
+        const FONT_SIZE: f64 = 13.0;
+        const MAX_CHARS: usize = 80;
         let offset = self.lane as f64 * 36.0;
-        let (mut path, mut label_x, mut label_y, mut anchor) = if self.loops {
-            let (cx, _) = self.from.center();
-            let top = self.from.y;
-            (
-                format!(
-                    "M{:.2} {top:.2} C{:.2} {:.2} {:.2} {:.2} {:.2} {top:.2}",
-                    cx - 16.0,
-                    cx - 36.0,
-                    top - 54.0 - offset,
-                    cx + 36.0,
-                    top - 54.0 - offset,
-                    cx + 16.0
-                ),
-                cx,
-                top - 46.0 - offset * 0.75,
-                "middle",
-            )
-        } else if (to_y - y).abs() > (to_x - x).abs() {
-            let bend = mid_x + offset;
-            (
-                format!("M{x:.2} {y:.2} Q{bend:.2} {mid_y:.2} {to_x:.2} {to_y:.2}"),
-                mid_x
-                    + if self.lane == 0 {
-                        -7.0
-                    } else {
-                        offset / 2.0 + 7.0
-                    },
-                mid_y + 4.0 + self.lane.saturating_sub(1) as f64 * 14.0,
-                if self.lane == 0 { "end" } else { "start" },
-            )
+        let (cx, _) = self.from.center();
+        let top = self.from.y;
+        let ((x, y), (to_x, to_y)) = if self.loops {
+            ((cx - 16.0, top), (cx + 16.0, top))
         } else {
-            let bend = mid_y + offset;
             (
-                format!("M{x:.2} {y:.2} Q{mid_x:.2} {bend:.2} {to_x:.2} {to_y:.2}"),
-                mid_x,
-                mid_y + offset / 2.0 + if self.lane == 0 { -8.0 } else { 14.0 },
-                "middle",
+                self.from.toward(self.to.center()),
+                self.to.toward(self.from.center()),
             )
         };
-        if self.offset != (0.0, 0.0) {
-            label_x += self.offset.0;
-            label_y += self.offset.1;
-            anchor = "middle";
-            let (x, y, to_x, to_y) = if self.loops {
-                let (cx, _) = self.from.center();
-                (cx - 16.0, self.from.y, cx + 16.0, self.from.y)
+        let (mid_x, mid_y) = ((x + to_x) / 2.0, (y + to_y) / 2.0);
+        let (mut path, default_label) = if self.loops {
+            let peak = top - 54.0 - offset;
+            (
+                format!(
+                    "M{x:.2} {top:.2} C{:.2} {peak:.2} {:.2} {peak:.2} {to_x:.2} {top:.2}",
+                    cx - 36.0,
+                    cx + 36.0,
+                ),
+                (cx, top - 40.5 - offset * 0.75),
+            )
+        } else {
+            let (bend_x, bend_y) = if (to_y - y).abs() > (to_x - x).abs() {
+                (offset, 0.0)
             } else {
-                (x, y, to_x, to_y)
+                (0.0, offset)
             };
-            let control_x = 2.0 * label_x - (x + to_x) / 2.0;
-            let control_y = 2.0 * label_y - (y + to_y) / 2.0;
+            (
+                format!(
+                    "M{x:.2} {y:.2} Q{:.2} {:.2} {to_x:.2} {to_y:.2}",
+                    mid_x + bend_x,
+                    mid_y + bend_y,
+                ),
+                (mid_x + bend_x / 2.0, mid_y + bend_y / 2.0),
+            )
+        };
+        let size = (
+            text_width(self.name, MAX_CHARS, FONT_SIZE) + 16.0,
+            FONT_SIZE + 9.0,
+        );
+        let (label_x, label_y) = clear_label(
+            (
+                default_label.0 + self.offset.0,
+                default_label.1 + self.offset.1,
+            ),
+            size,
+            obstacles,
+        );
+        if self.offset != (0.0, 0.0) {
+            let control_x = 2.0 * label_x - mid_x;
+            let control_y = 2.0 * label_y - mid_y;
             path = format!("M{x:.2} {y:.2} Q{control_x:.2} {control_y:.2} {to_x:.2} {to_y:.2}");
         }
-        let label = shapes.text(self.name, 80);
         let dash = if self.dashed {
             r#" stroke-dasharray="6 4""#
         } else {
@@ -689,12 +793,26 @@ impl Edge<'_> {
             shapes.markup,
             r##"<path d="{path}" fill="none" stroke="#606973" stroke-width="1.25" marker-end="url(#arrow)"{dash}/>"##
         );
-        let text = format!(
-            r##"<text x="{label_x:.2}" y="{label_y:.2}" text-anchor="{anchor}" font-size="13" font-weight="500" fill="#505863">{label}</text>"##
+        let label = shapes.text(self.name, MAX_CHARS);
+        if label.is_empty() {
+            return None;
+        }
+        let bounds = Rect {
+            x: label_x - size.0 / 2.0,
+            y: label_y - size.1 / 2.0,
+            width: size.0,
+            height: size.1,
+        };
+        let _ = writeln!(
+            shapes.edge_labels,
+            r##"<rect x="{:.2}" y="{:.2}" width="{:.2}" height="{:.2}" rx="4" fill="#ffffff" stroke="#dcdfe3"/><text x="{label_x:.2}" y="{:.2}" text-anchor="middle" font-size="{FONT_SIZE}" font-weight="500" fill="#505863">{label}</text>"##,
+            bounds.x,
+            bounds.y,
+            bounds.width,
+            bounds.height,
+            label_y + FONT_SIZE * 0.35,
         );
-        shapes.edge_labels.push_str(&text);
-        shapes.edge_labels.push('\n');
-        (label_x, label_y)
+        Some(bounds)
     }
 }
 
@@ -783,7 +901,6 @@ fn png(svg: &str) -> Result<Vec<u8>, &'static str> {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use read_fonts::TableProvider;
 
     #[test]
     fn cloud_service_paints_full_annotation_and_flow_labels_after_node_fills() {
@@ -799,6 +916,70 @@ mod tests {
                 > svg.rfind("<g class=\"annotation\">").unwrap()
         );
         assert!(!scene.png().unwrap().is_empty());
+    }
+
+    #[test]
+    fn rendered_labels_clear_components_and_each_other() {
+        for source in [
+            include_str!("../../src/lib/architecture-starters/ai-application.thf"),
+            include_str!("../../src/lib/architecture-starters/cloud-service.thf"),
+            include_str!("../../src/lib/architecture-starters/data-platform.thf"),
+            include_str!("../../src/lib/architecture-starters/desktop-app.thf"),
+            include_str!("../../src/lib/architecture-starters/event-pipeline.thf"),
+            include_str!("../../tests/fixtures/thf/architecture-canonical-full.thf"),
+        ] {
+            let model: ThreatModel = serde_yaml::from_str(source).unwrap();
+            let scene = Scene::from_model(&model).unwrap();
+            let svg = scene.render_svg(false).unwrap();
+            let mut occupied: Vec<_> = scene.nodes.iter().map(|node| node.rect).collect();
+            let labels = svg.lines().filter(|line| line.starts_with("<rect x="));
+            let mut count = 0;
+            for label in labels.filter(|line| line.contains("<text")) {
+                let value = |name: &str| -> f64 {
+                    let rest = label.split(&format!(" {name}=\"")).nth(1).unwrap();
+                    rest.split('"').next().unwrap().parse().unwrap()
+                };
+                let label_rect = Rect {
+                    x: value("x"),
+                    y: value("y"),
+                    width: value("width"),
+                    height: value("height"),
+                };
+                assert!(
+                    occupied
+                        .iter()
+                        .all(|rect| label_rect.x >= rect.x + rect.width
+                            || label_rect.x + label_rect.width <= rect.x
+                            || label_rect.y >= rect.y + rect.height
+                            || label_rect.y + label_rect.height <= rect.y),
+                    "{} covers something: {label}",
+                    model.metadata.title
+                );
+                occupied.push(label_rect);
+                count += 1;
+            }
+            assert_eq!(count, scene.edges.len());
+        }
+    }
+
+    #[test]
+    fn annotations_render_as_plain_styled_text() {
+        let mut model: ThreatModel = serde_yaml::from_str(include_str!(
+            "../../src/lib/architecture-starters/cloud-service.thf"
+        ))
+        .unwrap();
+        let note = &mut model.elements[3];
+        note.font_size = Some(20.0);
+        note.font_weight = Some("bold".into());
+        note.fill_color = Some("#aa2200".into());
+        let svg = Scene::from_model(&model)
+            .unwrap()
+            .render_svg(false)
+            .unwrap();
+        let annotation = svg.split("<g class=\"annotation\">").nth(1).unwrap();
+        let annotation = annotation.split("</g>").next().unwrap();
+        assert!(annotation.contains(r##"font-size="20" font-weight="600" fill="#aa2200""##));
+        assert!(!annotation.contains("<rect"));
     }
 
     #[test]
@@ -822,14 +1003,15 @@ mod tests {
             lane: 0,
             offset: (0.0, 0.0),
         };
-        assert_eq!(edge.draw(&mut SvgShapes::default()), (60.0, 2.0));
+        let label = edge.draw(&mut SvgShapes::default(), &[]).unwrap();
+        assert_eq!(label.center(), (60.0, 10.0));
         edge.offset = (12.0, 20.0);
         let mut shapes = SvgShapes::default();
-        assert_eq!(edge.draw(&mut shapes), (72.0, 22.0));
+        let label = edge.draw(&mut shapes, &[]).unwrap();
+        assert_eq!(label.center(), (72.0, 30.0));
         assert!(shapes
             .markup
-            .contains("M20.00 10.00 Q84.00 34.00 100.00 10.00"));
-        assert!(shapes.edge_labels.contains("<text x=\"72.00\" y=\"22.00\""));
+            .contains("M20.00 10.00 Q84.00 50.00 100.00 10.00"));
     }
 
     #[test]
@@ -868,7 +1050,7 @@ mod tests {
                 .unwrap()
         };
         let mut shapes = SvgShapes::default();
-        scene.edges[0].draw(&mut shapes);
+        scene.edges[0].draw(&mut shapes, &[]);
         let measured = parse_svg(&format!(
             r#"<svg xmlns="http://www.w3.org/2000/svg" width="1" height="1"><g font-family="{INTER_FAMILY}, sans-serif">{}</g></svg>"#,
             shapes.edge_labels
