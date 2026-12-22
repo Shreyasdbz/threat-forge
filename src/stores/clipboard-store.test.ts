@@ -1,6 +1,7 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import type { ThreatModel } from "@/types/threat-model";
 import { useCanvasStore } from "./canvas-store";
+import { selectedGraphItems } from "./canvas-store-factory";
 import { useClipboardStore } from "./clipboard-store";
 import { useHistoryStore } from "./history-store";
 import { useModelStore } from "./model-store";
@@ -373,6 +374,52 @@ describe("clipboard-store", () => {
 			expect(useHistoryStore.getState().past).toHaveLength(0);
 			useClipboardStore.getState().paste();
 			expect(useHistoryStore.getState().past).toHaveLength(1);
+		});
+
+		it("deletes only the latest pasted components, preserving earlier copies and flows", () => {
+			setupCanvas();
+			const canvas = useCanvasStore.getState();
+			canvas.onNodesChange([
+				{ type: "select", id: "el-1", selected: true },
+				{ type: "select", id: "el-2", selected: true },
+			]);
+			const clipboard = useClipboardStore.getState();
+			clipboard.copySelected();
+			clipboard.paste();
+			canvas.syncFromModel();
+			canvas.onEdgesChange([{ type: "select", id: "flow-2", selected: true }]);
+			clipboard.paste();
+			canvas.syncFromModel();
+
+			const copies = ["comp-6", "comp-7"];
+			expect(copies).toContain(useModelStore.getState().selectedElementId);
+			expect(selectedGraphItems(useCanvasStore.getState(), null)).toEqual({
+				nodes: copies,
+				edges: [],
+			});
+			canvas.deleteSelected();
+			const remaining = useModelStore.getState().model;
+			expect(remaining?.elements.map((el) => el.id)).toEqual([
+				"el-1",
+				"el-2",
+				"el-3",
+				"comp-4",
+				"comp-5",
+			]);
+			expect(remaining?.data_flows.map((flow) => flow.id)).toEqual(["flow-1", "flow-2", "flow-3"]);
+		});
+
+		it("inspects a pasted boundary when it is the only copy", () => {
+			setupCanvas();
+			selectNodes("boundary-1");
+			useClipboardStore.getState().copySelected();
+			useClipboardStore.getState().paste();
+			useCanvasStore.getState().syncFromModel();
+			expect(useModelStore.getState().selectedBoundaryId).toBe("boundary-2");
+			expect(selectedGraphItems(useCanvasStore.getState(), null)).toEqual({
+				nodes: ["boundary-2"],
+				edges: [],
+			});
 		});
 
 		it("selects only pasted nodes after paste", () => {
