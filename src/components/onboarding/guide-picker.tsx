@@ -9,11 +9,9 @@ import { useOnboardingStore } from "@/stores/onboarding-store";
 export function GuidePicker({ onClose }: { onClose: () => void }) {
 	const completedGuideIds = useOnboardingStore((s) => s.completedGuideIds);
 	const startGuide = useOnboardingStore((s) => s.startGuide);
-	const resetGuide = useOnboardingStore((s) => s.resetGuide);
 
 	const handleStart = (guideId: string) => {
-		resetGuide(guideId);
-		startGuide(guideId);
+		startGuide(guideId, { replay: true });
 		onClose();
 	};
 

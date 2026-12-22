@@ -100,6 +100,13 @@ describe("onboarding-store", () => {
 		expect(useOnboardingStore.getState().activeGuide).toBeNull();
 	});
 
+	it("replays a dismissed showOnce guide and keeps it dismissed for automatic starts", () => {
+		useOnboardingStore.setState({ dismissedGuideIds: ["dfd-basics"] });
+		useOnboardingStore.getState().startGuide("dfd-basics", { replay: true });
+		expect(useOnboardingStore.getState().activeGuide?.id).toBe("dfd-basics");
+		expect(useOnboardingStore.getState().dismissedGuideIds).toContain("dfd-basics");
+	});
+
 	it("re-shows a completed showOnce:false guide (stride-analysis)", () => {
 		useOnboardingStore.getState().startGuide("stride-analysis");
 		const steps = useOnboardingStore.getState().activeGuide?.steps.length ?? 0;
