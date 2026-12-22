@@ -87,6 +87,7 @@ export function ThreatsTab() {
 					data-testid="btn-stride-analyze"
 					variant="secondary"
 					disabled={!hasElements || isAnalyzing}
+					focusableWhenDisabled={isAnalyzing}
 					onClick={() => void analyzeThreats()}
 					className="h-editor-control rounded-editor-control text-editor-footnote"
 				>
