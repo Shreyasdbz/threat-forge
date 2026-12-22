@@ -1,7 +1,7 @@
 import type { Page } from "@playwright/test";
 import { THEME_PRESETS } from "@/lib/themes/presets";
 import { TIPS } from "@/lib/tips";
-import { expect, test } from "./fixtures";
+import { addPaletteItem, createModel, expect, test } from "./fixtures";
 import { assertNoSeriousAccessibilityViolations, scanAccessibility } from "./support/accessibility";
 import { installDeterministicClock } from "./support/base";
 import { openDocument } from "./support/interactions";
@@ -49,6 +49,38 @@ test("React Flow attribution clears the minimap and controls and passes contrast
 			await expect(settings).toBeHidden();
 			await expect(page.locator("html")).toHaveAttribute("data-theme-preset", preset.id);
 			const scan = await scanAccessibility(page, { include: [".react-flow__attribution a"] });
+			expect(
+				[...scan.violations, ...scan.incomplete].filter(({ id }) => id === "color-contrast"),
+			).toEqual([]);
+			expect(scan.passes.find(({ id }) => id === "color-contrast")?.nodes).toHaveLength(1);
+		});
+	}
+});
+
+test("a threat's element link passes contrast in every theme", async ({ page }) => {
+	await page.goto("/app");
+	await createModel(page);
+	await addPaletteItem(page, "palette-item-web-server");
+	await page.getByTestId("tab-threats").click();
+	await page.getByTestId("btn-stride-analyze").click();
+	const inspector = page.getByTestId("right-panel");
+	await inspector.getByRole("button", { name: /Spoofing of Web Server/ }).click();
+	const link = inspector.getByRole("button", { name: "Element", exact: true });
+	await expect(link).toBeVisible();
+	await link.evaluate((element) => element.setAttribute("data-contrast-target", ""));
+	const settings = page.getByTestId("settings-dialog");
+	for (const preset of Object.values(THEME_PRESETS)) {
+		await test.step(preset.name, async () => {
+			await page.getByTestId("btn-settings-dialog").click();
+			await settings.getByRole("button", { name: "Appearance", exact: true }).click();
+			await settings
+				.getByRole("button", { name: preset.mode === "dark" ? "Dark" : "Light", exact: true })
+				.click();
+			await settings.getByRole("button", { name: preset.name, exact: true }).click();
+			await page.keyboard.press("Escape");
+			await expect(settings).toBeHidden();
+			await expect(page.locator("html")).toHaveAttribute("data-theme-preset", preset.id);
+			const scan = await scanAccessibility(page, { include: ["[data-contrast-target]"] });
 			expect(
 				[...scan.violations, ...scan.incomplete].filter(({ id }) => id === "color-contrast"),
 			).toEqual([]);
