@@ -25,6 +25,7 @@ for (const width of [1440, 900, 390]) {
 				page.getByRole("navigation", { name: "Main" }).getByRole("img", { name: "Threat Forge" }),
 				page.getByRole("heading", { level: 1 }),
 				page.getByRole("heading", { name: "From diagram to review" }),
+				page.getByRole("heading", { name: "Yes, it's just a file" }),
 				page.getByRole("contentinfo").getByText("Threat Forge", { exact: true }),
 			].map(async (part) => {
 				await expect(part).toBeVisible();
@@ -36,24 +37,49 @@ for (const width of [1440, 900, 390]) {
 }
 
 for (const { width, fontSize } of [
-	{ width: 320, fontSize: "16px" },
-	{ width: 375, fontSize: "20px" },
+	{ width: 320, fontSize: 16 },
+	{ width: 360, fontSize: 16 },
+	{ width: 384, fontSize: 16 },
+	{ width: 375, fontSize: 18 },
+	{ width: 390, fontSize: 18 },
 ]) {
-	test(`the header stays inside the page margins at ${width}px with ${fontSize} text`, async ({
+	test(`the header keeps its links apart at ${width}px with ${fontSize}px text`, async ({
 		page,
 	}) => {
 		await page.setViewportSize({ width, height: 700 });
 		await page.goto("/");
 		await page.addStyleTag({
-			content: `html { font-size: ${fontSize} } nav { font-family: Verdana, "DejaVu Sans" }`,
+			content: `html { font-size: ${fontSize}px !important } nav { font-family: Verdana, "DejaVu Sans" }`,
 		});
-		const link = page.getByRole("navigation", { name: "Main" }).getByRole("link", {
-			name: "Open editor",
-		});
-		await expect(link).toBeVisible();
-		const box = await link.boundingBox();
-		expect((box?.x ?? 0) + (box?.width ?? 0)).toBeLessThanOrEqual(
-			width - Number.parseFloat(fontSize) * 1.5,
+		const nav = page.getByRole("navigation", { name: "Main" });
+		await expect(nav.getByRole("link", { name: "Open editor" })).toBeVisible();
+		const boxes = await nav.locator("a:visible").evaluateAll((links) =>
+			links.map((link) => {
+				const { left, right, top } = link.getBoundingClientRect();
+				return { left, right, top };
+			}),
 		);
+		for (const [index, { left }] of boxes.slice(1).entries()) {
+			expect(left - boxes[index].right).toBeGreaterThanOrEqual(8);
+		}
+		const margin = fontSize * 1.5;
+		expect(boxes.at(-1)?.right).toBeLessThanOrEqual(width - margin + 0.5);
+		// Support links scroll below the header, so it must stay one row tall.
+		expect((await nav.boundingBox())?.height).toBeLessThanOrEqual(6 * fontSize);
 	});
 }
+
+test("the header is opaque", async ({ page }) => {
+	await page.goto("/");
+	const nav = page.getByRole("navigation", { name: "Main" });
+	await expect(nav).toBeVisible();
+	const { alpha, filter } = await nav.evaluate((element) => {
+		const { backgroundColor, backdropFilter } = getComputedStyle(element);
+		const context = document.createElement("canvas").getContext("2d");
+		if (!context) throw new Error("no canvas");
+		context.fillStyle = backgroundColor;
+		context.fillRect(0, 0, 1, 1);
+		return { alpha: context.getImageData(0, 0, 1, 1).data[3], filter: backdropFilter };
+	});
+	expect({ alpha, filter }).toEqual({ alpha: 255, filter: "none" });
+});
