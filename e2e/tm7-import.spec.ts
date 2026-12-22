@@ -58,7 +58,7 @@ test.describe("importer unavailable", () => {
 				},
 				{ channel: "console.error", pattern: /^Failed to load resource: net::ERR_FAILED$/ },
 			],
-			{ option: true },
+			{ scope: "test" },
 		],
 	});
 
