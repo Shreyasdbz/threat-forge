@@ -1,6 +1,6 @@
 import { ReactFlowProvider } from "@xyflow/react";
 import { LucideProvider } from "lucide-react";
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { useStore } from "zustand";
 import { useAutosave } from "@/hooks/use-autosave";
 import { useCloseGuard } from "@/hooks/use-close-guard";
@@ -123,13 +123,18 @@ export function AppLayout() {
 		};
 	}, [fontSize]);
 
+	// A medium window caps the rendered width, so drags start from what is on screen.
+	const libraryRef = useRef<HTMLElement>(null);
+	const inspectorRef = useRef<HTMLElement>(null);
 	const handleLeftResize = useCallback((delta: number) => {
-		const current = useUiStore.getState().leftPanelWidth;
+		const { leftPanelWidth } = useUiStore.getState();
+		const current = Math.min(leftPanelWidth, libraryRef.current?.offsetWidth ?? leftPanelWidth);
 		useUiStore.getState().setLeftPanelWidth(current + delta);
 	}, []);
 
 	const handleRightResize = useCallback((delta: number) => {
-		const current = useUiStore.getState().rightPanelWidth;
+		const { rightPanelWidth } = useUiStore.getState();
+		const current = Math.min(rightPanelWidth, inspectorRef.current?.offsetWidth ?? rightPanelWidth);
 		useUiStore.getState().setRightPanelWidth(current - delta);
 	}, []);
 
@@ -163,8 +168,9 @@ export function AppLayout() {
 						{/* Left sidebar — Component palette */}
 						{!interviewVisible && (
 							<aside
+								ref={libraryRef}
 								id="editor-library"
-								className={`${activeDocumentId && compactPanel === "library" ? "block" : "hidden"} ${leftPanelOpen ? "md:block" : "md:hidden"} ${bothPanelsOpen && preferredPanel === "inspector" ? "md:max-xl:hidden" : ""} absolute inset-y-0 left-0 z-20 w-full max-w-80 overflow-y-auto border-r border-editor-separator bg-editor-grouped-background shadow-lg md:relative md:z-auto md:w-(--pane-width) md:max-w-none md:shrink-0 md:overflow-visible md:shadow-none`}
+								className={`${activeDocumentId && compactPanel === "library" ? "block" : "hidden"} ${leftPanelOpen ? "md:block" : "md:hidden"} ${bothPanelsOpen && preferredPanel === "inspector" ? "md:max-xl:hidden" : ""} absolute inset-y-0 left-0 z-20 w-full max-w-80 overflow-y-auto border-r border-editor-separator bg-editor-grouped-background shadow-lg md:relative md:z-auto md:w-(--pane-width) md:max-w-none md:max-xl:max-w-[calc(100vw-28rem)] md:shrink-0 md:overflow-visible md:shadow-none`}
 								style={{ "--pane-width": `${leftPanelWidth}px` } as React.CSSProperties}
 							>
 								<ComponentPalette />
@@ -204,8 +210,9 @@ export function AppLayout() {
 						{/* Right panel — Properties / Threats */}
 						{!interviewVisible && (
 							<aside
+								ref={inspectorRef}
 								id="editor-inspector"
-								className={`${activeDocumentId && compactPanel === "inspector" ? "block" : "hidden"} ${rightPanelOpen ? "md:block" : "md:hidden"} ${bothPanelsOpen && preferredPanel === "library" ? "md:max-xl:hidden" : ""} absolute inset-y-0 right-0 z-20 w-full max-w-80 border-l border-editor-separator bg-editor-grouped-background shadow-lg md:relative md:z-auto md:w-(--pane-width) md:max-w-none md:shrink-0 md:shadow-none`}
+								className={`${activeDocumentId && compactPanel === "inspector" ? "block" : "hidden"} ${rightPanelOpen ? "md:block" : "md:hidden"} ${bothPanelsOpen && preferredPanel === "library" ? "md:max-xl:hidden" : ""} absolute inset-y-0 right-0 z-20 w-full max-w-80 border-l border-editor-separator bg-editor-grouped-background shadow-lg md:relative md:z-auto md:w-(--pane-width) md:max-w-none md:max-xl:max-w-[calc(100vw-28rem)] md:shrink-0 md:shadow-none`}
 								style={{ "--pane-width": `${rightPanelWidth}px` } as React.CSSProperties}
 							>
 								<div className="hidden md:block">
