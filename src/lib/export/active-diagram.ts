@@ -20,14 +20,24 @@ export function presentActiveDiagram() {
 	if (diagram) useUiStore.getState().openPresentation(diagram);
 }
 
+let exportAttempt = 0;
+
+export function clearDiagramExportError() {
+	exportAttempt++;
+	useUiStore.getState().setDiagramExportError(null);
+}
+
 export async function exportActiveDiagram(format: DiagramFormat) {
 	const diagram = activeDiagram();
 	if (!diagram) return;
-	const { setDiagramExportError } = useUiStore.getState();
-	setDiagramExportError(null);
+	clearDiagramExportError();
+	const attempt = exportAttempt;
 	try {
 		await saveDiagram(diagram.model, format, diagram.diagramId);
 	} catch {
-		setDiagramExportError(`The ${format.toUpperCase()} export could not be saved.`);
+		if (attempt === exportAttempt)
+			useUiStore
+				.getState()
+				.setDiagramExportError(`The ${format.toUpperCase()} export could not be saved.`);
 	}
 }
