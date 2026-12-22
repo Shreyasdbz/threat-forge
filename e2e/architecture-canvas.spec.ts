@@ -507,7 +507,10 @@ for (const width of [1280, 390]) {
 		await expect(page.getByTestId("tab-properties")).toHaveAttribute("aria-selected", "true");
 		await hideInspector();
 
-		await page.getByTestId("flow-label-flow-1").click({ button: "right" });
+		const flow = page.getByTestId("flow-label-flow-1");
+		await flow.click();
+		await expect(inspector).toBeHidden();
+		await flow.click({ button: "right" });
 		await page.getByRole("menuitem", { name: "Edit Properties" }).click();
 		await expect(inspector).toBeVisible();
 		await expect(page.getByTestId("tab-properties")).toHaveAttribute("aria-selected", "true");
