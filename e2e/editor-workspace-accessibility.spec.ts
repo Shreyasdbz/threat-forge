@@ -345,3 +345,18 @@ for (const [panel, toggle, handleSide] of [
 		expect((await aside.boundingBox())?.width).toBeCloseTo(widest - 50, -1);
 	});
 }
+
+test("a tour started with no document open leaves the panels alone", async ({ page }) => {
+	await page.setViewportSize({ width: 390, height: 700 });
+	await page.goto("/app");
+	await page.getByTestId("btn-guide-picker").click();
+	await page.getByRole("button", { name: /Welcome/ }).click();
+	const tooltip = page.getByTestId("guide-tooltip");
+	while (await tooltip.isVisible()) {
+		await tooltip.getByRole("button", { name: /Next|Done/ }).click();
+	}
+	await page.getByTestId("btn-empty-new").click();
+	await expect(page.getByTestId("canvas-area")).toBeVisible();
+	await expect(page.locator("#editor-inspector")).toBeHidden();
+	await expect(page.locator("#editor-library")).toBeHidden();
+});
