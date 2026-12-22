@@ -209,6 +209,10 @@ describe("TopMenuBar shared dialogs", () => {
 		vi.mocked(saveDiagram).mockResolvedValueOnce(false);
 		await act(() => exportActiveDiagram("svg"));
 		expect(screen.getByRole("alert")).toBeInTheDocument();
+		vi.mocked(saveDiagram).mockResolvedValueOnce(true);
+		await act(() => exportActiveDiagram("svg"));
+		expect(screen.queryByRole("alert")).not.toBeInTheDocument();
+		await act(() => exportActiveDiagram("svg"));
 		act(() => {
 			presentActiveDiagram();
 			useUiStore.getState().setToursOpen(true);

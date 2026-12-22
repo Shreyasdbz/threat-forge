@@ -185,5 +185,10 @@ describe("ThreatsTab context menu", () => {
 				"Copy failed: Allow clipboard access and try again.",
 			);
 		});
+
+		mockedCopyTextToClipboard.mockResolvedValue(undefined);
+		fireEvent.contextMenu(screen.getByText("SQL Injection on payment queries"));
+		fireEvent.click(await screen.findByText("Copy as YAML"));
+		await vi.waitFor(() => expect(useUiStore.getState().actionError).toBeNull());
 	});
 });
