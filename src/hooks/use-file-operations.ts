@@ -203,6 +203,7 @@ export function useFileOperations() {
 				}
 				return true;
 			} catch (err) {
+				if (id && useDocumentRegistry.getState().getDocumentStores(id) !== stores) return false;
 				const message = err instanceof Error ? err.message : String(err);
 				useUiStore.getState().reportActionError("Save", message, saving, automatic);
 				return false;
