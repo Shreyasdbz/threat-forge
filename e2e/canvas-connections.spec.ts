@@ -349,3 +349,66 @@ test.describe("Canvas pointer connections", () => {
 		expect(content).not.toContain("source_handle: right-source");
 	});
 });
+
+test("components connect by keyboard from their menu", async ({ page }) => {
+	await page.goto("/app");
+	const chooser = page.waitForEvent("filechooser");
+	await page.getByTestId("btn-open").click();
+	const workers = Array.from(
+		{ length: 14 },
+		(_, i) =>
+			`  - { id: worker-${i}, type: process, name: Worker, position: { x: ${(i % 7) * 260}, y: ${i < 7 ? 200 : 360} } }\n`,
+	).join("");
+	await (await chooser).setFiles({
+		name: "workers.thf",
+		mimeType: "text/yaml",
+		buffer: Buffer.from(`version: "1.0"
+metadata:
+  title: Workers
+  created: 2026-01-04
+  modified: 2026-01-04
+elements:
+  - { id: queue, type: process, name: Queue, position: { x: 0, y: 0 } }
+  - { id: note, type: text, name: Reminder, position: { x: 400, y: 0 } }
+${workers}data_flows: []
+`),
+	});
+	const queue = page.locator('.react-flow__node[data-id="queue"]');
+	const edges = page.locator(".react-flow__edge");
+	await expect(queue).toBeVisible();
+
+	await queue.focus();
+	await page.keyboard.press("Shift+F10");
+	const actions = page.getByRole("menu", { name: "Context actions" });
+	await expect(actions.getByRole("menuitem", { name: "Edit" })).toBeFocused();
+	await page.keyboard.press("ArrowDown");
+	await page.keyboard.press("ArrowDown");
+	await expect(actions.getByRole("menuitem", { name: "Connect to…" })).toBeFocused();
+	await page.keyboard.press("Enter");
+
+	const targets = page.getByRole("menu", { name: "Connect to" });
+	await expect(targets.getByRole("menuitem", { name: "Worker" })).toHaveCount(14);
+	await expect(targets.getByRole("menuitem", { name: "Reminder" })).toHaveCount(0);
+	await page.keyboard.press("End");
+	const last = targets.getByRole("menuitem").last();
+	await expect(last).toBeFocused();
+	await expect(last).toBeInViewport({ ratio: 1 });
+	await page.keyboard.press("Enter");
+
+	await expect(targets).toBeHidden();
+	await expect(queue).toBeFocused();
+	await expect(edges).toHaveCount(1);
+	const edge = page.getByLabel("Edge from queue to worker-13");
+	await edge.focus();
+	await page.keyboard.press("Shift+F10");
+	await expect(actions.getByRole("menuitem", { name: "Reverse" })).toBeVisible();
+	await page.keyboard.press("Escape");
+	await expect(edge).toBeFocused();
+	await page.keyboard.press("ControlOrMeta+z");
+	await expect(edges).toHaveCount(0);
+
+	await page.keyboard.press("ControlOrMeta+Shift+l");
+	await queue.click({ button: "right" });
+	await expect(actions.getByRole("menuitem", { name: "Edit" })).toBeVisible();
+	await expect(actions.getByRole("menuitem", { name: "Connect to…" })).toHaveCount(0);
+});

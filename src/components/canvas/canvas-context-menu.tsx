@@ -1,11 +1,13 @@
-import { ArrowLeftRight, Copy, Pencil, Shield, Trash2 } from "lucide-react";
+import { ArrowLeftRight, Copy, Pencil, Shield, Spline, Trash2 } from "lucide-react";
 import { useCallback, useEffect, useLayoutEffect, useRef } from "react";
 import { createPortal } from "react-dom";
 import { cn } from "@/lib/utils";
 
 interface ContextMenuItem {
+	/** Tells items with the same label apart. */
+	id?: string;
 	label: string;
-	icon: React.ComponentType<{ className?: string }>;
+	icon?: React.ComponentType<{ className?: string }>;
 	onClick: () => void;
 	variant?: "danger";
 }
@@ -13,12 +15,20 @@ interface ContextMenuItem {
 interface CanvasContextMenuProps {
 	x: number;
 	y: number;
+	label?: string;
 	items: ContextMenuItem[];
 	onClose: () => void;
 	trigger?: Element | null;
 }
 
-export function CanvasContextMenu({ x, y, items, onClose, trigger }: CanvasContextMenuProps) {
+export function CanvasContextMenu({
+	x,
+	y,
+	label = "Context actions",
+	items,
+	onClose,
+	trigger,
+}: CanvasContextMenuProps) {
 	const menuRef = useRef<HTMLDivElement>(null);
 	const returnFocus = useRef<Element | null>(null);
 
@@ -72,7 +82,7 @@ export function CanvasContextMenu({ x, y, items, onClose, trigger }: CanvasConte
 					: event.key === "End"
 						? choices.length - 1
 						: (index + (event.key === "ArrowDown" ? 1 : -1) + choices.length) % choices.length;
-			choices[next]?.focus({ preventScroll: true });
+			choices[next]?.focus();
 		}
 	}
 
@@ -80,15 +90,15 @@ export function CanvasContextMenu({ x, y, items, onClose, trigger }: CanvasConte
 		<div
 			ref={menuRef}
 			role="menu"
-			aria-label="Context actions"
+			aria-label={label}
 			onKeyDown={handleKeyDown}
-			className="fixed z-50 min-w-40 rounded-editor-panel border border-editor-separator bg-editor-raised py-1 shadow-editor-popover"
+			className="fixed z-50 max-h-80 min-w-40 max-w-64 overflow-y-auto rounded-editor-panel border border-editor-separator bg-editor-raised py-1 shadow-editor-popover"
 			style={{ left: x, top: y }}
 		>
 			{items.map((item) => (
 				<button
 					type="button"
-					key={item.label}
+					key={item.id ?? item.label}
 					role="menuitem"
 					data-variant={item.variant}
 					tabIndex={-1}
@@ -103,8 +113,8 @@ export function CanvasContextMenu({ x, y, items, onClose, trigger }: CanvasConte
 						item.onClick();
 					}}
 				>
-					<item.icon className="h-3.5 w-3.5" />
-					{item.label}
+					{item.icon && <item.icon className="h-3.5 w-3.5 shrink-0" />}
+					<span className="truncate">{item.label}</span>
 				</button>
 			))}
 		</div>,
@@ -118,17 +128,21 @@ export function buildNodeMenuItems({
 	onDelete,
 	onDuplicate,
 	onViewThreats,
+	onConnect,
 	isTextAnnotation,
 }: {
 	onEditProperties: () => void;
 	onDelete: () => void;
 	onDuplicate: () => void;
 	onViewThreats: () => void;
+	/** Absent while the canvas is locked. */
+	onConnect?: () => void;
 	isTextAnnotation?: boolean;
 }): ContextMenuItem[] {
 	const items: ContextMenuItem[] = [{ label: "Edit", icon: Pencil, onClick: onEditProperties }];
 	if (!isTextAnnotation) {
 		items.push({ label: "View threats", icon: Shield, onClick: onViewThreats });
+		if (onConnect) items.push({ label: "Connect to…", icon: Spline, onClick: onConnect });
 	}
 	items.push({ label: "Duplicate", icon: Copy, onClick: onDuplicate });
 	items.push({ label: "Delete", icon: Trash2, onClick: onDelete, variant: "danger" });
