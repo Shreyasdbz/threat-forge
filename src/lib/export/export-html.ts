@@ -213,6 +213,11 @@ function renderDiagram(model: ThreatModel): string {
 	</div>`;
 }
 
+/** A longer piece of text under a cell's main line, or nothing when there is none. */
+function renderNote(text: string | undefined): string {
+	return text?.trim() ? `<div class="note">${escapeHtml(text)}</div>` : "";
+}
+
 /** Render the threat table. */
 function renderThreatTable(threats: Threat[], model: ThreatModel): string {
 	if (threats.length === 0) return "<p>No threats identified.</p>";
@@ -233,18 +238,21 @@ function renderThreatTable(threats: Threat[], model: ThreatModel): string {
 		const catColor = STRIDE_COLORS[t.category] ?? "#6b7280";
 		const targetEl = t.element ? elementMap.get(t.element) : undefined;
 		const targetFlow = t.flow ? flowMap.get(t.flow) : undefined;
-		const target = targetEl?.name ?? targetFlow?.name ?? "";
+		const flowEnds = targetFlow
+			? [targetFlow.from, targetFlow.to].map((id) => elementMap.get(id)?.name || id).join(" → ")
+			: "—";
+		const target = targetEl?.name || targetEl?.id || targetFlow?.name || flowEnds;
 		const mitStatus = t.mitigation
 			? (MITIGATION_LABELS[t.mitigation.status] ?? t.mitigation.status)
 			: "None";
 
 		rows += `<tr>
 			<td>${escapeHtml(t.id)}</td>
-			<td>${escapeHtml(t.title)}</td>
+			<td>${escapeHtml(t.title)}${renderNote(t.description)}</td>
 			<td><span class="badge" style="background:${catColor}">${escapeHtml(t.category)}</span></td>
 			<td><span class="badge" style="background:${colors.bg};color:${colors.text}">${escapeHtml(t.severity)}</span></td>
 			<td>${escapeHtml(target)}</td>
-			<td>${escapeHtml(mitStatus)}</td>
+			<td>${escapeHtml(mitStatus)}${renderNote(t.mitigation?.description)}</td>
 		</tr>\n`;
 	}
 
@@ -453,10 +461,12 @@ table {
 }
 th, td {
 	text-align: left;
+	vertical-align: top;
 	padding: 0.5rem 0.75rem;
 	border-bottom: 1px solid var(--border);
 }
 th { background: var(--surface-2); font-weight: 600; font-size: 0.75rem; text-transform: uppercase; letter-spacing: 0.05em; color: var(--text-muted); }
+.note { margin-top: 0.25rem; color: var(--text-muted); white-space: pre-wrap; overflow-wrap: anywhere; }
 tr:last-child td { border-bottom: none; }
 tr:hover td { background: rgba(56, 189, 248, 0.05); }
 
