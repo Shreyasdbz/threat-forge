@@ -447,7 +447,7 @@ function ThreatEditor({ threat }: { threat: Threat }) {
 					value={threat.description}
 					onChange={(e) => updateThreat(threat.id, { description: e.target.value })}
 					rows={3}
-					className="w-full resize-none rounded border border-border bg-background px-2 py-1 text-editor-caption focus:border-primary focus:outline-none"
+					className="field-sizing-content min-h-[calc(3lh+0.5rem+2px)] w-full resize-none rounded border border-border bg-background px-2 py-1 text-editor-caption focus:border-primary focus:outline-none"
 				/>
 			</FieldGroup>
 
@@ -493,7 +493,7 @@ function ThreatEditor({ threat }: { threat: Threat }) {
 					onChange={(e) => handleMitigationChange({ description: e.target.value })}
 					rows={2}
 					placeholder="Describe the mitigation approach..."
-					className="w-full resize-none rounded border border-border bg-background px-2 py-1 text-editor-caption placeholder:text-muted-foreground/50 focus:border-primary focus:outline-none"
+					className="field-sizing-content min-h-[calc(2lh+0.5rem+2px)] w-full resize-none rounded border border-border bg-background px-2 py-1 text-editor-caption placeholder:text-muted-foreground/50 focus:border-primary focus:outline-none"
 				/>
 			</FieldGroup>
 
