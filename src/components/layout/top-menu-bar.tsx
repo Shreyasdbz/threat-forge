@@ -109,7 +109,7 @@ export function TopMenuBar() {
 	return (
 		<header
 			data-testid="top-menu-bar"
-			className="flex min-h-12 shrink-0 flex-wrap items-center gap-x-2 border-b border-editor-line bg-editor-surface px-4 py-1"
+			className="flex min-h-12 shrink-0 flex-wrap items-center gap-x-2 border-b border-editor-line bg-editor-surface px-4 py-1 lg:flex-nowrap"
 		>
 			{/* App title / branding */}
 			<div className="flex min-w-0 basis-full items-center gap-2 sm:basis-auto">
