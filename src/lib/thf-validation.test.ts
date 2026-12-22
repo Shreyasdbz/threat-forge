@@ -532,10 +532,24 @@ describe("unsupported file versions", () => {
 		["0.9", "Unsupported file version."],
 		["latest", "Unsupported file version."],
 		["99999.0", "Unsupported file version."],
+		["10000.0", "Unsupported file version."],
+		["+9.0", "Unsupported file version."],
 		["", "Unsupported file version."],
 	])("explains version %j before anything else in the file", (version, message) => {
 		const error = catchValidationError(() => readThreatModelText(`version: "${version}"\n`));
 		expect(error.kind).toBe("unsupported-version");
 		expect(error.message).toBe(message);
+	});
+
+	it.each([
+		["missing", ""],
+		["unquoted", "version: 9.0\n"],
+	])("still rejects a %s version", (_case, version) => {
+		const error = catchValidationError(() =>
+			readThreatModelText(
+				`${version}metadata: { title: T, author: A, created: 2026-01-04, modified: 2026-01-04 }\n`,
+			),
+		);
+		expect(error.message).toBe("version is missing or is not text.");
 	});
 });

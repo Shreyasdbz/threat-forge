@@ -64,8 +64,8 @@ export class ThfValidationError extends Error {
 }
 
 /**
- * Parse and validate `.thf` text the way the desktop reader does: parse, narrow the shape, then run
- * the version and reference checks. Returns the parsed object unchanged (unknown fields intact) or
+ * Parse and validate `.thf` text the way the desktop reader does: parse, check a text version, narrow
+ * the shape, then run the reference checks. Returns the parsed object unchanged (unknown fields intact) or
  * throws a `ThfValidationError`.
  *
  * This is the single browser read entry point, used by both `BrowserFileAdapter.openThreatModel`

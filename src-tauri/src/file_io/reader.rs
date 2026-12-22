@@ -540,6 +540,8 @@ diagrams:
             ("0.9", false),
             ("latest", false),
             ("99999.0", false),
+            ("10000.0", false),
+            ("+9.0", false),
             ("", false),
         ] {
             let message = validate_version(version).unwrap_err().user_message();
@@ -549,6 +551,20 @@ diagrams:
                 "Unsupported file version.".into()
             };
             assert_eq!(message, expected);
+        }
+    }
+
+    #[test]
+    fn rejects_a_missing_or_unquoted_version() {
+        for version in ["", "version: 9.0\n"] {
+            let yaml = format!(
+                "{version}metadata: {{ title: T, author: A, created: 2026-01-04, modified: 2026-01-04 }}\n"
+            );
+            let file = write_temp_yaml(&yaml);
+            assert!(matches!(
+                read_threat_model(file.path()),
+                Err(ThreatForgeError::YamlParse { .. })
+            ));
         }
     }
 
