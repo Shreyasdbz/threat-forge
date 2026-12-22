@@ -1,5 +1,7 @@
 import type { Page } from "@playwright/test";
 import { expect, test, waitForCanvasSettled } from "./fixtures";
+import { openDocument } from "./support/interactions";
+import { buildOfflineInterview } from "./support/interview";
 
 async function run(page: Page, query: string, label: string) {
 	await page.keyboard.press("ControlOrMeta+k");
@@ -68,6 +70,25 @@ test("the command palette runs the main actions on the open model", async ({ pag
 	await run(page, "stride", "Run STRIDE");
 	await expect(interview).toBeHidden();
 	await expect(page.getByRole("heading", { name: /^Threats/ })).toBeVisible();
+});
+
+test("a completed interview cannot be resumed after hiding it and undoing the additions", async ({
+	page,
+}) => {
+	await openDocument(page, "tests/fixtures/thf/v1.1-sequence.thf");
+	const interview = await buildOfflineInterview(page);
+	await interview.getByRole("button", { name: "Apply", exact: true }).click();
+	await expect(page.getByRole("heading", { name: "Interview additions applied" })).toBeVisible();
+	await run(page, "interview", "Guided interview");
+	const worker = page.locator(".react-flow__node").filter({ hasText: "Billing worker" });
+	await expect(worker).toBeVisible();
+	await page.keyboard.press("ControlOrMeta+z");
+	await expect(worker).toHaveCount(0);
+	await expect(page.getByRole("button", { name: "Resume interview" })).toHaveCount(0);
+	await run(page, "interview", "Guided interview");
+	await expect(
+		interview.getByRole("textbox", { name: "What system are you modeling?" }),
+	).toHaveValue("");
 });
 
 test("components added from the command palette stay visible and apart", async ({ page }) => {
