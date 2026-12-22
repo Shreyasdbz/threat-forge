@@ -26,7 +26,7 @@ Each action has one short name everywhere, and no text repeats what the screen a
 | Context menu | Edit Properties · View Threats · Reverse Direction | Edit · View threats · Reverse | The menu is on the item |
 | Connector inspector | Flip Direction | Reverse | Same action as the context menu |
 | Export menu | Export as SVG · Export as PNG · Export as HTML · Export as Markdown | SVG · PNG · HTML · Markdown | The menu is called Export |
-| Toolbar tooltips | Present diagram · Import Microsoft Threat Model (.tm7) · Toggle component palette · Toggle properties panel · Guided Tours | Present · Import .tm7 · Toggle library · Toggle inspector · Tours | Match the panel names used elsewhere |
+| Toolbar tooltips | Present diagram · Import Microsoft Threat Model (.tm7) · Toggle component palette · Toggle properties panel · Guided Tours | Present · Import Microsoft .tm7 · Toggle library · Toggle inspector · Tours | Match the panel names used elsewhere |
 | What's new | What's New / Recent updates to Threat Forge | What's new | The title says it |
 | Presentation | Presentation (caption) · Preparing diagram… | (removed) · Loading… | The dialog shows the diagram's title |
 | Interview result | The model is updated. You can undo these additions together or review threats separately. | One undo removes them all. | Keeps the one fact the heading does not say |
@@ -42,6 +42,7 @@ Each action has one short name everywhere, and no text repeats what the screen a
 | Native desktop menu, second pass | Close Model · Guided Tours | Close Document · Tours | Same names as the command palette and toolbar |
 | Tour titles | The palette · The right-hand panel | The library · The inspector | Same names as the toolbar |
 | Import | Import Microsoft Threat Model (.tm7) · Import… | Import Microsoft .tm7 | One name; keeps what the file is |
+| Tour and study timer | Run STRIDE analysis (tour step name) · Open an architecture starter or create a new model to begin. | Run STRIDE · Open a starter or create a new model to begin. | Same names as the button and the list |
 | Update controls | Check Now · Install Now | Check now · Install now | Sentence case |
 
 ## Verification gate
