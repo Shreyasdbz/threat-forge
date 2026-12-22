@@ -1,6 +1,6 @@
 import { expect, it } from "vitest";
-import type { DataFlow, Relationship } from "@/types/threat-model";
-import { relationshipEdges } from "./canvas-projection";
+import type { DataFlow, Element, Relationship, ThreatModel } from "@/types/threat-model";
+import { projectCanvas, relationshipEdges } from "./canvas-projection";
 
 const flow = (from: string, to: string) => ({ id: `${from}-${to}`, from, to }) as DataFlow;
 const relationship = (id: string, from: string, to: string, name?: string): Relationship => ({
@@ -9,6 +9,37 @@ const relationship = (id: string, from: string, to: string, name?: string): Rela
 	from,
 	to,
 	name,
+});
+
+it("replaces only the entries an edit changed, and keeps them selected and measured", () => {
+	const element = (id: string, name: string) =>
+		({ id, type: "process", name, position: { x: 0, y: 0 } }) as Element;
+	const model = {
+		elements: [element("a", "A"), element("b", "B")],
+		data_flows: [flow("a", "b")],
+		trust_boundaries: [{ id: "zone", name: "Zone", contains: ["a"] }],
+	} as unknown as ThreatModel;
+	const first = projectCanvas(model, { nodes: [], edges: [] }, null);
+	const measured = { width: 140, height: 60 };
+	const current = {
+		nodes: first.nodes.map((node) => ({ ...node, selected: true, measured })),
+		edges: first.edges.map((edge) => ({ ...edge, selected: true })),
+	};
+
+	const renamed = { ...model, elements: [element("a", "Renamed"), model.elements[1]] };
+	const next = projectCanvas(renamed, current, null);
+	const changed = next.nodes.filter((node, index) => node !== current.nodes[index]);
+	expect(changed).toEqual([
+		expect.objectContaining({ id: "a", parentId: "zone", selected: true, measured }),
+	]);
+	expect(changed[0].data.label).toBe("Renamed");
+	expect(next.edges[0]).toBe(current.edges[0]);
+
+	// An element taken out of its boundary doesn't keep the parent it had.
+	const freed = { ...model, trust_boundaries: [{ ...model.trust_boundaries[0], contains: [] }] };
+	const [, node] = projectCanvas(freed, current, null).nodes;
+	expect(node).toMatchObject({ id: "a", selected: true });
+	expect(node.parentId).toBeUndefined();
 });
 
 it("names a relationship by its type when it has no name", () => {

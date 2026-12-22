@@ -3,10 +3,25 @@ import { nodeToRect } from "@/lib/canvas-utils";
 
 export type NodeRect = ReturnType<typeof nodeToRect>;
 
-const projections = new WeakMap<
-	readonly DfdNode[],
-	{ byId: ReadonlyMap<string, NodeRect>; obstacles: readonly NodeRect[] }
->();
+type Geometry = { byId: ReadonlyMap<string, NodeRect>; obstacles: readonly NodeRect[] };
+
+const projections = new WeakMap<readonly DfdNode[], Geometry>();
+let latest: Geometry | undefined;
+
+function sameGeometry(a: Geometry["byId"], b: Geometry["byId"]) {
+	return (
+		a.size === b.size &&
+		[...a].every(([id, rect]) => {
+			const other = b.get(id);
+			return (
+				other?.x === rect.x &&
+				other.y === rect.y &&
+				other.width === rect.width &&
+				other.height === rect.height
+			);
+		})
+	);
+}
 
 export function getLabelObstacles(nodes: readonly DfdNode[]) {
 	const existing = projections.get(nodes);
@@ -23,7 +38,10 @@ export function getLabelObstacles(nodes: readonly DfdNode[]) {
 			parent ? { ...rect, x: rect.x + parent.position.x, y: rect.y + parent.position.y } : rect,
 		);
 	}
-	const geometry = { byId, obstacles: [...byId.values()] };
+	// An edit that moves nothing, such as a rename, gives connectors the geometry they already have.
+	const geometry =
+		latest && sameGeometry(byId, latest.byId) ? latest : { byId, obstacles: [...byId.values()] };
+	latest = geometry;
 	projections.set(nodes, geometry);
 	return geometry;
 }

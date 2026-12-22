@@ -29,6 +29,9 @@ it("shares one obstacle projection across edges and responds to geometry changes
 	expect(first.byId.get("service")).toBe(first.obstacles[0]);
 	expect(getLabelObstacles(nodes)).toBe(first);
 
+	const renamed = [nodes[0], { ...nodes[1], data: { ...data, label: "Renamed" } }];
+	expect(getLabelObstacles(renamed)).toBe(first);
+
 	const moved = [{ ...nodes[0], position: { x: 50, y: 30 } }, nodes[1]];
 	expect(getLabelObstacles(moved).obstacles).toEqual([{ x: 80, y: 70, width: 60, height: 50 }]);
 });
