@@ -1,3 +1,5 @@
+import { readFile } from "node:fs/promises";
+import type { Page } from "@playwright/test";
 import { expect, test, waitForCanvasSettled } from "./fixtures";
 import { openDocument } from "./support/interactions";
 
@@ -226,4 +228,48 @@ test("a lone component opens at its real size", async ({ page }) => {
 				.evaluate((element) => new DOMMatrixReadOnly(getComputedStyle(element).transform).a),
 		)
 		.toBe(1);
+});
+
+const shownView = (page: Page) =>
+	page.locator(".react-flow__viewport").evaluate((element) => {
+		const { a, e, f } = new DOMMatrixReadOnly(getComputedStyle(element).transform);
+		return { x: e, y: f, zoom: a };
+	});
+
+test("a view saved at 0,0 and 100% is kept after switching documents", async ({ page }) => {
+	const saved = await readFile("tests/fixtures/thf/v1.0-canonical-full.thf", "utf8");
+	await page.goto("/app");
+	const chooser = page.waitForEvent("filechooser");
+	await page.getByTestId("btn-open").click();
+	await (await chooser).setFiles({
+		name: "origin.thf",
+		mimeType: "application/yaml",
+		buffer: Buffer.from(
+			saved.replace("x: -40.0\n    y: 25.0\n    zoom: 0.85", "x: 0.0\n    y: 0.0\n    zoom: 1.0"),
+		),
+	});
+	const nodes = page.locator(".react-flow__node");
+	await expect(nodes.first()).toBeVisible();
+	await waitForCanvasSettled(page, await nodes.count());
+	expect(await shownView(page)).toEqual({ x: 0, y: 0, zoom: 1 });
+
+	await page.getByTestId("btn-new-document").click();
+	await expect(nodes).toHaveCount(0);
+	await page.getByRole("tablist", { name: "Open documents" }).getByRole("tab").first().click();
+	await expect(nodes.first()).toBeVisible();
+	await waitForCanvasSettled(page, await nodes.count());
+	expect(await shownView(page)).toEqual({ x: 0, y: 0, zoom: 1 });
+});
+
+test("Fit View never enlarges a lone component past 100%", async ({ page }) => {
+	await page.setViewportSize({ width: 1440, height: 900 });
+	await page.goto("/app");
+	await page.getByTestId("btn-new").click();
+	await page.getByTestId("palette-item-web-server").click();
+	const zoomIn = page.getByRole("button", { name: "Zoom In" });
+	await zoomIn.click();
+	await zoomIn.click();
+	await expect.poll(async () => (await shownView(page)).zoom).toBeGreaterThan(1);
+	await page.getByRole("button", { name: "Fit View" }).click();
+	await expect.poll(async () => (await shownView(page)).zoom).toBe(1);
 });
