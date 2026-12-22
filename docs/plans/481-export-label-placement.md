@@ -24,7 +24,7 @@ In presentation, SVG and PNG, connector labels stay clear of components and text
 
 ### 1. Place labels as the canvas does
 
-- **Behavior:** A label sits on its connector if it fits. Otherwise it moves to the nearest free side of what it covers. Labels the user moved are placed first and avoid only components. Automatic labels also avoid labels already placed, but only while they stay within 48 px of their own connector; past that, an overlap reads better than a label beside the wrong line.
+- **Behavior:** A label sits on its connector if it fits. Otherwise it moves to the nearest free side of what it covers. Labels the user moved are placed first and avoid only components. Automatic labels may move up to 48 px from their connector to avoid another label. If clearing a component already requires more distance, that distance becomes the limit. Loop labels use their default position as the reference.
 - **Files:** `src-tauri/src/scene.rs`
 - **Implementation:** Port `clearLabelPosition` from `data-flow-edge.tsx`. Measure text from the bundled Inter Medium metrics. Give labels the canvas's light background, so lines behind them stay legible.
 - **Targeted verification:** Render all five starters and the canonical fixture, then check every label against components and other labels.
@@ -70,3 +70,4 @@ Present and export Cloud Service and one of your own crowded diagrams. Check tha
 | 2026-12-22 | Refresh the landing diagram and test it against the renderer | The committed image came from an older renderer and cut off three labels |
 | 2026-12-22 | Keep automatic labels within 48 px of their connector | Review found that in a crowded diagram a label could move 470 px, next to the wrong connector |
 | 2026-12-22 | Try farther spots that stay beside the line, and measure loops from their usual label spot | Automated review found a crowded label kept an overlap while a clear spot on its own line was available |
+| 2026-12-22 | Clarify how component clearance affects the 48 px limit | The renderer and placement test use the larger of 48 px and the distance required to clear components. |
