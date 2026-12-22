@@ -15,7 +15,7 @@ describe("PageFooter", () => {
 	it("renders product links", () => {
 		renderFooter();
 		expect(screen.getByText("Downloads")).toBeInTheDocument();
-		expect(screen.getByText("Web App")).toBeInTheDocument();
+		expect(screen.getByText("Open editor")).toBeInTheDocument();
 		expect(screen.getByText("GitHub")).toBeInTheDocument();
 	});
 
