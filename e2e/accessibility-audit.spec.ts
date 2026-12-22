@@ -12,13 +12,14 @@ import {
 	seedRealisticWorkspace,
 } from "./support/workspace-fixtures";
 
-async function expectContrastInEveryTheme(
+async function expectContrastInThemes(
 	page: Page,
 	selector: string,
-	prepare?: () => Promise<void>,
+	{ mode, prepare }: { mode?: "light" | "dark"; prepare?: () => Promise<void> } = {},
 ) {
 	const settings = page.getByTestId("settings-dialog");
 	for (const preset of Object.values(THEME_PRESETS)) {
+		if (mode && preset.mode !== mode) continue;
 		await test.step(preset.name, async () => {
 			await page.getByTestId("btn-settings-dialog").click();
 			await settings.getByRole("button", { name: "Appearance", exact: true }).click();
@@ -39,9 +40,15 @@ async function expectContrastInEveryTheme(
 	}
 }
 
-test("React Flow attribution clears the minimap and controls and passes contrast in every theme", async ({
-	page,
-}) => {
+for (const mode of ["light", "dark"] as const) {
+	test(`React Flow attribution clears the minimap and controls and passes contrast in ${mode} themes`, async ({
+		page,
+	}) => {
+		await checkAttribution(page, mode);
+	});
+}
+
+async function checkAttribution(page: Page, mode: "light" | "dark") {
 	await page.setViewportSize({ width: 390, height: 844 });
 	await page.goto("/app");
 	await openDocument(page, "tests/fixtures/thf/architecture-canonical-full.thf");
@@ -64,8 +71,8 @@ test("React Flow attribution clears the minimap and controls and passes contrast
 			})
 			.toBe(true);
 	}
-	await expectContrastInEveryTheme(page, ".react-flow__attribution a");
-});
+	await expectContrastInThemes(page, ".react-flow__attribution a", { mode });
+}
 
 test("a threat's element link passes contrast in every theme", async ({ page }) => {
 	await page.goto("/app");
@@ -78,7 +85,7 @@ test("a threat's element link passes contrast in every theme", async ({ page }) 
 	const link = inspector.getByRole("button", { name: "Element", exact: true });
 	await expect(link).toBeVisible();
 	await link.evaluate((element) => element.setAttribute("data-contrast-target", ""));
-	await expectContrastInEveryTheme(page, "[data-contrast-target]");
+	await expectContrastInThemes(page, "[data-contrast-target]");
 });
 
 for (const state of ["at rest", "hovered"]) {
@@ -95,9 +102,9 @@ for (const state of ["at rest", "hovered"]) {
 			element.setAttribute("data-contrast-target", "");
 			element.style.transition = "none";
 		});
-		await expectContrastInEveryTheme(page, "[data-contrast-target]", () =>
-			state === "hovered" ? remove.hover() : page.mouse.move(0, 0),
-		);
+		await expectContrastInThemes(page, "[data-contrast-target]", {
+			prepare: () => (state === "hovered" ? remove.hover() : page.mouse.move(0, 0)),
+		});
 	});
 }
 
@@ -119,7 +126,7 @@ test("a critical threat passes contrast in every theme with its row hovered", as
 		element.setAttribute("data-contrast-target", "");
 		element.style.transition = "none";
 	});
-	await expectContrastInEveryTheme(page, "[data-contrast-target]", () => row.hover());
+	await expectContrastInThemes(page, "[data-contrast-target]", { prepare: () => row.hover() });
 });
 
 test("Clear browser workspace passes contrast hovered in a dark theme", async ({ page }) => {
@@ -141,7 +148,7 @@ test("a failed open passes contrast in every theme and has no serious violations
 }) => {
 	await seedMalformedWorkspace(page);
 	await assertNoSeriousAccessibilityViolations(page);
-	await expectContrastInEveryTheme(page, '[role="alert"]');
+	await expectContrastInThemes(page, '[role="alert"]');
 });
 
 test("tours contains focus and restores it on Escape", async ({ page }) => {
@@ -195,13 +202,15 @@ for (const state of ["at rest", "hovered"] as const) {
 	test(`the canvas menu's Delete passes contrast in every theme ${state}`, async ({ page }) => {
 		await page.goto("/app");
 		await openDocument(page, "tests/fixtures/thf/architecture-canonical-full.thf");
-		await expectContrastInEveryTheme(page, '[role="menu"] [data-variant="danger"]', async () => {
-			await page.locator(".react-flow__node-dfdElement").first().press("Shift+F10");
-			const remove = page.getByRole("menuitem", { name: "Delete", exact: true });
-			await remove.evaluate((element) => {
-				element.style.transition = "none";
-			});
-			if (state === "hovered") await remove.hover();
+		await expectContrastInThemes(page, '[role="menu"] [data-variant="danger"]', {
+			prepare: async () => {
+				await page.locator(".react-flow__node-dfdElement").first().press("Shift+F10");
+				const remove = page.getByRole("menuitem", { name: "Delete", exact: true });
+				await remove.evaluate((element) => {
+					element.style.transition = "none";
+				});
+				if (state === "hovered") await remove.hover();
+			},
 		});
 	});
 }
@@ -227,9 +236,15 @@ async function setReduceMotion(page: Page, enabled: boolean): Promise<void> {
  * review retire stale exceptions when their underlying live violation is fixed.
  */
 test.describe("Accessibility audit", () => {
-	test("issue #218's four empty-canvas targets and the rotating tip pass contrast in every built-in theme", async ({
-		page,
-	}) => {
+	for (const mode of ["light", "dark"] as const) {
+		test(`issue #218's four empty-canvas targets and the rotating tip pass contrast in ${mode} themes`, async ({
+			page,
+		}) => {
+			await checkEmptyCanvas(page, mode);
+		});
+	}
+
+	async function checkEmptyCanvas(page: Page, mode: "light" | "dark") {
 		await page.setViewportSize({ width: 1280, height: 900 });
 		await installDeterministicClock(page);
 		await page.goto("/app");
@@ -259,6 +274,7 @@ test.describe("Accessibility audit", () => {
 			.toEqual({ opacity: "1", transition: "none" });
 
 		for (const preset of Object.values(THEME_PRESETS)) {
+			if (preset.mode !== mode) continue;
 			await test.step(preset.name, async () => {
 				await page.getByTestId("btn-settings-dialog").click();
 				await settings.getByRole("button", { name: "Appearance", exact: true }).click();
@@ -361,7 +377,7 @@ test.describe("Accessibility audit", () => {
 			)
 			.toBe(1);
 		expect(restingOpacity).toBeLessThan(1);
-	});
+	}
 
 	test("rotating tip keeps its seven-second interval and 400ms fade", async ({ page }) => {
 		await installDeterministicClock(page);

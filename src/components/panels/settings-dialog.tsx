@@ -172,7 +172,7 @@ function GeneralSection() {
 			</SettingRow>
 
 			{settings.autosaveEnabled && (
-				<SettingRow label="Autosave delay" description="Seconds after your last change">
+				<SettingRow label="Autosave delay" description="Seconds after a change">
 					<NumberInput
 						label="Autosave delay"
 						value={settings.autosaveIntervalSeconds}
