@@ -70,14 +70,19 @@ test("verifier rejects a differently named archive and AppleDouble sidecars befo
 		const staging = join(bundle, "macos");
 		writeFileSync(join(staging, "._Threat Forge.app"), "AppleDouble fixture");
 		assert.equal(
-			spawnSync("tar", [
-				"-czf",
-				join(staging, "Threat.Forge_aarch64.app.tar.gz"),
-				"-C",
-				staging,
-				"Threat Forge.app",
-				"._Threat Forge.app",
-			]).status,
+			spawnSync(
+				"tar",
+				[
+					"-czf",
+					join(staging, "Threat.Forge_aarch64.app.tar.gz"),
+					"-C",
+					staging,
+					"Threat Forge.app",
+					"._Threat Forge.app",
+				],
+				// macOS tar otherwise folds `._` files into metadata and omits the entry.
+				{ env: { ...process.env, COPYFILE_DISABLE: "1" } },
+			).status,
 			0,
 		);
 		const sidecar = spawnSync("bash", args, options);
