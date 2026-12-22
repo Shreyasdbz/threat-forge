@@ -124,6 +124,18 @@ x-extension: *f
 		},
 	);
 
+	it("names a list field that holds text", () => {
+		const elements = (field = "") =>
+			`${DESKTOP_YAML}elements:\n  - { id: a, type: process, name: A${field} }\n`;
+
+		expect(() => readThreatModelText(elements(", technologies: hello"))).toThrow(
+			"elements[0].technologies is not a list.",
+		);
+		expect(() =>
+			readThreatModelText(`${elements()}data_flows:\n  - { id: f, from: a, to: a, data: hello }\n`),
+		).toThrow("data_flows[0].data is not a list.");
+	});
+
 	it("opens a threat whose mitigation is only text", () => {
 		const model = parseThreatModelYaml(`${DESKTOP_YAML}threats:
   - { id: t, mitigation: done }

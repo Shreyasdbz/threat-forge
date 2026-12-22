@@ -307,6 +307,7 @@ function validateReferences(model: ThreatModel): void {
 	model.data_flows.forEach((entry, index) => {
 		const record = asRecord(entry, `data_flows[${index}]`);
 		const id = flowIds[index];
+		requireStringList(record.data, `data_flows[${index}].data`);
 		requireKnownId(
 			requireString(record.from, `data_flows[${index}].from`),
 			elementIds,
@@ -323,6 +324,7 @@ function validateReferences(model: ThreatModel): void {
 	model.elements.forEach((entry, index) => {
 		const record = asRecord(entry, `elements[${index}]`);
 		const id = elementIds[index];
+		requireStringList(record.technologies, `elements[${index}].technologies`);
 		if (record.layer !== undefined && record.layer !== null) {
 			requireKnownId(
 				requireString(record.layer, `elements[${index}].layer`),
