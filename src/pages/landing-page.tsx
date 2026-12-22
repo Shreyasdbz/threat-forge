@@ -114,7 +114,7 @@ function CloudServicePreview() {
 			<img
 				src="/cloud-service-preview.svg"
 				width={1036}
-				height={484}
+				height={480}
 				className="block h-auto w-full bg-white"
 				alt="Orders Browser sends requests to the Orders API, which reads and writes orders in the Orders Database."
 			/>
