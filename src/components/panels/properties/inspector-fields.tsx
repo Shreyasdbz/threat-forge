@@ -220,6 +220,7 @@ export function CommaSeparatedField({
 				type="text"
 				value={rawText}
 				placeholder={placeholder}
+				data-commit-on-save
 				onChange={(e) => {
 					const value = e.target.value;
 					if (value === items.join(", ")) pendingDrafts.delete(draftId);
