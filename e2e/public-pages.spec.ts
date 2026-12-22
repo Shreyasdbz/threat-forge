@@ -35,13 +35,25 @@ for (const width of [1440, 900, 390]) {
 	});
 }
 
-test("the header stays inside the page margins at 320px", async ({ page }) => {
-	await page.setViewportSize({ width: 320, height: 700 });
-	await page.goto("/");
-	const link = page.getByRole("navigation", { name: "Main" }).getByRole("link", {
-		name: "Open editor",
+for (const { width, fontSize } of [
+	{ width: 320, fontSize: "16px" },
+	{ width: 375, fontSize: "20px" },
+]) {
+	test(`the header stays inside the page margins at ${width}px with ${fontSize} text`, async ({
+		page,
+	}) => {
+		await page.setViewportSize({ width, height: 700 });
+		await page.goto("/");
+		await page.addStyleTag({
+			content: `html { font-size: ${fontSize} } nav { font-family: Verdana, "DejaVu Sans" }`,
+		});
+		const link = page.getByRole("navigation", { name: "Main" }).getByRole("link", {
+			name: "Open editor",
+		});
+		await expect(link).toBeVisible();
+		const box = await link.boundingBox();
+		expect((box?.x ?? 0) + (box?.width ?? 0)).toBeLessThanOrEqual(
+			width - Number.parseFloat(fontSize) * 1.5,
+		);
 	});
-	await expect(link).toBeVisible();
-	const box = await link.boundingBox();
-	expect((box?.x ?? 0) + (box?.width ?? 0)).toBeLessThanOrEqual(296);
-});
+}
