@@ -133,23 +133,21 @@ test("returning to a fitted document after a resize matches Fit View", async ({ 
 test("returning to an edited fitted document keeps its view", async ({ page }) => {
 	await page.setViewportSize({ width: 1280, height: 720 });
 	await page.goto("/app");
-	await page.getByRole("button", { name: "Try Cloud Service" }).click();
+	// A starter without the first-review prompt, which would resize the canvas on return.
+	await page.getByTestId("template-data-platform").click();
 	await waitForCanvasSettled(page, 5);
-	const node = page.getByTestId("node-destination");
-	const box = await node.boundingBox();
-	if (!box) throw new Error("Component is not visible");
-	await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
-	await page.mouse.down();
-	await page.mouse.move(box.x + box.width / 2 + 120, box.y + 160, { steps: 8 });
-	await page.mouse.up();
-	await waitForCanvasSettled(page, 5);
+	// Removing the leftmost component changes the diagram's bounds without moving the view.
+	page.once("dialog", (dialog) => void dialog.accept());
+	await page.getByTestId("node-entrypoint").click();
+	await page.keyboard.press("Delete");
+	await waitForCanvasSettled(page, 4);
 	const viewport = page.locator(".react-flow__viewport");
 	const transform = () => viewport.evaluate((element) => element.style.transform);
 	const edited = await transform();
 	const documents = page.getByRole("tablist", { name: "Open documents" });
 	await page.getByTestId("btn-new-document").click();
 	await expect(page.locator(".react-flow__node-dfdElement")).toHaveCount(0);
-	await documents.getByRole("tab", { name: /Cloud Service/ }).click();
-	await waitForCanvasSettled(page, 5);
+	await documents.getByRole("tab", { name: /Data Platform/ }).click();
+	await waitForCanvasSettled(page, 4);
 	expect(await transform()).toBe(edited);
 });
