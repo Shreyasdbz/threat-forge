@@ -76,6 +76,7 @@ interface UiState extends ThemeState {
 	diagramExportError: string | null;
 
 	// Actions
+	closeCompactPanel: () => void;
 	toggleLeftPanel: () => void;
 	toggleRightPanel: () => void;
 	openRightPanel: (tab: RightPanelTab) => void;
@@ -197,6 +198,7 @@ export const useUiStore = create<UiState>((set, get) => ({
 	lightPresetId: initialTheme.lightPresetId,
 	darkPresetId: initialTheme.darkPresetId,
 
+	closeCompactPanel: () => set({ compactPanel: null }),
 	toggleLeftPanel: () =>
 		set((state) => {
 			if (isCompactEditor())
