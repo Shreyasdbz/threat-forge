@@ -145,7 +145,7 @@ function GeneralSection() {
 
 	return (
 		<div className="space-y-4">
-			<SettingRow label="Author name" description="Recorded when you save a model">
+			<SettingRow label="Author name" description="Recorded in files you save">
 				<TextInput
 					label="Author name"
 					value={settings.authorName}
@@ -154,7 +154,7 @@ function GeneralSection() {
 				/>
 			</SettingRow>
 
-			<SettingRow label="Author email" description="Recorded when you save a model">
+			<SettingRow label="Author email" description="Recorded in files you save">
 				<TextInput
 					label="Author email"
 					value={settings.authorEmail}
@@ -163,7 +163,7 @@ function GeneralSection() {
 				/>
 			</SettingRow>
 
-			<SettingRow label="Autosave" description="Saves files already on disk">
+			<SettingRow label="Autosave" description="For opened or saved files">
 				<ToggleSwitch
 					label="Autosave"
 					checked={settings.autosaveEnabled}
