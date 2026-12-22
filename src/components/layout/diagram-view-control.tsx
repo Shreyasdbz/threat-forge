@@ -15,7 +15,7 @@ export function DiagramViewControl() {
 		<div className="flex h-10 shrink-0 items-center gap-1 border-b border-editor-line px-2 max-md:flex-1">
 			{sequences.length > 0 && (
 				<NativeSelect
-					className="min-w-28 max-w-36"
+					className="max-w-36 max-md:min-w-28"
 					aria-label="Diagram view"
 					value={activeId}
 					onChange={(event) => selectSequence(event.target.value || null)}
