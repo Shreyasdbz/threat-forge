@@ -183,7 +183,7 @@ function EmptyCanvas({ onGuidedDocument }: { onGuidedDocument: (id: string) => v
 								<p className="mt-1 mb-2 text-editor-caption text-muted-foreground">
 									Without findings.
 								</p>
-								<div className="divide-y divide-editor-line border-y border-editor-line">
+								<div className="-mx-2">
 									{ARCHITECTURE_STARTERS.filter((t) => t.id !== CLOUD_SERVICE_ID).map((t) => (
 										<TemplateRow key={t.id} template={t} onSelect={openTemplate} />
 									))}
@@ -199,7 +199,7 @@ function EmptyCanvas({ onGuidedDocument }: { onGuidedDocument: (id: string) => v
 								<p className="mt-1 mb-2 text-editor-caption text-muted-foreground">
 									Findings included.
 								</p>
-								<div className="divide-y divide-editor-line border-y border-editor-line">
+								<div className="-mx-2">
 									{TEMPLATES.map((t) => (
 										<TemplateRow key={t.id} template={t} onSelect={openTemplate} />
 									))}
@@ -255,7 +255,7 @@ function TemplateRow({
 			type="button"
 			data-testid={`template-${template.id}`}
 			onClick={() => onSelect(template.id)}
-			className="grid min-h-editor-row w-full grid-cols-[minmax(0,1fr)_1rem] items-center gap-x-2 px-2 py-1.5 text-left hover:bg-editor-hover focus-visible:-outline-offset-2"
+			className="grid min-h-editor-row w-full grid-cols-[minmax(0,1fr)_1rem] items-center gap-x-2 rounded-editor-control px-2 py-1.5 text-left hover:bg-editor-hover focus-visible:-outline-offset-2"
 		>
 			<span className="text-editor-headline">{template.name}</span>
 			<ArrowUpRight className="row-span-2 size-4 text-muted-foreground" aria-hidden="true" />

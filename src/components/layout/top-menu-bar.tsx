@@ -192,7 +192,7 @@ export function TopMenuBar() {
 								{(["svg", "png"] as const).map((format) => (
 									<Menu.Item
 										key={format}
-										className="cursor-default rounded px-2 py-1.5 text-editor-footnote outline-none data-[highlighted]:bg-editor-hover"
+										className="cursor-default rounded px-2 py-1.5 text-editor-body outline-none data-[highlighted]:bg-editor-hover"
 										onClick={() => void exportDiagram(format)}
 									>
 										{format.toUpperCase()}
@@ -200,13 +200,13 @@ export function TopMenuBar() {
 								))}
 								<Menu.Separator className="my-1 h-px bg-editor-line" />
 								<Menu.Item
-									className="cursor-default rounded px-2 py-1.5 text-editor-footnote outline-none data-[highlighted]:bg-editor-hover"
+									className="cursor-default rounded px-2 py-1.5 text-editor-body outline-none data-[highlighted]:bg-editor-hover"
 									onClick={() => void exportAsHtml()}
 								>
 									HTML
 								</Menu.Item>
 								<Menu.Item
-									className="cursor-default rounded px-2 py-1.5 text-editor-footnote outline-none data-[highlighted]:bg-editor-hover"
+									className="cursor-default rounded px-2 py-1.5 text-editor-body outline-none data-[highlighted]:bg-editor-hover"
 									onClick={() => void exportAsMarkdown()}
 								>
 									Markdown
@@ -241,7 +241,7 @@ export function TopMenuBar() {
 				<section
 					aria-label={`Canvas summary: ${countLabel(componentCount, "component")}, ${countLabel(dataFlowCount, "data flow")}, ${countLabel(threatCount, "identified threat")}, ${countLabel(mitigatedThreatCount, "mitigated threat")}`}
 					data-testid="canvas-count-badge"
-					className="hidden shrink-0 items-center text-editor-caption text-muted-foreground lg:flex"
+					className="hidden shrink-0 items-center text-editor-body text-muted-foreground lg:flex"
 				>
 					<dl className="flex items-center gap-3">
 						<CountItem label="Components" value={componentCount} />

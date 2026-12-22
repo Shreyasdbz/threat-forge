@@ -323,7 +323,7 @@ function ThreatCard({
 						setContextMenu({ x: left, y: bottom, trigger: event.currentTarget });
 					}}
 					aria-expanded={isSelected}
-					className="grid min-w-0 flex-1 grid-cols-[1rem_minmax(0,1fr)] items-start gap-2 px-1 py-1.5 text-left hover:bg-editor-hover"
+					className="grid min-w-0 flex-1 grid-cols-[1rem_minmax(0,1fr)] items-start gap-2 py-1.5 pr-1 text-left hover:bg-editor-hover"
 				>
 					{isSelected ? (
 						<ChevronDown className="mt-0.5 size-4 text-muted-foreground" />
