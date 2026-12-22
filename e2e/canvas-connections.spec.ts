@@ -421,7 +421,11 @@ ${workers}data_flows: []
 	await expect(page.locator(".react-flow__node").getByText("Web Server")).toHaveCount(0);
 	await page.keyboard.press("Enter");
 	await expect(targets).toBeHidden();
-	await expect(edges).toHaveCount(0);
+	// A connector to a missing component isn't drawn, so count what the model holds.
+	await expect(page.getByTestId("canvas-count-badge")).toHaveAttribute(
+		"aria-label",
+		/, 0 data flows,/,
+	);
 
 	await openTargets();
 	await page.keyboard.press("ControlOrMeta+Shift+l");
