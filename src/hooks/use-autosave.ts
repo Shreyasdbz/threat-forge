@@ -9,7 +9,7 @@ import { useSettingsStore } from "@/stores/settings-store";
 
 /**
  * Autosave hook — saves a dirty document a fixed delay after its first unsaved edit, so steady
- * editing can't put the save off. After a failed save, the next edit starts the delay again. Only
+ * editing can't put the save off. After a failed save, the next change starts the delay again. Only
  * saves if the model has a previously-saved filePath (won't trigger Save As).
  *
  * Reports status via the returned object for status bar display.
@@ -26,7 +26,7 @@ export function useAutosave(): AutosaveStatus {
 	const stores = useActiveStores();
 
 	const timerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
-	const statusRef = useRef<"idle" | "saving" | "saved">("idle");
+	const savingRef = useRef(false);
 	const lastSavedRef = useRef<string | null>(null);
 
 	const clearTimer = useCallback(() => {
@@ -54,26 +54,26 @@ export function useAutosave(): AutosaveStatus {
 			timerRef.current = null;
 			if (useDocumentRegistry.getState().activeDocumentId !== activeDocumentId) return;
 			// A second save would start from the old revision and look like a conflict.
-			if (statusRef.current === "saving") {
+			if (savingRef.current) {
 				schedule();
 				return;
 			}
-			statusRef.current = "saving";
-			void autosaveModel().then((saved) => {
-				if (!saved) {
-					statusRef.current = "idle";
-					return;
-				}
-				statusRef.current = "saved";
-				const now = new Date();
-				lastSavedRef.current = `${now.getHours().toString().padStart(2, "0")}:${now.getMinutes().toString().padStart(2, "0")}`;
-			});
+			savingRef.current = true;
+			void autosaveModel()
+				.then((saved) => {
+					if (!saved) return;
+					const now = new Date();
+					lastSavedRef.current = `${now.getHours().toString().padStart(2, "0")}:${now.getMinutes().toString().padStart(2, "0")}`;
+				})
+				.finally(() => {
+					savingRef.current = false;
+				});
 		};
 		const schedule = () => {
 			timerRef.current ??= setTimeout(save, intervalSeconds * 1000);
 		};
 		schedule();
-		// After a failed save, the next change to the document starts the delay again.
+		// After a failed save, the next change, even a new selection, starts the delay again.
 		const unsubscribe = stores.model.subscribe(schedule);
 
 		return () => {
@@ -92,13 +92,6 @@ export function useAutosave(): AutosaveStatus {
 		autosaveModel,
 		clearTimer,
 	]);
-
-	// Reset status when dirty changes (user edits after an autosave)
-	useEffect(() => {
-		if (isDirty && statusRef.current !== "saving") {
-			statusRef.current = "idle";
-		}
-	}, [isDirty]);
 
 	return {
 		enabled,
