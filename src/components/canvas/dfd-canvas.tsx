@@ -96,7 +96,6 @@ function hasMenu(node: DfdNode) {
 	return !node.data.isBoundary && node.type !== "architectureGroup";
 }
 
-/** Opens the inspector and moves focus to it, since a compact drawer covers the canvas. */
 export function DfdCanvas() {
 	const nodes = useCanvasStore((s) => s.nodes);
 	const edges = useCanvasStore((s) => s.edges);
