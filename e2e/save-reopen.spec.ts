@@ -149,3 +149,62 @@ test("the error bar announces a repeat, scrolls by keyboard and keeps focus on D
 		page.getByRole("tablist", { name: "Open documents" }).getByRole("tab", { selected: true }),
 	).toBeFocused();
 });
+
+test("an earlier failure returns once a later one clears, and focus stays on screen", async ({
+	page,
+}) => {
+	await page.goto("/app");
+	await openDocument(page, "tests/fixtures/thf/v1.1-sequence.thf");
+	const failSaves = (fail: boolean) =>
+		page.evaluate((shouldFail) => {
+			const holder = URL as typeof URL & { original?: typeof URL.createObjectURL };
+			holder.original ??= URL.createObjectURL;
+			URL.createObjectURL = shouldFail
+				? () => {
+						throw new Error("disk full");
+					}
+				: holder.original;
+		}, fail);
+	const alert = page.getByRole("alert");
+	const dismiss = page.getByRole("button", { name: "Dismiss" });
+	const tab = page
+		.getByRole("tablist", { name: "Open documents" })
+		.getByRole("tab", { selected: true });
+
+	await openDocument(page, "tests/fixtures/thf/invalid/newer-version-different-shape.thf");
+	await expect(alert).toContainText("Open failed");
+	await failSaves(true);
+	await page.keyboard.press("ControlOrMeta+s");
+	await expect(alert).toContainText("Save failed");
+
+	await failSaves(false);
+	await dismiss.focus();
+	await page.keyboard.press("ControlOrMeta+s");
+	await expect(alert).toContainText("Open failed");
+	await expect(dismiss).toBeFocused();
+
+	await dismiss.press("Enter");
+	await expect(alert).toHaveCount(0);
+	await expect(tab).toBeFocused();
+
+	await failSaves(true);
+	await page.keyboard.press("ControlOrMeta+s");
+	await dismiss.focus();
+	await failSaves(false);
+	await page.keyboard.press("ControlOrMeta+s");
+	await expect(alert).toHaveCount(0);
+	await expect(tab).toBeFocused();
+});
+
+test("on a phone, Dismiss moves focus to the open panel's button, not the tab behind it", async ({
+	page,
+}) => {
+	await page.setViewportSize({ width: 390, height: 844 });
+	await page.goto("/app");
+	await openDocument(page, "tests/fixtures/thf/v1.1-sequence.thf");
+	await openDocument(page, "tests/fixtures/thf/invalid/newer-version-different-shape.thf");
+	const add = page.getByRole("button", { name: "Add", exact: true, expanded: false });
+	await add.click();
+	await page.getByRole("button", { name: "Dismiss" }).press("Enter");
+	await expect(page.locator('[aria-controls="editor-library"]')).toBeFocused();
+});

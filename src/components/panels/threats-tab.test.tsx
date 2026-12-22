@@ -60,6 +60,7 @@ const threatWithMitigation: Threat = {
 
 beforeEach(() => {
 	setActiveStores(createDocumentStores());
+	useUiStore.setState({ actionErrors: [] });
 	mockedCopyTextToClipboard.mockReset();
 });
 
@@ -181,7 +182,7 @@ describe("ThreatsTab context menu", () => {
 		fireEvent.click(await screen.findByText("Copy as YAML"));
 
 		await vi.waitFor(() => {
-			expect(useUiStore.getState().actionError?.message).toBe(
+			expect(useUiStore.getState().actionErrors[0]?.message).toBe(
 				"Copy failed: Allow clipboard access and try again.",
 			);
 		});
@@ -189,6 +190,6 @@ describe("ThreatsTab context menu", () => {
 		mockedCopyTextToClipboard.mockResolvedValue(undefined);
 		fireEvent.contextMenu(screen.getByText("SQL Injection on payment queries"));
 		fireEvent.click(await screen.findByText("Copy as YAML"));
-		await vi.waitFor(() => expect(useUiStore.getState().actionError).toBeNull());
+		await vi.waitFor(() => expect(useUiStore.getState().actionErrors).toEqual([]));
 	});
 });

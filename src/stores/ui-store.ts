@@ -82,13 +82,8 @@ interface UiState extends ThemeState {
 	toursOpen: boolean;
 	/** The diagram being presented, captured when the presentation opened */
 	presentation: { model: ThreatModel; diagramId?: string } | null;
-	actionError: {
-		action: FailableAction;
-		documentId?: DocumentId | null;
-		message: string;
-		/** Changes when the message should be announced again. */
-		attempt: number;
-	} | null;
+	/** Failed actions still worth showing, newest first, one per action and document. */
+	actionErrors: ActionError[];
 
 	// Actions
 	toggleLeftPanel: () => void;
@@ -202,6 +197,18 @@ function applyCurrentTheme(state: ThemeState): void {
 
 const initialTheme = loadPersistedTheme();
 const initialPanelWidths = loadPersistedPanelWidths();
+export interface ActionError {
+	action: FailableAction;
+	documentId?: DocumentId | null;
+	message: string;
+	/** Changes when the message should be announced again. */
+	attempt: number;
+}
+
+function isFailureOf(error: ActionError, action: FailableAction, documentId?: DocumentId | null) {
+	return error.action === action && error.documentId === documentId;
+}
+
 const isCompactEditor = () => window.matchMedia?.("(width < 48rem)").matches ?? false;
 const docksOnePanel = () => window.matchMedia?.("(width < 80rem)").matches ?? false;
 
@@ -218,7 +225,7 @@ export const useUiStore = create<UiState>((set, get) => ({
 	keyboardShortcutsDialogOpen: false,
 	toursOpen: false,
 	presentation: null,
-	actionError: null,
+	actionErrors: [],
 	themeMode: initialTheme.themeMode,
 	lightPresetId: initialTheme.lightPresetId,
 	darkPresetId: initialTheme.darkPresetId,
@@ -268,20 +275,26 @@ export const useUiStore = create<UiState>((set, get) => ({
 	reportActionError: (action, reason, document, automatic) => {
 		const failure = document ? `${action} failed for ${document.title}` : `${action} failed`;
 		const message = reason ? `${failure}: ${reason}` : `${failure}.`;
-		set(({ actionError: shown }) => {
+		const documentId = document?.id;
+		set(({ actionErrors }) => {
 			// Autosave can fail again without the user asking, so it announces a failure once.
-			if (automatic && shown?.message === message && shown.documentId === document?.id) return {};
-			const attempt = (shown?.attempt ?? 0) + 1;
-			return { actionError: { action, documentId: document?.id, message, attempt } };
+			if (
+				automatic &&
+				actionErrors.some((e) => e.message === message && e.documentId === documentId)
+			) {
+				return {};
+			}
+			const attempt = Math.max(0, ...actionErrors.map((e) => e.attempt)) + 1;
+			const others = actionErrors.filter((e) => !isFailureOf(e, action, documentId));
+			return { actionErrors: [{ action, documentId, message, attempt }, ...others] };
 		});
 	},
 	resolveActionError: (action, documentId) =>
-		set((s) =>
-			s.actionError?.action === action && s.actionError.documentId === documentId
-				? { actionError: null }
-				: s,
-		),
-	dismissActionError: () => set({ actionError: null }),
+		set(({ actionErrors }) => {
+			const remaining = actionErrors.filter((e) => !isFailureOf(e, action, documentId));
+			return remaining.length === actionErrors.length ? {} : { actionErrors: remaining };
+		}),
+	dismissActionError: () => set(({ actionErrors }) => ({ actionErrors: actionErrors.slice(1) })),
 
 	setTheme: (mode, presetId) => {
 		const current = get();

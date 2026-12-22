@@ -71,7 +71,7 @@ export function TopMenuBar() {
 
 	// Leaving the editor closes these, so they are not waiting when the user returns.
 	useEffect(
-		() => () => useUiStore.setState({ toursOpen: false, presentation: null, actionError: null }),
+		() => () => useUiStore.setState({ toursOpen: false, presentation: null, actionErrors: [] }),
 		[],
 	);
 
