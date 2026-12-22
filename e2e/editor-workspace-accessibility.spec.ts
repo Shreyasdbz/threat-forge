@@ -299,3 +299,37 @@ test("following an inspector link keeps the inspector docked after narrowing", a
 	await expect(page.getByTestId("right-panel")).toBeVisible();
 	await expect(page.getByTestId("tab-architecture")).toHaveAttribute("aria-selected", "true");
 });
+
+for (const [panel, toggle, handleSide] of [
+	["editor-inspector", "btn-toggle-right-panel", "left"],
+	["editor-library", "btn-toggle-left-panel", "right"],
+] as const) {
+	test(`dragging ${panel} to its widest keeps the tab row usable at 768px`, async ({ page }) => {
+		await page.setViewportSize({ width: 768, height: 700 });
+		await page.goto("/app");
+		await openDocument(page, fixture);
+		const aside = page.locator(`#${panel}`);
+		if (!(await aside.isVisible())) await page.getByTestId(toggle).click();
+		const drag = async (delta: number) => {
+			const box = await aside.boundingBox();
+			if (!box) throw new Error("Panel is not visible");
+			const x = handleSide === "left" ? box.x + 3 : box.x + box.width - 3;
+			await page.mouse.move(x, 500);
+			await page.mouse.down();
+			await page.mouse.move(x + delta, 500, { steps: 6 });
+			await page.mouse.up();
+		};
+		const outward = handleSide === "left" ? -250 : 250;
+		await drag(outward);
+		const widest = (await aside.boundingBox())?.width ?? 0;
+		const tabs = await page.getByRole("tablist", { name: "Open documents" }).boundingBox();
+		const add = await page.getByTestId("btn-new-document").boundingBox();
+		const sequence = await page.getByRole("button", { name: "New sequence" }).boundingBox();
+		if (!tabs || !add || !sequence) throw new Error("Tab row controls are hidden");
+		expect(tabs.width).toBeGreaterThanOrEqual(112);
+		expect(add.x + add.width).toBeLessThanOrEqual(sequence.x);
+
+		await drag(-outward / 5);
+		expect((await aside.boundingBox())?.width).toBeCloseTo(widest - 50, 0);
+	});
+}
