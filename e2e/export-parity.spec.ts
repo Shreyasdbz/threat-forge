@@ -174,7 +174,7 @@ test("1k workspace preserves model and layout across browser edits and MCP trans
 	await mkdir(workspace, { recursive: true });
 	const path = join(workspace, "scale.thf");
 	await writeFile(path, thf);
-	await page.setViewportSize({ width: 1024, height: 768 });
+	await page.setViewportSize({ width: 1280, height: 768 });
 	await page.goto("/app");
 	await openDocument(page, path);
 	await expect(page.locator('[data-testid^="node-bulk-"]')).toHaveCount(996);
