@@ -181,6 +181,15 @@ describe("generateHtmlReport", () => {
 		expect(html).toContain("<td>None</td>");
 	});
 
+	it("falls back to an unnamed component's ID, and to a dash for a threat with no target", () => {
+		const model = makeModel();
+		model.elements[1].name = "";
+		model.threats[1].element = undefined;
+		const html = generateHtmlReport(model);
+		expect(html).toContain("<td>api-gw</td>\n\t\t\t<td>Mitigated");
+		expect(html).toContain("<td>—</td>\n\t\t\t<td>None");
+	});
+
 	it("shows a description the file wrote as a number", () => {
 		const model = makeModel();
 		Object.assign(model.threats[0], { description: 123 });
