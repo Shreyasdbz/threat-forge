@@ -4,7 +4,7 @@ import { useMemo, useState } from "react";
 import { IconRenderer } from "@/components/icons/icon-renderer";
 import { Input } from "@/components/ui/input";
 import { NativeSelect } from "@/components/ui/native-select";
-import { getCanvasCenter, getComponentPosition } from "@/lib/component-position";
+import { getCanvasCenter, getComponentPosition, insertOnGraph } from "@/lib/component-position";
 import {
 	listCategories,
 	listComponents,
@@ -235,7 +235,7 @@ function GenericPaletteItem({
 			className="flex min-h-9 cursor-grab items-center gap-2 rounded-editor-control px-2 py-1 text-left transition-colors duration-120 ease-editor hover:bg-editor-hover focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-primary"
 			draggable
 			onClick={(event) => {
-				if (event.detail <= 1) insert();
+				if (event.detail <= 1) insertOnGraph(insert);
 			}}
 			onDragStart={(e) => {
 				e.dataTransfer.setData("text/plain", type);
@@ -305,7 +305,7 @@ function LibraryPaletteItem({
 			className="flex min-h-9 w-full cursor-grab items-center gap-2 rounded-editor-control px-2 py-1 text-left transition-colors duration-120 ease-editor hover:bg-editor-hover focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-primary"
 			draggable
 			onClick={(event) => {
-				if (event.detail <= 1) insert();
+				if (event.detail <= 1) insertOnGraph(insert);
 			}}
 			onDragStart={(e) => {
 				e.dataTransfer.setData("text/plain", component.id);

@@ -1,8 +1,9 @@
-import { beforeEach, describe, expect, it } from "vitest";
+import { assert, beforeEach, describe, expect, it } from "vitest";
 import { boundaryToNode, elementToNode } from "@/lib/canvas-projection";
 import { captureCanvasIntoModel } from "@/lib/model-capture";
 import { buildLayoutFromModel } from "@/lib/model-layout-utils";
 import { analyzeStride } from "@/lib/stride-engine";
+import { validateThreatModel } from "@/lib/thf-validation";
 import type { ThreatModel } from "@/types/threat-model";
 import { useCanvasInstanceStore } from "./canvas-instance-store";
 import { useCanvasStore } from "./canvas-store";
@@ -471,6 +472,30 @@ describe("canvas-store", () => {
 		const id = useCanvasStore.getState().addDataFlow("process-1", "data-store-1");
 		expect(id).toBe("flow-8");
 	});
+
+	it.each(["flow-9007199254740992", "flow-9007199254740990"])(
+		"keeps successive flow IDs unique alongside relationship %s",
+		(id) => {
+			const model = createTestModel();
+			model.relationships = [id, "flow-2"].map((id) => ({
+				id,
+				type: "depends_on",
+				from: "process-1",
+				to: "data-store-1",
+			}));
+			useModelStore.getState().setModel(validateThreatModel(model), null);
+			const canvas = useCanvasStore.getState();
+			canvas.syncFromModel();
+
+			for (let i = 0; i < 3; i++) canvas.addDataFlow("process-1", "data-store-1");
+
+			const updated = useModelStore.getState().model;
+			assert.isNotNull(updated);
+			expect(updated.data_flows).toHaveLength(4);
+			expect(updated.relationships).toEqual(model.relationships);
+			expect(() => validateThreatModel(updated)).not.toThrow();
+		},
+	);
 
 	it("allows self-loop when adding data flow", () => {
 		useModelStore.getState().setModel(createTestModel(), null);
