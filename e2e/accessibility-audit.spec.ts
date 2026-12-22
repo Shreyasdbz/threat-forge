@@ -525,6 +525,12 @@ test.describe("Accessibility audit", () => {
 		if (!lastBounds || !statusBounds) throw new Error("Expected visible library and status bar");
 		expect(lastBounds.y + lastBounds.height).toBeLessThan(statusBounds.y);
 
+		// Filtering out the last focused item leaves the first match as the tab stop.
+		await page.getByTestId("library-search").fill("database");
+		await page.keyboard.press("Tab");
+		await expect(items.first()).toBeFocused();
+		await page.getByTestId("library-search").fill("");
+
 		await assertNoSeriousAccessibilityViolations(page);
 	});
 
