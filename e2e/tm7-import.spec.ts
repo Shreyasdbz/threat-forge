@@ -47,6 +47,31 @@ test("rejects a non-TM7 XML file without opening a document", async ({ page }) =
 	await expect(tabs).toHaveCount(count);
 });
 
+test.describe("importer unavailable", () => {
+	test.use({
+		allowedBrowserEvents: [
+			{
+				channel: "requestfailed",
+				pattern: /^GET http:\/\/[^/]+\/scene\/renderer_bg\.wasm — net::ERR_FAILED$/,
+			},
+			{ channel: "console.error", pattern: /^Failed to load resource: net::ERR_FAILED$/ },
+		],
+	});
+
+	test("doesn't blame the file when the importer can't load", async ({ page }) => {
+		await page.route("**/scene/renderer_bg.wasm", (route) => route.abort());
+		await page.goto("/app");
+		const [chooser] = await Promise.all([
+			page.waitForEvent("filechooser"),
+			page.getByTestId("btn-import").click(),
+		]);
+		await chooser.setFiles("src-tauri/src/importers/fixtures/tmt-4.3-sample.tm7");
+		await expect(page.getByRole("alert")).toHaveText(
+			"Import failed: The importer could not load. Try again.",
+		);
+	});
+});
+
 test("rejects a TM7 truncated between elements in the picker and WASM parser", async ({ page }) => {
 	const fixture = await readFile("src-tauri/src/importers/fixtures/tmt-4.3-sample.tm7", "utf8");
 	const offset = fixture.indexOf("<Lines ");
