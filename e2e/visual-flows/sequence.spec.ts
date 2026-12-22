@@ -26,6 +26,10 @@ test("reorder a sequence and present the saved view after reopen", async ({ page
 		await expect(
 			editor.getByRole("group", { name: "Message 1" }).getByRole("textbox", { name: "Label" }),
 		).toHaveValue("Show receipt");
+		// The status bar shows through the rounded bottom corner of the dialog.
+		await expect(page.getByTestId("local-persistence-status")).toHaveText("Saved in this browser", {
+			timeout: 15000,
+		});
 		await page.getByTestId("btn-present").click();
 		const presentation = page.getByRole("dialog", { name: "Checkout sequence" });
 		const image = presentation.getByRole("img", { name: "Diagram of Checkout sequence" });
