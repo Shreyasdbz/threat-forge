@@ -14,7 +14,7 @@ export function WhatsNewOverlay() {
 				render={<Button type="button" variant="ghost" size="sm" />}
 				className={unseenEntries.length ? "text-foreground" : "text-muted-foreground"}
 			>
-				What's New
+				What's new
 			</Popover.Trigger>
 			<Popover.Portal>
 				<Popover.Positioner align="end" sideOffset={8} className="z-50">
@@ -22,12 +22,9 @@ export function WhatsNewOverlay() {
 						data-testid="whats-new-overlay"
 						className="max-h-[min(70dvh,var(--available-height))] w-[min(24rem,var(--available-width))] overflow-y-auto rounded-editor-dialog border border-editor-separator bg-editor-raised p-4 shadow-editor-popover"
 					>
-						<Popover.Title className="mb-1 text-lg font-semibold text-foreground">
-							What's New
+						<Popover.Title className="mb-4 text-lg font-semibold text-foreground">
+							What's new
 						</Popover.Title>
-						<p className="mb-4 text-editor-caption text-muted-foreground">
-							Recent updates to Threat Forge
-						</p>
 
 						{entries.map((entry) => (
 							<div key={entry.version} className="mb-4">

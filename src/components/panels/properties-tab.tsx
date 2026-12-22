@@ -72,7 +72,7 @@ export function PropertiesTab() {
 		<div className="py-2">
 			<h2 className="text-editor-footnote">Nothing selected</h2>
 			<p className="mt-1 text-editor-caption text-muted-foreground">
-				Select an element or connector on the canvas to view its properties.
+				Select a component or connector.
 			</p>
 		</div>
 	);

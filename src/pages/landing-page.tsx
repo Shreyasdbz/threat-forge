@@ -119,7 +119,7 @@ function CloudServicePreview() {
 				alt="Orders Browser sends requests to the Orders API, which reads and writes orders in the Orders Database."
 			/>
 			<p className="border-t border-border px-4 py-3 text-xs text-muted-foreground">
-				In the editor: open Cloud Service, then select Threats → Run STRIDE Analysis.
+				In the editor: open Cloud Service, then run STRIDE.
 			</p>
 		</figure>
 	);

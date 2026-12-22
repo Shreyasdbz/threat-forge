@@ -98,7 +98,7 @@ try {
 	await once(server, "listening");
 	await launch();
 	console.log(
-		"In Settings, click Check Now, close Settings, and click Install Now. Do not click Skip.",
+		"In Settings, click Check now, close Settings, and click Install Now. Do not click Skip.",
 	);
 	await operatorCheck(
 		"Confirm the install banner reports an invalid signature (not a network or permission error).",

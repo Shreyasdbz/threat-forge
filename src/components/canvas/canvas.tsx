@@ -47,9 +47,10 @@ export function Canvas({
 		<div data-testid="canvas-area" className="flex h-full w-full flex-col">
 			{guided && !active && (
 				<div className="flex shrink-0 flex-wrap items-center justify-between gap-2 border-b border-editor-separator bg-editor-surface px-3 py-2">
-					<p className="text-editor-caption">See what STRIDE flags in this example.</p>
+					<p className="text-editor-caption">Find threats in this example.</p>
 					<Button
 						ref={focusReviewAction}
+						data-testid="btn-first-review"
 						type="button"
 						variant="secondary"
 						onClick={() => {
@@ -60,7 +61,7 @@ export function Canvas({
 							void useModelStore.getState().analyzeThreats();
 						}}
 					>
-						Run first STRIDE review
+						Run STRIDE
 					</Button>
 				</div>
 			)}
@@ -143,10 +144,7 @@ function EmptyCanvas({ onGuidedDocument }: { onGuidedDocument: (id: string) => v
 		<div data-testid="empty-canvas" className="flex h-full flex-col bg-editor-canvas">
 			<div className="min-h-0 flex-1 overflow-y-auto">
 				<div className="mx-auto w-full max-w-5xl px-4 py-6 sm:px-8 sm:py-8">
-					<h2 className="text-editor-title2">Open a workspace</h2>
-					<p className="mt-1 text-editor-caption text-muted-foreground">
-						No model is open. Start a new model, open a .thf file, or choose an example below.
-					</p>
+					<h2 className="text-editor-title2">Start a model</h2>
 					<div className="mt-4 flex flex-wrap gap-2">
 						<Button
 							type="button"
@@ -154,7 +152,7 @@ function EmptyCanvas({ onGuidedDocument }: { onGuidedDocument: (id: string) => v
 							className="h-editor-primary rounded-editor-control px-4 text-editor-headline"
 							onClick={() => void newModel()}
 						>
-							New Model
+							New model
 						</Button>
 						<Button
 							type="button"
@@ -164,7 +162,7 @@ function EmptyCanvas({ onGuidedDocument }: { onGuidedDocument: (id: string) => v
 							onClick={() => void openModel()}
 						>
 							<FolderOpen className="h-4 w-4" />
-							Open Existing
+							Open file
 						</Button>
 						<Button
 							type="button"
@@ -181,9 +179,9 @@ function EmptyCanvas({ onGuidedDocument }: { onGuidedDocument: (id: string) => v
 					<div className="@container mt-6">
 						<div className="grid gap-6 @min-[37rem]:grid-cols-2">
 							<section>
-								<h3 className="text-editor-title3 text-foreground">Architecture starters</h3>
+								<h3 className="text-editor-title3 text-foreground">Starters</h3>
 								<p className="mt-1 mb-2 text-editor-caption text-muted-foreground">
-									Start without findings. When ready, open Threats and choose Run STRIDE Analysis.
+									No findings yet.
 								</p>
 								<div className="divide-y divide-editor-line border-y border-editor-line">
 									{ARCHITECTURE_STARTERS.filter((t) => t.id !== CLOUD_SERVICE_ID).map((t) => (
@@ -196,10 +194,10 @@ function EmptyCanvas({ onGuidedDocument }: { onGuidedDocument: (id: string) => v
 									data-testid="empty-canvas-contrast-target"
 									className="text-editor-title3 text-foreground opacity-95"
 								>
-									Templates with findings
+									Examples
 								</h3>
 								<p className="mt-1 mb-2 text-editor-caption text-muted-foreground">
-									Explore examples that already include findings.
+									Findings included.
 								</p>
 								<div className="divide-y divide-editor-line border-y border-editor-line">
 									{TEMPLATES.map((t) => (

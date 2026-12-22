@@ -19,8 +19,8 @@ test("review an offline interview then analyze the applied model", async ({ page
 
 	await test.step("Apply the proposed additions and review STRIDE findings", async () => {
 		await interview.getByRole("button", { name: "Apply selected changes" }).click();
-		await page.getByRole("button", { name: "Open STRIDE review" }).click();
-		await inspector.getByRole("button", { name: "Run STRIDE Analysis" }).click();
+		await page.getByRole("button", { name: "View threats" }).click();
+		await inspector.getByRole("button", { name: "Run STRIDE" }).click();
 		await expect(inspector.getByRole("tab", { name: "Threats" })).toHaveAttribute(
 			"aria-description",
 			/^[1-9]\d* identified$/,

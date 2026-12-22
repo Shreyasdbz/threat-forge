@@ -73,6 +73,23 @@ before issue #254, so they are not hypothetical.
    A page should build: here is the situation, here is why it persists, here is the way out.
    If the sections can be reordered without loss, there was no argument.
 
+## Functional labels
+
+Controls, menus, settings and empty states are read while someone is doing something else.
+Apple's guidance is to remove every word that is not needed and to start an action label with
+a verb. Google's Material guidance keeps a button to one to three words.
+
+- **One to three words, sentence case, verb first when it is an action.** "Run STRIDE", "Add
+  key", "Reverse". Native macOS menus keep title case, because the platform does.
+- **One name per action.** The same action is called the same thing on every surface: the
+  button, the menu, the command palette, the shortcut list and the docs.
+- **Let the context speak.** Items in the Export menu are "SVG" and "Markdown", not "Export as
+  SVG". A heading over the starter list does not explain the list.
+- **No description that repeats its label.** "Autosave: Automatically save when changes are
+  made" says nothing. "For files you've already saved once" says what the label cannot.
+- **Keep consequences.** Text about data loss, privacy, recovery, limits or what AI can change
+  stays, even when it is long. Cut the instructions around it, not the fact.
+
 ## Checks before shipping copy
 
 - Read it aloud. Anywhere you would not say it to a colleague, rewrite it.

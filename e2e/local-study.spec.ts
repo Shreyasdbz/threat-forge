@@ -10,7 +10,7 @@ async function openStudyControls(page: Page) {
 
 async function runGuidedReview(page: Page) {
 	await page.getByRole("button", { name: "Try Cloud Service" }).click();
-	await page.getByRole("button", { name: "Run first STRIDE review" }).click();
+	await page.getByTestId("btn-first-review").click();
 	await expect(page.getByRole("button", { name: /Spoofing of Orders API/ })).toBeVisible();
 }
 

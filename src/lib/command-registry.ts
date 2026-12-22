@@ -65,7 +65,7 @@ export function buildCommands(deps: {
 	previousDocument: () => void;
 	/** Activate a specific open document by id. */
 	switchToDocument: (id: DocumentId) => void;
-	/** The open documents, in tab order, for the `Switch to:` list. */
+	/** The open documents, in tab order, for the `Switch to` list. */
 	openDocuments: readonly OpenDocumentCommandInfo[];
 }): Command[] {
 	const { macKeys, winKeys } = newModelShortcutKeys();
@@ -83,14 +83,14 @@ export function buildCommands(deps: {
 		// File commands
 		{
 			id: "file:new",
-			label: "New Model",
+			label: "New model",
 			category: "file",
 			shortcut: fmt(macKeys, winKeys),
 			action: deps.newModel,
 		},
 		{
 			id: "file:open",
-			label: "Open Model",
+			label: "Open file",
 			category: "file",
 			shortcut: fmt("\u2318O", "Ctrl+O"),
 			action: deps.openModel,
@@ -110,7 +110,7 @@ export function buildCommands(deps: {
 		},
 		{
 			id: "file:save-as",
-			label: "Save As\u2026",
+			label: "Save as\u2026",
 			category: "file",
 			shortcut: fmt("\u2318\u21e7S", "Ctrl+Shift+S"),
 			action: deps.saveModelAs,
@@ -119,35 +119,35 @@ export function buildCommands(deps: {
 		// View commands
 		{
 			id: "view:toggle-left-panel",
-			label: "Toggle Left Panel",
+			label: "Toggle library",
 			category: "view",
 			shortcut: fmt("\u2318B", "Ctrl+B"),
 			action: () => useUiStore.getState().toggleLeftPanel(),
 		},
 		{
 			id: "view:toggle-right-panel",
-			label: "Toggle Right Panel",
+			label: "Toggle inspector",
 			category: "view",
 			shortcut: fmt("\u2318I", "Ctrl+I"),
 			action: () => useUiStore.getState().toggleRightPanel(),
 		},
 		{
 			id: "view:fit-view",
-			label: "Fit to View",
+			label: "Fit view",
 			category: "view",
 			shortcut: fmt("\u23180", "Ctrl+0"),
 			action: () => useCanvasInstanceStore.getState().rfFitView?.(),
 		},
 		{
 			id: "view:zoom-in",
-			label: "Zoom In",
+			label: "Zoom in",
 			category: "view",
 			shortcut: "+",
 			action: () => useCanvasInstanceStore.getState().rfZoomIn?.(),
 		},
 		{
 			id: "view:zoom-out",
-			label: "Zoom Out",
+			label: "Zoom out",
 			category: "view",
 			shortcut: "\u2212",
 			action: () => useCanvasInstanceStore.getState().rfZoomOut?.(),
@@ -156,21 +156,21 @@ export function buildCommands(deps: {
 		// Navigate commands
 		{
 			id: "navigate:properties",
-			label: "Go to Properties",
+			label: "View properties",
 			category: "navigate",
 			shortcut: "1",
 			action: () => useUiStore.getState().openRightPanel("properties"),
 		},
 		{
 			id: "navigate:threats",
-			label: "Go to Threats",
+			label: "View threats",
 			category: "navigate",
 			shortcut: "2",
 			action: () => useUiStore.getState().openRightPanel("threats"),
 		},
 		{
 			id: "navigate:ai",
-			label: "Go to AI Chat",
+			label: "View AI",
 			category: "navigate",
 			shortcut: fmt("\u2318L", "Ctrl+L"),
 			action: () => useUiStore.getState().openRightPanel("ai"),
@@ -179,14 +179,14 @@ export function buildCommands(deps: {
 		// Canvas commands
 		{
 			id: "canvas:select-all",
-			label: "Select All",
+			label: "Select all",
 			category: "canvas",
 			shortcut: fmt("\u2318A", "Ctrl+A"),
 			action: () => useClipboardStore.getState().selectAll(),
 		},
 		{
 			id: "canvas:lock-unlock",
-			label: "Lock / Unlock Canvas",
+			label: "Toggle canvas lock",
 			category: "canvas",
 			shortcut: fmt("\u2318\u21e7L", "Ctrl+Shift+L"),
 			action: () => useUiStore.getState().toggleCanvasLock(),
@@ -195,7 +195,7 @@ export function buildCommands(deps: {
 		// Settings commands
 		{
 			id: "settings:open",
-			label: "Open Settings",
+			label: "Open settings",
 			category: "settings",
 			shortcut: fmt("\u2318,", "Ctrl+,"),
 			action: () => useSettingsStore.getState().openSettingsDialog(),
@@ -208,7 +208,7 @@ export function buildCommands(deps: {
 	if (deps.openDocuments.length > 0) {
 		documentCommands.push({
 			id: "file:close-document",
-			label: "Close Document",
+			label: "Close document",
 			category: "file",
 			action: deps.closeDocument,
 		});
@@ -217,13 +217,13 @@ export function buildCommands(deps: {
 		documentCommands.push(
 			{
 				id: "file:next-document",
-				label: "Next Document",
+				label: "Next document",
 				category: "file",
 				action: deps.nextDocument,
 			},
 			{
 				id: "file:previous-document",
-				label: "Previous Document",
+				label: "Previous document",
 				category: "file",
 				action: deps.previousDocument,
 			},
@@ -232,7 +232,7 @@ export function buildCommands(deps: {
 	for (const doc of deps.openDocuments) {
 		documentCommands.push({
 			id: `file:switch-to:${doc.id}`,
-			label: `Switch to: ${doc.title}`,
+			label: `Switch to ${doc.title}`,
 			category: "file",
 			action: () => deps.switchToDocument(doc.id),
 		});

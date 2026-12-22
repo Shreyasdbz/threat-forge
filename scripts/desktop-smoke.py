@@ -133,7 +133,7 @@ class Desktop:
         self.click("[data-testid=btn-export]")
         eventually("Markdown export menu item", lambda: self.execute("""
             const item = [...document.querySelectorAll('[role=menuitem]')]
-                .find(e => e.textContent.trim() === 'Export as Markdown');
+                .find(e => e.textContent.trim() === 'Markdown');
             item?.click();
             return !!item;
         """))

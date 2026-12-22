@@ -228,7 +228,7 @@ created with `create_document`.
 
 ### Editor presentation and export
 
-The editor's **Present diagram** control opens a read-only diagram with **Export SVG**
+The editor's **Present** control opens a read-only diagram with **Export SVG**
 and **Export PNG**. The desktop uses the MCP Rust renderer directly; the browser loads
 the same renderer as WebAssembly on demand. Clean documents use the saved model;
 unsaved diagrams include the active canvas layout. SVG embeds a deterministic Inter subset for

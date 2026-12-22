@@ -52,7 +52,7 @@ pub fn build_menu(app: &App) -> Result<Menu<Wry>, Box<dyn std::error::Error>> {
     // File menu
     let file_new = MenuItem::with_id(handle, "file-new", "New Model", true, Some("CmdOrCtrl+N"))?;
     let file_open =
-        MenuItem::with_id(handle, "file-open", "Open Model", true, Some("CmdOrCtrl+O"))?;
+        MenuItem::with_id(handle, "file-open", "Open File…", true, Some("CmdOrCtrl+O"))?;
     let file_save = MenuItem::with_id(handle, "file-save", "Save", true, Some("CmdOrCtrl+S"))?;
     let file_save_as = MenuItem::with_id(
         handle,
@@ -64,14 +64,14 @@ pub fn build_menu(app: &App) -> Result<Menu<Wry>, Box<dyn std::error::Error>> {
     let file_export_html = MenuItem::with_id(
         handle,
         "file-export-html",
-        "Export as HTML…",
+        "Export HTML…",
         true,
         Some("CmdOrCtrl+Shift+E"),
     )?;
     let file_export_markdown = MenuItem::with_id(
         handle,
         "file-export-markdown",
-        "Export as Markdown…",
+        "Export Markdown…",
         true,
         None::<&str>,
     )?;
@@ -149,14 +149,14 @@ pub fn build_menu(app: &App) -> Result<Menu<Wry>, Box<dyn std::error::Error>> {
     let view_toggle_palette = MenuItem::with_id(
         handle,
         "view-toggle-palette",
-        "Toggle Component Palette",
+        "Toggle Library",
         true,
         Some("CmdOrCtrl+B"),
     )?;
     let view_toggle_panel = MenuItem::with_id(
         handle,
         "view-toggle-panel",
-        "Toggle Properties Panel",
+        "Toggle Inspector",
         true,
         Some("CmdOrCtrl+I"),
     )?;
@@ -169,7 +169,7 @@ pub fn build_menu(app: &App) -> Result<Menu<Wry>, Box<dyn std::error::Error>> {
         true,
         Some("CmdOrCtrl+-"),
     )?;
-    let view_fit = MenuItem::with_id(handle, "view-fit", "Fit to View", true, Some("CmdOrCtrl+0"))?;
+    let view_fit = MenuItem::with_id(handle, "view-fit", "Fit View", true, Some("CmdOrCtrl+0"))?;
     let view_command_palette = MenuItem::with_id(
         handle,
         "view-command-palette",

@@ -330,7 +330,7 @@ test("opens the canvas context menu at the pointer outside layout containment", 
 	});
 	await node.click({ button: "right" });
 	const pointer = await node.getAttribute("data-test-menu-position");
-	const edit = page.getByRole("menuitem", { name: "Edit Properties" });
+	const edit = page.getByRole("menuitem", { name: "Edit", exact: true });
 	await expect(edit).toBeVisible();
 	const position = await edit.evaluate((button) => button.parentElement?.getBoundingClientRect());
 	expect(JSON.stringify([position?.x, position?.y])).toBe(pointer);
@@ -357,7 +357,7 @@ test("operates the portaled threat and canvas menus from the keyboard", async ({
 	await expect(linkedElement).toBeFocused();
 
 	await page.getByTestId("node-api-gateway").click({ button: "right" });
-	const edit = page.getByRole("menuitem", { name: "Edit Properties" });
+	const edit = page.getByRole("menuitem", { name: "Edit", exact: true });
 	const remove = page.getByRole("menuitem", { name: "Delete" });
 	await expect(edit).toBeFocused();
 	await page.keyboard.press("ArrowUp");
@@ -496,19 +496,19 @@ for (const width of [1280, 390]) {
 		await expect(inspector).toBeHidden();
 
 		await node.click({ button: "right" });
-		await page.getByRole("menuitem", { name: "View Threats" }).click();
+		await page.getByRole("menuitem", { name: "View threats" }).click();
 		await expect(inspector).toBeVisible();
 		await expect(page.getByTestId("tab-threats")).toHaveAttribute("aria-selected", "true");
 		await hideInspector();
 
 		await node.click({ button: "right" });
-		await page.getByRole("menuitem", { name: "Edit Properties" }).click();
+		await page.getByRole("menuitem", { name: "Edit", exact: true }).click();
 		await expect(inspector).toBeVisible();
 		await expect(page.getByTestId("tab-properties")).toHaveAttribute("aria-selected", "true");
 		await hideInspector();
 
 		await page.getByTestId("flow-label-flow-1").click({ button: "right" });
-		await page.getByRole("menuitem", { name: "Edit Properties" }).click();
+		await page.getByRole("menuitem", { name: "Edit", exact: true }).click();
 		await expect(inspector).toBeVisible();
 		await expect(page.getByTestId("tab-properties")).toHaveAttribute("aria-selected", "true");
 	});

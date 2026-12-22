@@ -48,7 +48,7 @@ test("can undo applied additions from the interview confirmation", async ({ page
 	const confirmation = page.getByRole("region", { name: "Interview additions applied" });
 	await expect(confirmation).toBeVisible();
 	await page.keyboard.press("ControlOrMeta+z");
-	await confirmation.getByRole("button", { name: "Open STRIDE review" }).click();
+	await confirmation.getByRole("button", { name: "View threats" }).click();
 	await expect(page.getByRole("tab", { name: "Threats" })).toHaveAttribute("aria-selected", "true");
 	const worker = page.locator(".react-flow__node").filter({ hasText: "Billing worker" });
 	await expect(worker).toHaveCount(0);
@@ -122,8 +122,8 @@ test("reviews offline additions, applies once, and hands off to a separate STRID
 	await flow.check();
 	await expect(element).toBeChecked();
 	await interview.getByRole("button", { name: "Apply selected changes" }).click();
-	await page.getByRole("button", { name: "Open STRIDE review" }).click();
-	const analyze = page.getByRole("button", { name: "Run STRIDE Analysis" });
+	await page.getByRole("button", { name: "View threats" }).click();
+	const analyze = page.getByRole("button", { name: "Run STRIDE" });
 	await expect(analyze).toBeEnabled();
 	const worker = page.locator(".react-flow__node").filter({ hasText: "Billing worker" });
 	await expect(worker).toBeVisible();

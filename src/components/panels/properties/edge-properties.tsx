@@ -65,7 +65,7 @@ export function EdgeProperties({ flow }: { flow: DataFlow }) {
 					className="flex min-h-11 w-full items-center gap-2 rounded-editor-panel px-3 text-editor-footnote text-editor-accent hover:bg-editor-hover"
 				>
 					<ArrowLeftRight className="h-3 w-3" />
-					Flip Direction
+					Reverse
 				</button>
 
 				<InspectorField label="Flow #">

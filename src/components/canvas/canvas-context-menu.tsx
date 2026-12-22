@@ -126,11 +126,9 @@ export function buildNodeMenuItems({
 	onViewThreats: () => void;
 	isTextAnnotation?: boolean;
 }): ContextMenuItem[] {
-	const items: ContextMenuItem[] = [
-		{ label: "Edit Properties", icon: Pencil, onClick: onEditProperties },
-	];
+	const items: ContextMenuItem[] = [{ label: "Edit", icon: Pencil, onClick: onEditProperties }];
 	if (!isTextAnnotation) {
-		items.push({ label: "View Threats", icon: Shield, onClick: onViewThreats });
+		items.push({ label: "View threats", icon: Shield, onClick: onViewThreats });
 	}
 	items.push({ label: "Duplicate", icon: Copy, onClick: onDuplicate });
 	items.push({ label: "Delete", icon: Trash2, onClick: onDelete, variant: "danger" });
@@ -148,9 +146,9 @@ export function buildEdgeMenuItems({
 	onReverseDirection: () => void;
 }): ContextMenuItem[] {
 	return [
-		{ label: "Edit Properties", icon: Pencil, onClick: onEditProperties },
+		{ label: "Edit", icon: Pencil, onClick: onEditProperties },
 		{
-			label: "Reverse Direction",
+			label: "Reverse",
 			icon: ArrowLeftRight,
 			onClick: onReverseDirection,
 		},

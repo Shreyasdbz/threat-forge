@@ -169,7 +169,7 @@ test("keeps the canvas primary and panels reachable in the compact editor", asyn
 	await expect(add).toHaveAttribute("aria-expanded", "false");
 	await page.keyboard.press("ControlOrMeta+k");
 	const commandPalette = page.getByTestId("command-palette");
-	await commandPalette.getByRole("textbox").fill("Toggle Left Panel");
+	await commandPalette.getByRole("textbox").fill("Toggle library");
 	await page.keyboard.press("Enter");
 	await expect(add).toHaveAttribute("aria-expanded", "true");
 	await expect(inspector).toHaveAttribute("aria-expanded", "false");
@@ -246,7 +246,7 @@ for (const width of [768, 900, 1279]) {
 		await expect(library).toBeVisible();
 
 		await page.getByTestId("node-web-app").click({ button: "right" });
-		await page.getByRole("menuitem", { name: "Edit Properties" }).click();
+		await page.getByRole("menuitem", { name: "Edit", exact: true }).click();
 		await expect(inspector).toBeVisible();
 		await expect(library).toBeHidden();
 

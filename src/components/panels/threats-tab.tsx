@@ -94,10 +94,10 @@ export function ThreatsTab() {
 					{isAnalyzing ? (
 						<>
 							<Loader2 className="size-4 animate-spin" />
-							Analyzing...
+							Analyzing…
 						</>
 					) : (
-						"Run STRIDE Analysis"
+						"Run STRIDE"
 					)}
 				</Button>
 			</div>
@@ -120,14 +120,12 @@ export function ThreatsTab() {
 
 			{/* Empty states */}
 			{!hasElements && (
-				<p className="text-editor-caption text-muted-foreground">
-					Add elements to the canvas, then run STRIDE analysis to identify threats.
-				</p>
+				<p className="text-editor-caption text-muted-foreground">Add a component to run STRIDE.</p>
 			)}
 
 			{hasElements && currentResult === "failed" && (
 				<p role="status" className="text-editor-caption text-muted-foreground">
-					STRIDE analysis couldn't finish. Try running it again.
+					STRIDE couldn't finish. Run it again.
 				</p>
 			)}
 			{hasElements &&
@@ -135,10 +133,10 @@ export function ThreatsTab() {
 				(filtered || (!isAnalyzing && currentResult !== "failed")) && (
 					<p className="text-editor-caption text-muted-foreground">
 						{filtered
-							? "No findings match this filter. Turn it off to see all findings."
+							? "No findings match this filter."
 							: currentResult === "no-findings"
-								? "No findings from this STRIDE run. Review the diagram for risks STRIDE may miss."
-								: "No current STRIDE results. Run STRIDE Analysis to review this diagram."}
+								? "STRIDE found nothing. It can miss risks, so review the diagram yourself."
+								: "No current STRIDE results."}
 					</p>
 				)}
 

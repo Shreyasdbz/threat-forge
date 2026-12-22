@@ -12,7 +12,7 @@ function seenVersions(): string[] {
 }
 
 function openReleaseNotes() {
-	fireEvent.click(screen.getByRole("button", { name: "What's New" }));
+	fireEvent.click(screen.getByRole("button", { name: "What's new" }));
 }
 
 describe("WhatsNewOverlay", () => {

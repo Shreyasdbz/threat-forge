@@ -76,7 +76,7 @@ test("chat model selection survives reload and credential management without rer
 		body: await page.screenshot({ animations: "disabled" }),
 		contentType: "image/png",
 	});
-	await panel.getByRole("button", { name: "Configure API Key", exact: true }).click();
+	await panel.getByRole("button", { name: "Add key", exact: true }).click();
 	const settings = page.getByTestId("settings-dialog");
 	await expect(settings.getByRole("button", { name: "Model", exact: true })).toHaveCount(0);
 	await expect(settings.getByRole("combobox", { name: "API key provider" })).toHaveValue("openai");
@@ -326,7 +326,7 @@ test("legacy model selection stays reachable in a narrow zoomed panel", async ({
 		body: await page.screenshot({ animations: "disabled" }),
 		contentType: "image/png",
 	});
-	const configure = panel.getByRole("button", { name: "Configure API Key", exact: true });
+	const configure = panel.getByRole("button", { name: "Add key", exact: true });
 	await replace.hover();
 	await expect(async () => {
 		await page.mouse.wheel(0, -40);

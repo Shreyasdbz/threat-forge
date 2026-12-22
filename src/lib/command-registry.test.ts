@@ -26,7 +26,7 @@ describe("command-registry", () => {
 		});
 
 		it("matches partial beginning", () => {
-			expect(fuzzyMatch("fit", "Fit to View")).toBe(true);
+			expect(fuzzyMatch("fit", "Fit view")).toBe(true);
 		});
 	});
 
@@ -127,7 +127,7 @@ describe("command-registry", () => {
 			const commands = buildCommands({ ...mockDeps, openDocuments });
 
 			const switchCommands = commands.filter((c) => c.id.startsWith("file:switch-to:"));
-			expect(switchCommands.map((c) => c.label)).toEqual(["Switch to: Alpha", "Switch to: Beta"]);
+			expect(switchCommands.map((c) => c.label)).toEqual(["Switch to Alpha", "Switch to Beta"]);
 			expect(commands.find((c) => c.id === "file:close-document")).toBeDefined();
 			expect(commands.find((c) => c.id === "file:next-document")).toBeDefined();
 			expect(commands.find((c) => c.id === "file:previous-document")).toBeDefined();
@@ -159,7 +159,7 @@ describe("command-registry", () => {
 			];
 			const commands = buildCommands({ ...mockDeps, openDocuments });
 			const switchCommand = commands.find((c) => c.id === "file:switch-to:doc-a");
-			expect(switchCommand?.label).toBe("Switch to: invoicegpj.exe");
+			expect(switchCommand?.label).toBe("Switch to invoicegpj.exe");
 			expect(switchCommand?.label).not.toContain("\u202E");
 		});
 	});

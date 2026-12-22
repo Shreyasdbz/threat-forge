@@ -151,13 +151,13 @@ export function TopMenuBar() {
 				<MenuButton
 					testId="btn-new"
 					icon={IconFilePlus}
-					tooltip={keytipsVisible ? `New Model (${isMac ? macKeys : winKeys})` : "New Model"}
+					tooltip={keytipsVisible ? `New model (${isMac ? macKeys : winKeys})` : "New model"}
 					onClick={() => void newModel()}
 				/>
 				<MenuButton
 					testId="btn-open"
 					icon={IconFolderOpen}
-					tooltip={keytipsVisible ? `Open Model (${modKey}O)` : "Open Model"}
+					tooltip={keytipsVisible ? `Open file (${modKey}O)` : "Open file"}
 					onClick={() => void openModel()}
 				/>
 				<MenuButton
@@ -195,7 +195,7 @@ export function TopMenuBar() {
 										className="cursor-default rounded px-2 py-1.5 text-editor-footnote outline-none data-[highlighted]:bg-editor-hover"
 										onClick={() => void exportDiagram(format)}
 									>
-										Export as {format.toUpperCase()}
+										{format.toUpperCase()}
 									</Menu.Item>
 								))}
 								<Menu.Separator className="my-1 h-px bg-editor-line" />
@@ -203,13 +203,13 @@ export function TopMenuBar() {
 									className="cursor-default rounded px-2 py-1.5 text-editor-footnote outline-none data-[highlighted]:bg-editor-hover"
 									onClick={() => void exportAsHtml()}
 								>
-									Export as HTML
+									HTML
 								</Menu.Item>
 								<Menu.Item
 									className="cursor-default rounded px-2 py-1.5 text-editor-footnote outline-none data-[highlighted]:bg-editor-hover"
 									onClick={() => void exportAsMarkdown()}
 								>
-									Export as Markdown
+									Markdown
 								</Menu.Item>
 							</Menu.Popup>
 						</Menu.Positioner>
@@ -219,14 +219,14 @@ export function TopMenuBar() {
 				<MenuButton
 					testId="btn-present"
 					icon={IconPresentation}
-					tooltip="Present diagram"
+					tooltip="Present"
 					onClick={() => setPresentation(diagramSnapshot())}
 					disabled={!model}
 				/>
 				<MenuButton
 					testId="btn-import"
 					icon={IconFileImport}
-					tooltip="Import Microsoft Threat Model (.tm7)"
+					tooltip="Import .tm7"
 					onClick={() => void importModel()}
 				/>
 				{presentation && (
@@ -261,13 +261,13 @@ export function TopMenuBar() {
 				<MenuButton
 					testId="btn-toggle-left-panel"
 					icon={IconLayoutSidebar}
-					tooltip="Toggle component palette"
+					tooltip="Toggle library"
 					onClick={toggleLeftPanel}
 				/>
 				<MenuButton
 					testId="btn-toggle-right-panel"
 					icon={IconLayoutSidebarRight}
-					tooltip="Toggle properties panel"
+					tooltip="Toggle inspector"
 					onClick={toggleRightPanel}
 				/>
 			</div>
@@ -281,8 +281,8 @@ export function TopMenuBar() {
 					<Dialog.Trigger
 						render={<Button type="button" variant="ghost" size="icon" />}
 						data-testid="btn-guide-picker"
-						aria-label="Guided Tours"
-						title="Guided Tours"
+						aria-label="Tours"
+						title="Tours"
 						className="text-muted-foreground"
 					>
 						<IconBook size={16} stroke={1.75} aria-hidden="true" />

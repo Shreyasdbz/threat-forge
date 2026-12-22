@@ -72,19 +72,19 @@ describe("ThreatsTab empty results", () => {
 		const analyze = vi.spyOn(adapter, "analyze").mockResolvedValueOnce([]);
 		useModelStore.getState().setModel(makeModel([]), null);
 		render(<ThreatsTab />);
-		const run = screen.getByRole("button", { name: "Run STRIDE Analysis" });
+		const run = screen.getByRole("button", { name: "Run STRIDE" });
 		expect(screen.getByText(/No current STRIDE results/)).toBeVisible();
 		fireEvent.click(run);
-		expect(await screen.findByText(/No findings from this STRIDE run/)).toBeVisible();
+		expect(await screen.findByText(/STRIDE found nothing/)).toBeVisible();
 
 		act(() => useModelStore.getState().updateElement("api-gateway", { name: "New gateway" }));
 		expect(screen.getByText(/No current STRIDE results/)).toBeVisible();
-		expect(screen.queryByText(/No findings from this STRIDE run/)).not.toBeInTheDocument();
+		expect(screen.queryByText(/STRIDE found nothing/)).not.toBeInTheDocument();
 
 		analyze.mockRejectedValueOnce(new Error("failed"));
 		fireEvent.click(run);
-		expect(await screen.findByText(/STRIDE analysis couldn't finish/)).toBeVisible();
-		expect(screen.queryByText(/No findings from this STRIDE run/)).not.toBeInTheDocument();
+		expect(await screen.findByText(/STRIDE couldn't finish/)).toBeVisible();
+		expect(screen.queryByText(/STRIDE found nothing/)).not.toBeInTheDocument();
 	});
 
 	it("reports an empty selection filter without implying a completed run", () => {

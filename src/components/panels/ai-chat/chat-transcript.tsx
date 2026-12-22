@@ -18,9 +18,8 @@ export function MessageList({
 		return (
 			<div className="flex min-h-0 flex-1 flex-col overflow-y-auto">
 				<div className="my-auto flex shrink-0 flex-col items-center gap-2 py-8 text-center">
-					<p className="text-editor-footnote">Explore your threat model</p>
 					<p className="max-w-64 px-2 text-editor-caption leading-relaxed text-muted-foreground">
-						Ask about your architecture, find threats, or work through a mitigation.
+						Ask about the architecture, its threats, or a mitigation.
 					</p>
 				</div>
 			</div>

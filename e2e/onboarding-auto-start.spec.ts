@@ -51,14 +51,14 @@ test.describe("First-run onboarding", () => {
 			const open = page.getByTestId("btn-empty-open");
 			await expect(open).toBeVisible();
 			await expect(page.getByTestId("btn-empty-new")).toBeEnabled();
-			await expect(page.getByRole("heading", { name: "Architecture starters" })).toBeVisible();
-			await expect(page.getByRole("heading", { name: "Templates with findings" })).toBeVisible();
+			await expect(page.getByRole("heading", { name: "Starters" })).toBeVisible();
+			await expect(page.getByRole("heading", { name: "Examples" })).toBeVisible();
 			await open.focus();
 			await page.keyboard.press("Tab");
 			await expect(page.getByRole("button", { name: "Try Cloud Service" })).toBeFocused();
 			await page.keyboard.press("Enter");
 
-			const review = page.getByRole("button", { name: "Run first STRIDE review" });
+			const review = page.getByTestId("btn-first-review");
 			await expect(review).toBeFocused();
 			await page.clock.runFor(1000);
 			await expect(page.getByTestId("guide-overlay")).toBeHidden();
@@ -80,7 +80,7 @@ test.describe("First-run onboarding", () => {
 	}) => {
 		await page.goto("/app");
 		await page.getByRole("button", { name: "Try Cloud Service" }).click();
-		const review = page.getByRole("button", { name: "Run first STRIDE review" });
+		const review = page.getByTestId("btn-first-review");
 		await expect(review).toBeFocused();
 		await page.getByTestId("btn-new-document").click();
 		await expect(review).toBeHidden();
@@ -102,7 +102,7 @@ test.describe("First-run onboarding", () => {
 		page,
 	}) => {
 		await page.goto("/app");
-		await expect(page.getByRole("button", { name: "What's New" })).toBeVisible();
+		await expect(page.getByRole("button", { name: "What's new" })).toBeVisible();
 		await expect(page.getByTestId("whats-new-overlay")).toBeHidden();
 		await createModel(page);
 
@@ -130,7 +130,7 @@ test.describe("First-run onboarding", () => {
 		await expect(page.getByTestId("btn-empty-new")).toBeEnabled();
 		const notes = page.getByTestId("whats-new-overlay");
 		await expect(notes).toBeHidden();
-		const trigger = page.getByRole("button", { name: "What's New" });
+		const trigger = page.getByRole("button", { name: "What's new" });
 		await trigger.click();
 		await expect(notes).toBeVisible();
 		await notes.getByRole("button", { name: "Got it" }).click();

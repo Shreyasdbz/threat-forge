@@ -143,7 +143,7 @@ function EmptyState({ onConfigure }: { onConfigure: () => void }) {
 						No API key configured
 					</EmptyTitle>
 					<EmptyDescription className="text-editor-body">
-						AI is optional. Add your own key to use it, or open Threats to run STRIDE without a key.
+						AI is optional. STRIDE works without a key.
 					</EmptyDescription>
 				</EmptyHeader>
 				<EmptyContent>
@@ -153,7 +153,7 @@ function EmptyState({ onConfigure }: { onConfigure: () => void }) {
 						onClick={onConfigure}
 						className="min-h-11 text-editor-footnote"
 					>
-						Configure API Key
+						Add key
 					</Button>
 				</EmptyContent>
 			</Empty>
