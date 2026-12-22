@@ -201,7 +201,7 @@ function NameField({ value, onChange }: { value: string; onChange: (value: strin
 				<Input
 					id={id}
 					{...check}
-					pattern=".*\S.*"
+					pattern="[\s\S]*\S[\s\S]*"
 					value={value}
 					onChange={(event) => onChange(event.target.value)}
 				/>

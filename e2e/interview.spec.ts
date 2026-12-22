@@ -164,7 +164,8 @@ test("Continue points out what is missing, and Skip moves on", async ({ page }) 
 	await next.click();
 	await expect(name).toBeFocused();
 	await expect(name).toHaveAccessibleDescription("Enter a name.");
-	await name.fill("Buyer");
+	// A name pasted from a document can carry a line separator.
+	await name.fill("Buyer\u2028team");
 	await expect(interview.getByText("Enter a name.")).toHaveCount(0);
 	await name.press("Enter");
 	await expect(interview.getByRole("heading", { name: "Data stores" })).toBeVisible();
