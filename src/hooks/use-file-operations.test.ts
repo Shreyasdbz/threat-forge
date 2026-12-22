@@ -6,6 +6,7 @@ import { createDocumentStores, setActiveStores } from "@/stores/document-stores"
 import { useHistoryStore } from "@/stores/history-store";
 import { useModelStore } from "@/stores/model-store";
 import { useUiStore } from "@/stores/ui-store";
+import type { DocumentId } from "@/types/document";
 import type { ThreatModel } from "@/types/threat-model";
 
 // A single controllable fake file adapter. Each test configures what it returns.
@@ -222,7 +223,7 @@ describe("useFileOperations lifecycle through the document registry", () => {
 		);
 		expect(useModelStore.getState().isDirty).toBe(true);
 		expect(useUiStore.getState().actionError?.message).toBe(
-			"Save failed: The document changed on disk.",
+			"Save failed for opened: The document changed on disk.",
 		);
 	});
 
@@ -383,6 +384,37 @@ describe("useFileOperations surfaces open rejections without partial loads", () 
 		await run(() => Promise.resolve(null));
 		expect(failure()).toBe(`${action} failed.`);
 		await run(() => Promise.resolve("/saved"));
+		expect(failure()).toBeUndefined();
+	});
+
+	it("keeps a failed save until its own document is saved or closed", async () => {
+		const { result } = renderHook(() => useFileOperations());
+		const ids: DocumentId[] = [];
+		for (const title of ["Alpha", "Beta"]) {
+			adapter.createNewModel.mockResolvedValue(makeModel(title));
+			await act(() => result.current.newModel());
+			ids.push(useDocumentRegistry.getState().activeDocumentId as DocumentId);
+		}
+		const [alpha, beta] = ids;
+		const save = async (id: DocumentId, outcome: () => Promise<string>) => {
+			act(() => useDocumentRegistry.getState().activateDocument(id));
+			adapter.saveThreatModel.mockImplementationOnce(outcome);
+			await act(() => result.current.saveModel());
+		};
+		const failure = () => useUiStore.getState().actionError?.message;
+		const fail = () => Promise.reject(new Error("disk full"));
+
+		await save(alpha, fail);
+		expect(failure()).toBe("Save failed for Alpha: disk full");
+		await save(beta, () => Promise.resolve("/beta.thf"));
+		expect(failure()).toBe("Save failed for Alpha: disk full");
+		await save(alpha, () => Promise.resolve("/alpha.thf"));
+		expect(failure()).toBeUndefined();
+
+		await save(alpha, fail);
+		expect(failure()).toBe("Save failed for alpha: disk full");
+		adapter.confirmDiscard.mockResolvedValue(true);
+		await act(() => result.current.closeDocumentById(alpha));
 		expect(failure()).toBeUndefined();
 	});
 
