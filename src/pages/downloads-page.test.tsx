@@ -1,4 +1,4 @@
-import { render, screen } from "@testing-library/react";
+import { render, screen, within } from "@testing-library/react";
 import { MemoryRouter } from "react-router-dom";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
@@ -121,9 +121,10 @@ describe("DownloadsPage", () => {
 		mockReleaseData = mockRelease;
 	});
 
-	it("shows web version fallback link", () => {
+	it("links to the editor in the browser", () => {
 		renderDownloadsPage();
-		expect(screen.getByText("try the web version")).toBeInTheDocument();
+		const main = within(screen.getByRole("main"));
+		expect(main.getByRole("link", { name: "Open editor" })).toHaveAttribute("href", "/app");
 	});
 
 	it("renders asset file names and sizes in platform cards", () => {

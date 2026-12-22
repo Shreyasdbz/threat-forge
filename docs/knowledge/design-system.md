@@ -11,7 +11,7 @@ communicate layering; do not blur the diagram behind it.
 
 - Editor UI: Figtree Variable for body and controls, Outfit Variable for headings.
   Both are bundled locally. Small editor text uses fractional glyph advances. Tracking is normal at
-  every size. The landing page keeps its separate typography.
+  every size, on the public pages too. The landing page keeps its own type sizes.
 - Diagram and exports:
   Bundle [Inter 4.1](https://github.com/rsms/inter/releases/tag/v4.1) under the SIL Open Font License.
   Use its upright variable WOFF2 on the canvas, embed a per-diagram variable TrueType subset in
