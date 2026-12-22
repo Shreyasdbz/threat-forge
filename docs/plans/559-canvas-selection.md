@@ -88,3 +88,4 @@ Security and threat-model lanes are outside this selection-only change.
 | Date | Change | Evidence and reason |
 |------|--------|---------------------|
 | 2026-12-22 | Initial plan | #559 reproductions and #548 selection paths at `9d543b3` |
+| 2026-12-22 | Include unlocked connector label drags | Dropping the second flow label over Payment Database left Web Application highlighted for Delete. Select the flow on pointer down using the same action as a locked label. |
