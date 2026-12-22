@@ -130,24 +130,32 @@ test("returning to a fitted document after a resize matches Fit View", async ({ 
 	expect(await transform()).toBe(returned);
 });
 
-test("returning to an edited fitted document keeps its view", async ({ page }) => {
-	await page.setViewportSize({ width: 1280, height: 720 });
-	await page.goto("/app");
-	// A starter without the first-review prompt, which would resize the canvas on return.
-	await page.getByTestId("template-data-platform").click();
-	await waitForCanvasSettled(page, 5);
-	// Removing the leftmost component changes the diagram's bounds without moving the view.
-	page.once("dialog", (dialog) => void dialog.accept());
-	await page.getByTestId("node-entrypoint").click();
-	await page.keyboard.press("Delete");
-	await waitForCanvasSettled(page, 4);
-	const viewport = page.locator(".react-flow__viewport");
-	const transform = () => viewport.evaluate((element) => element.style.transform);
-	const edited = await transform();
-	const documents = page.getByRole("tablist", { name: "Open documents" });
-	await page.getByTestId("btn-new-document").click();
-	await expect(page.locator(".react-flow__node-dfdElement")).toHaveCount(0);
-	await documents.getByRole("tab", { name: /Data Platform/ }).click();
-	await waitForCanvasSettled(page, 4);
-	expect(await transform()).toBe(edited);
-});
+for (const { starter, name, promptShown } of [
+	{ starter: "data-platform", name: /Data Platform/, promptShown: false },
+	{ starter: "cloud-service", name: /Cloud Service/, promptShown: true },
+]) {
+	test(`returning to an edited fitted ${starter} keeps its view`, async ({ page }) => {
+		await page.setViewportSize({ width: 1280, height: 720 });
+		await page.goto("/app");
+		await page.getByTestId(`template-${starter}`).click();
+		// The prompt makes this document's canvas shorter than the one it returns from.
+		await expect(page.getByRole("button", { name: "Run first STRIDE review" })).toHaveCount(
+			promptShown ? 1 : 0,
+		);
+		await waitForCanvasSettled(page, 5);
+		// Removing the leftmost component changes the diagram's bounds without moving the view.
+		page.once("dialog", (dialog) => void dialog.accept());
+		await page.getByTestId("node-entrypoint").click();
+		await page.keyboard.press("Delete");
+		await waitForCanvasSettled(page, 4);
+		const viewport = page.locator(".react-flow__viewport");
+		const transform = () => viewport.evaluate((element) => element.style.transform);
+		const edited = await transform();
+		const documents = page.getByRole("tablist", { name: "Open documents" });
+		await page.getByTestId("btn-new-document").click();
+		await expect(page.locator(".react-flow__node-dfdElement")).toHaveCount(0);
+		await documents.getByRole("tab", { name }).click();
+		await waitForCanvasSettled(page, 4);
+		expect(await transform()).toBe(edited);
+	});
+}

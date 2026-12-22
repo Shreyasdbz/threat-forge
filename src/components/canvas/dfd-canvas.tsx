@@ -251,7 +251,10 @@ export function DfdCanvas() {
 				void Promise.resolve(initialMove).finally(() => {
 					if (activation !== viewportActivation.current) return;
 					initializingViewport.current = false;
-					void refitDiagram();
+					// React Flow measures this document's pane after the current frame's callbacks.
+					requestAnimationFrame(() => {
+						if (activation === viewportActivation.current) void refitDiagram();
+					});
 				});
 			});
 		}
