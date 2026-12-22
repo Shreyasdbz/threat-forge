@@ -499,6 +499,10 @@ test("a locked canvas keeps boundary sizes and connector labels in place", async
 	await expect(resize).toHaveCount(0);
 	await drag();
 	expect(await place()).toBe(start);
+	await label.click();
+	await expect(page.getByTestId("right-panel").getByLabel("Name")).toHaveValue("Checkout request");
+	await label.dblclick();
+	await expect(label).toBeVisible();
 
 	await page.getByRole("button", { name: "Lock canvas" }).click();
 	await expect(resize).toHaveCount(1);
