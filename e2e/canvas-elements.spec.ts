@@ -150,6 +150,55 @@ test.describe("Delete follows the canvas selection", () => {
 			.toEqual(originals.filter((item) => item !== id && item !== dependentFlow));
 	}
 
+	test("a locked canvas selects the clicked component for Delete", async ({ page }) => {
+		await clickElementByName(page, "Web Application");
+		await page.getByRole("button", { name: "Lock canvas" }).click();
+		await clickElementByName(page, "Payment Database");
+		await deleteSelection(page, "payment-db", "flow-2");
+	});
+
+	test("a locked canvas selects a flow by its label", async ({ page }) => {
+		await clickElementByName(page, "Web Application");
+		await page.getByRole("button", { name: "Lock canvas" }).click();
+		await page.getByTestId("flow-label-flow-2").click();
+		await deleteSelection(page, "flow-2");
+	});
+
+	test("a locked canvas selects a boundary by its label", async ({ page }) => {
+		await clickElementByName(page, "Web Application");
+		await page.getByRole("button", { name: "Lock canvas" }).click();
+		await page.getByRole("button", { name: "Corporate Network", exact: true }).click();
+		await expect(page.locator(".react-flow__node.selected")).toHaveAttribute(
+			"data-id",
+			"boundary-1",
+		);
+		await expect(
+			page.getByTestId("right-panel").getByText("boundary-1", { exact: true }),
+		).toBeVisible();
+	});
+
+	for (const state of ["collapsed", "expanded"]) {
+		test(`Delete targets the component linked from the ${state} threat`, async ({ page }) => {
+			await clickElementByName(page, "Payment Database");
+			await page.getByTestId("tab-threats").click();
+			const panel = page.getByTestId("right-panel");
+			if (state === "expanded") {
+				await panel
+					.getByRole("button", { name: /Unauthenticated access to the admin console/ })
+					.click();
+			}
+			await panel
+				.getByRole("button")
+				.filter({ hasText: /^Web Application/ })
+				.click();
+			const name = panel.getByLabel("Name", { exact: true });
+			await expect(name).toHaveValue("Web Application");
+			await name.fill("Updated application");
+			await name.blur();
+			await deleteSelection(page, "web-app", "flow-1");
+		});
+	}
+
 	test("Edit from a component menu targets that component for Delete", async ({ page }) => {
 		await clickElementByName(page, "Web Application");
 		await page.getByTestId("node-payment-db").click({ button: "right" });

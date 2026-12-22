@@ -6,6 +6,7 @@ import { Button } from "@/components/ui/button";
 import { NativeSelect } from "@/components/ui/native-select";
 import { copyTextToClipboard } from "@/lib/platform";
 import { getComponent } from "@/lib/registry/registry";
+import { inspectElement } from "@/lib/show-inspector";
 import { serializeThreatYaml } from "@/lib/thf-yaml";
 import { cn } from "@/lib/utils";
 import { useModelStore } from "@/stores/model-store";
@@ -267,8 +268,6 @@ function ThreatCard({
 	onSelect: () => void;
 	onNavigate?: (event: KeyboardEvent<HTMLButtonElement>) => void;
 }) {
-	const setSelectedElement = useModelStore((s) => s.setSelectedElement);
-	const openRightPanel = useUiStore((s) => s.openRightPanel);
 	const model = useModelStore((s) => s.model);
 	const [contextMenu, setContextMenu] = useState<{
 		x: number;
@@ -345,10 +344,7 @@ function ThreatCard({
 				{linkedElement && !isSelected && (
 					<button
 						type="button"
-						onClick={() => {
-							setSelectedElement(linkedElement.id);
-							openRightPanel("properties");
-						}}
+						onClick={() => inspectElement(linkedElement.id)}
 						title={linkedElement.name}
 						className="min-h-editor-icon max-w-[35%] shrink-0 truncate px-1 text-left text-editor-caption text-editor-secondary-label hover:bg-editor-hover hover:text-editor-accent"
 					>
@@ -377,8 +373,6 @@ function ThreatEditor({ threat }: { threat: Threat }) {
 	const updateThreat = useModelStore((s) => s.updateThreat);
 	const deleteThreat = useModelStore((s) => s.deleteThreat);
 	const setSelectedThreat = useModelStore((s) => s.setSelectedThreat);
-	const setSelectedElement = useModelStore((s) => s.setSelectedElement);
-	const openRightPanel = useUiStore((s) => s.openRightPanel);
 	const model = useModelStore((s) => s.model);
 
 	const linkedElement = model?.elements.find((e) => e.id === threat.element);
@@ -457,10 +451,7 @@ function ThreatEditor({ threat }: { threat: Threat }) {
 				<FieldGroup label="Element">
 					<button
 						type="button"
-						onClick={() => {
-							setSelectedElement(linkedElement.id);
-							openRightPanel("properties");
-						}}
+						onClick={() => inspectElement(linkedElement.id)}
 						className="text-editor-caption text-editor-accent hover:underline"
 					>
 						{linkedElement.name} (

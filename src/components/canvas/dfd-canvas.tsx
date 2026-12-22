@@ -714,7 +714,6 @@ export function DfdCanvas() {
 				deleteKeyCode={null}
 				nodesDraggable={!canvasLocked}
 				nodesConnectable={!canvasLocked}
-				elementsSelectable={!canvasLocked}
 				className={
 					isTauri() && navigator.platform.startsWith("Linux")
 						? "bg-editor-canvas desktop-linux-canvas"
