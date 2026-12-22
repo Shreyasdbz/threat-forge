@@ -74,7 +74,7 @@ export function ChatSessionPicker() {
 				className="flex min-w-0 flex-1 items-center gap-2 rounded-md px-2 text-xs hover:bg-accent active:bg-accent focus-visible:outline-1 focus-visible:outline-foreground h-11"
 			>
 				<MessageSquare className="size-3.5 shrink-0 text-muted-foreground" />
-				<span className="min-w-0 flex-1 truncate text-left">{active?.title ?? "New Chat"}</span>
+				<span className="min-w-0 flex-1 truncate text-left">{active?.title ?? "New chat"}</span>
 				<ChevronDown className="size-3.5 shrink-0 text-muted-foreground" />
 			</button>
 			<button

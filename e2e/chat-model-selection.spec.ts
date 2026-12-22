@@ -97,7 +97,7 @@ test("chat model selection survives reload and credential management without rer
 	await page.reload();
 	await page.getByTestId("tab-ai").click();
 	await expect(picker).toHaveText("GPT-5.6 Luna");
-	const input = panel.getByRole("textbox", { name: "Message AI assistant" });
+	const input = panel.getByRole("textbox", { name: "Message AI" });
 	const composer = panel.getByRole("group", { name: "Message composer" });
 	await expect(composer.getByRole("button", { name: "Model", exact: true })).toHaveCount(1);
 	const inputBounds = await input.boundingBox();
@@ -246,7 +246,7 @@ test("model menu stays usable when encrypted storage is unavailable", async ({
 	await expect(panel.getByTestId("key-storage-fault")).toContainText(KEY_STORAGE_UNREADABLE);
 	await expect(panel).not.toContainText("No API key configured");
 	await expect(panel).not.toContainText("Scripted vault denial");
-	await expect(panel.getByRole("textbox", { name: "Message AI assistant" })).toHaveCount(0);
+	await expect(panel.getByRole("textbox", { name: "Message AI" })).toHaveCount(0);
 	const picker = panel.getByRole("button", { name: "Model", exact: true });
 	await picker.click();
 	const menu = panel.getByRole("menu", { name: "Model" });
