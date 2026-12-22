@@ -74,26 +74,24 @@ export const STRIDE_ANALYSIS_GUIDE: OnboardingGuide = {
 	steps: [
 		{
 			targetSelector: "[data-testid='tab-threats']",
-			title: "The threats tab",
+			title: "The Threats tab",
 			content:
-				"Switch here for every threat on the model, in one list. This is the view you will be arguing with.",
+				"Find threats for the whole model here. To narrow the list, select a component or data flow and use the filter.",
 			placement: "left",
 		},
 		{
 			targetSelector: "[data-testid='btn-stride-analyze']",
-			title: "Run it",
-			ariaLabel: "Run STRIDE",
+			title: "Run STRIDE",
 			inspectorTab: "threats",
 			content:
-				"Walks your elements and flows through the STRIDE categories that apply to each: spoofing, tampering, repudiation, information disclosure, denial of service, elevation of privilege. It is thorough rather than clever, which is the point.",
+				"This button checks components and data flows for possible threats. Next shows you how to review a finding without starting the check.",
 			placement: "left",
 		},
 		{
 			targetSelector: "[data-testid='right-panel']",
-			title: "Now do the real work",
-			ariaLabel: "Review and manage threats",
+			title: "Review a finding",
 			content:
-				"Open a threat to set severity, write the mitigation, or accept the risk. The generated list is a starting point, not a verdict.",
+				"Choose Done, then Run STRIDE. Open a finding and decide whether it applies. Set its severity and record your plan in Mitigation notes.",
 			placement: "left",
 		},
 	],

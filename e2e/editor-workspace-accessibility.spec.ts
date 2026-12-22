@@ -355,9 +355,16 @@ for (const width of [1440, 900, 390]) {
 
 		for (const target of ["tab-threats", "btn-stride-analyze", "right-panel"]) {
 			await expectTourStep(page, target);
+			if (target === "right-panel") {
+				await expect(tooltip).toContainText("Done, then Run STRIDE");
+			}
 			await tooltip.getByRole("button", { name: /Next|Done/ }).click();
 		}
 		await expect(tooltip).toBeHidden();
+		const findings = page.getByRole("list", { name: "Findings" }).getByRole("listitem");
+		await expect(findings).toHaveCount(1);
+		await page.getByTestId("btn-stride-analyze").press("Enter");
+		await expect(findings.nth(1)).toBeVisible();
 	});
 }
 
