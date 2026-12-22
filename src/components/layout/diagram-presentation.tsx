@@ -81,7 +81,7 @@ export function DiagramPresentation({
 				<div className="grid min-h-0 flex-1 place-items-center overflow-hidden bg-editor-canvas p-8">
 					{image ? (
 						<img
-							src={image}
+							src={image.url}
 							alt={`Diagram of ${title}`}
 							className="h-full min-h-0 w-full object-contain"
 						/>
