@@ -918,6 +918,28 @@ mod tests {
         assert!(!scene.png().unwrap().is_empty());
     }
 
+    /// Regenerate with `UPDATE_LANDING_PREVIEW=1 cargo test landing_preview`.
+    #[test]
+    fn landing_preview_matches_the_renderer() {
+        let path = concat!(
+            env!("CARGO_MANIFEST_DIR"),
+            "/../public/cloud-service-preview.svg"
+        );
+        let model = serde_yaml::from_str(include_str!(
+            "../../src/lib/architecture-starters/cloud-service.thf"
+        ))
+        .unwrap();
+        let svg = Scene::from_model(&model).unwrap().svg().unwrap();
+        if std::env::var_os("UPDATE_LANDING_PREVIEW").is_some() {
+            std::fs::write(path, &svg).unwrap();
+        }
+        let committed = std::fs::read_to_string(path).unwrap();
+        assert!(
+            committed.replace("\r\n", "\n") == svg,
+            "The landing preview is out of date."
+        );
+    }
+
     #[test]
     fn rendered_labels_clear_components_and_each_other() {
         for source in [
