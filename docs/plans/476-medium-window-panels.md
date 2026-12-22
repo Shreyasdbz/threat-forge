@@ -41,8 +41,9 @@ Both panels dock from 768 px. Measured with Cloud Service and default panel widt
 ### 2. Keep the tab row usable
 
 - **Behavior:** The active document tab keeps its minimum width and tab-row controls do not overlap.
-- **Files:** Tab row in `src/components/layout/`, only if step 1 leaves an overlap.
-- **Targeted verification:** Bounding boxes at 768 px and 900 px, with either panel shown.
+- **Files:** `src/components/layout/app-layout.tsx`
+- **Implementation:** In a medium window, a side panel's rendered width leaves at least 28 rem for the canvas. The saved width is kept for wide windows.
+- **Targeted verification:** Bounding boxes at 768 px and 900 px, with either panel shown and dragged to its widest.
 
 ## Cross-cutting requirements
 
@@ -65,3 +66,4 @@ At 900 px, add a component, select it, open the inspector and return to the libr
 | 2026-12-22 | Initial plan | Measurements above |
 | 2026-12-22 | Move the upper limit from 1024 px to 1280 px | With a 1024 px limit, fit zoom fell from 68% at 900 px to 48% at 1024 px. At 1280 px both panels leave 736 px and 74% |
 | 2026-12-22 | Reveal the panel a guided tour points at, and count inspector links as opening it | Automated review found tours with hidden targets, and links that lost the docked panel after narrowing |
+| 2026-12-22 | Cap panel width in medium windows | Playthrough dragged the inspector to 500 px at 768 px, which left no room for document tabs |
