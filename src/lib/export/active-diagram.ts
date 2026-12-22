@@ -20,14 +20,23 @@ export function presentActiveDiagram() {
 	if (diagram) useUiStore.getState().openPresentation(diagram);
 }
 
+const attempts = { png: 0, svg: 0 };
+
+export function retireDiagramExports() {
+	attempts.png++;
+	attempts.svg++;
+}
+
 export async function exportActiveDiagram(format: DiagramFormat) {
 	const diagram = activeDiagram();
 	if (!diagram) return;
 	const { reportActionError, resolveActionError } = useUiStore.getState();
 	const action = format === "png" ? "PNG export" : "SVG export";
+	const attempt = ++attempts[format];
 	try {
-		if (await saveDiagram(diagram.model, format, diagram.diagramId)) resolveActionError(action);
+		const saved = await saveDiagram(diagram.model, format, diagram.diagramId);
+		if (saved && attempts[format] === attempt) resolveActionError(action);
 	} catch (error) {
-		reportActionError(action, diagramFailureReason(error));
+		if (attempts[format] === attempt) reportActionError(action, diagramFailureReason(error));
 	}
 }
