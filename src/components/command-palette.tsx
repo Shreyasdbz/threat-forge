@@ -1,6 +1,8 @@
+import { useReactFlow } from "@xyflow/react";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useFileOperations } from "@/hooks/use-file-operations";
 import { buildCommands, type Command, searchCommands } from "@/lib/command-registry";
+import { getComponentPosition } from "@/lib/component-position";
 import { documentDisplayTitle } from "@/lib/document-display-title";
 import { useDocumentRegistry } from "@/stores/document-registry";
 import { useModelStore } from "@/stores/model-store";
@@ -28,8 +30,17 @@ export function CommandPalette({ open, onClose, onRecoverWorkspace }: CommandPal
 	const inputRef = useRef<HTMLInputElement>(null);
 	const listRef = useRef<HTMLDivElement>(null);
 
-	const { newModel, openModel, importModel, saveModel, saveModelAs, closeModel } =
-		useFileOperations();
+	const {
+		newModel,
+		openModel,
+		importModel,
+		saveModel,
+		saveModelAs,
+		exportAsHtml,
+		exportAsMarkdown,
+		closeModel,
+	} = useFileOperations();
+	const flow = useReactFlow();
 	const hasModel = useModelStore((s) => s.model !== null);
 	const openDocumentIds = useDocumentRegistry((s) => s.openDocumentIds);
 	const documents = useDocumentRegistry((s) => s.documents);
@@ -65,7 +76,10 @@ export function CommandPalette({ open, onClose, onRecoverWorkspace }: CommandPal
 				importModel: () => void importModel(),
 				saveModel: () => void saveModel(),
 				saveModelAs: () => void saveModelAs(),
+				exportAsHtml: () => void exportAsHtml(),
+				exportAsMarkdown: () => void exportAsMarkdown(),
 				hasModel,
+				getComponentPosition: () => getComponentPosition(flow),
 				closeDocument: () => void closeModel(),
 				nextDocument: () => stepDocument(1),
 				previousDocument: () => stepDocument(-1),
@@ -79,7 +93,10 @@ export function CommandPalette({ open, onClose, onRecoverWorkspace }: CommandPal
 			importModel,
 			saveModel,
 			saveModelAs,
+			exportAsHtml,
+			exportAsMarkdown,
 			hasModel,
+			flow,
 			closeModel,
 			stepDocument,
 			switchToDocument,
