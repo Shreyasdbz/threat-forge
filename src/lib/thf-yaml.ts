@@ -139,45 +139,35 @@ export function narrowThreatModel(parsed: unknown): ThreatModel {
 	parsed.threats ??= [];
 	parsed.diagrams ??= [];
 
-	// The defaults the desktop reader's `#[serde(default)]` fields get. Each entry is copied, since a
-	// YAML alias can share it with a part of the file that must stay as it was written.
+	// The defaults the desktop reader's `#[serde(default)]` fields get.
 	parsed.elements = parsed.elements.map((element) =>
-		isMapping(element)
-			? {
-					...element,
-					trust_zone: element.trust_zone ?? "",
-					description: element.description ?? "",
-					technologies: element.technologies ?? [],
-				}
-			: element,
+		withDefaults(element, { trust_zone: "", description: "", technologies: [] }),
 	);
 	parsed.data_flows = parsed.data_flows.map((flow) =>
-		isMapping(flow)
-			? {
-					...flow,
-					name: flow.name ?? "",
-					protocol: flow.protocol ?? "",
-					data: flow.data ?? [],
-					authenticated: flow.authenticated ?? false,
-				}
-			: flow,
+		withDefaults(flow, { name: "", protocol: "", data: [], authenticated: false }),
 	);
 	parsed.trust_boundaries = parsed.trust_boundaries.map((boundary) =>
-		isMapping(boundary) ? { ...boundary, contains: boundary.contains ?? [] } : boundary,
+		withDefaults(boundary, { contains: [] }),
 	);
-	parsed.threats = parsed.threats.map((threat) => {
-		if (!isMapping(threat)) return threat;
-		const { mitigation } = threat;
-		return {
-			...threat,
-			description: threat.description ?? "",
-			...(isMapping(mitigation) && {
-				mitigation: { ...mitigation, description: mitigation.description ?? "" },
-			}),
-		};
+	parsed.threats = parsed.threats.map((entry) => {
+		const threat = withDefaults(entry, { description: "" });
+		if (isMapping(threat) && threat.mitigation)
+			threat.mitigation = withDefaults(threat.mitigation, { description: "" });
+		return threat;
 	});
 
 	return parsed;
+}
+
+/**
+ * A copy of an entry with its missing or null fields filled in. It is copied because a YAML alias
+ * can share it with a part of the file that must stay as it was written. An entry that isn't a
+ * mapping is returned as it is, for validation to name.
+ */
+function withDefaults<T extends object>(entry: T, defaults: Partial<T>): T {
+	if (!isMapping(entry)) return entry;
+	const missing = Object.entries(defaults).filter(([key]) => entry[key] == null);
+	return { ...entry, ...Object.fromEntries(missing) };
 }
 
 /** Serialize a `ThreatModel` to `.thf` text the desktop reader accepts. */
