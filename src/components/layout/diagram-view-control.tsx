@@ -12,7 +12,7 @@ export function DiagramViewControl() {
 	const sequences = sequenceDiagrams(model);
 	const activeId = sequences.some(({ id }) => id === selectedId) ? (selectedId ?? "") : "";
 	return (
-		<div className="flex h-10 shrink-0 items-center gap-1 border-b border-editor-line px-2">
+		<div className="flex h-10 shrink-0 items-center gap-1 border-b border-editor-line px-2 max-md:min-w-0 max-md:flex-1">
 			{sequences.length > 0 && (
 				<NativeSelect
 					className="max-w-36"
