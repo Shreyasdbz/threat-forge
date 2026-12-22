@@ -142,12 +142,20 @@ test("the error bar announces a repeat, scrolls by keyboard and keeps focus on D
 	await expect(alert).toHaveCount(0);
 	await expect(page.getByTestId("btn-open")).toBeFocused();
 
-	await openDocument(page, "tests/fixtures/thf/v1.1-sequence.thf");
+	const tab = page
+		.getByRole("tablist", { name: "Open documents" })
+		.getByRole("tab", { selected: true });
+	await openDocument(page, file);
+	await dismiss.focus();
+	const retry = page.waitForEvent("filechooser");
+	await page.keyboard.press("ControlOrMeta+o");
+	await (await retry).setFiles("tests/fixtures/thf/v1.1-sequence.thf");
+	await expect(alert).toHaveCount(0);
+	await expect(tab).toBeFocused();
+
 	await openDocument(page, file);
 	await dismiss.press("Enter");
-	await expect(
-		page.getByRole("tablist", { name: "Open documents" }).getByRole("tab", { selected: true }),
-	).toBeFocused();
+	await expect(tab).toBeFocused();
 });
 
 test("an earlier failure returns once a later one clears, and focus stays on screen", async ({

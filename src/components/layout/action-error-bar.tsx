@@ -46,7 +46,8 @@ export function ActionErrorBar() {
 /** React calls this before it removes the bar, while the bar still has focus. */
 function keepFocus(bar: HTMLDivElement | null) {
 	return () => {
-		if (bar?.contains(document.activeElement)) focusStableControl();
+		// Wait for the rest of the update, since a file that just opened has no tab yet.
+		if (bar?.contains(document.activeElement)) queueMicrotask(focusStableControl);
 	};
 }
 
