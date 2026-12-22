@@ -54,6 +54,27 @@ export function selectedGraphItems(
 	return { nodes, edges };
 }
 
+/**
+ * Move the canvas highlight to what the inspector shows when an edit selected something else, such
+ * as a component just added from the library. Otherwise the canvas keeps its own selection.
+ */
+function followModelSelection(
+	canvas: Pick<CanvasState, "nodes" | "edges">,
+	{ selectedElementId, selectedBoundaryId, selectedEdgeId }: ModelState,
+): Pick<CanvasState, "nodes" | "edges"> {
+	const nodeId = selectedElementId ?? selectedBoundaryId;
+	const shown = nodeId
+		? canvas.nodes.some((node) => node.id === nodeId && node.selected)
+		: !selectedEdgeId || canvas.edges.some((edge) => edge.id === selectedEdgeId && edge.selected);
+	if (shown) return canvas;
+	const select = <T extends DfdNode | DfdEdge>(item: T, selected: boolean): T =>
+		Boolean(item.selected) === selected ? item : { ...item, selected };
+	return {
+		nodes: canvas.nodes.map((node) => select(node, node.id === nodeId)),
+		edges: canvas.edges.map((edge) => select(edge, !nodeId && edge.id === selectedEdgeId)),
+	};
+}
+
 export interface CanvasState {
 	nodes: DfdNode[];
 	edges: DfdEdge[];
@@ -893,7 +914,10 @@ export function createCanvasStore(deps: CanvasStoreDeps): StoreApi<CanvasState> 
 			flowCounter = maxFlowNum;
 			boundaryCounter = maxBoundaryNum;
 
-			const { nodes, edges } = projectCanvas(model, get(), layout);
+			const { nodes, edges } = followModelSelection(
+				projectCanvas(model, get(), layout),
+				deps.model.getState(),
+			);
 
 			set((state) => ({
 				nodes,

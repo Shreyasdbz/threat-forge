@@ -6,7 +6,7 @@ import { analyzeStride } from "@/lib/stride-engine";
 import type { ThreatModel } from "@/types/threat-model";
 import { useCanvasInstanceStore } from "./canvas-instance-store";
 import { useCanvasStore } from "./canvas-store";
-import { reconcileBoundaryMembership } from "./canvas-store-factory";
+import { reconcileBoundaryMembership, selectedGraphItems } from "./canvas-store-factory";
 import { restoreHistorySnapshot, useHistoryStore } from "./history-store";
 import { useModelStore } from "./model-store";
 
@@ -117,6 +117,36 @@ describe("canvas-store", () => {
 			parentId: expected,
 			position: { x: x - (expected === "inner" ? 20 : 0), y: 40 },
 		});
+	});
+
+	it("moves the highlight to a component added while another is selected", () => {
+		useModelStore.getState().setModel(createTestModel(), null);
+		useCanvasStore.getState().syncFromModel();
+		useCanvasStore.getState().onNodesChange([{ type: "select", id: "process-1", selected: true }]);
+		useCanvasStore.getState().addElement("web_server", { x: 600, y: 600 });
+		useCanvasStore.getState().syncFromModel();
+
+		const added = useModelStore.getState().selectedElementId;
+		expect(added).not.toBe("process-1");
+		expect(selectedGraphItems(useCanvasStore.getState(), null)).toEqual({
+			nodes: [added],
+			edges: [],
+		});
+	});
+
+	it("keeps a multiple selection when the inspector's item is part of it", () => {
+		useModelStore.getState().setModel(createTestModel(), null);
+		useCanvasStore.getState().syncFromModel();
+		useCanvasStore.getState().onNodesChange([
+			{ type: "select", id: "process-1", selected: true },
+			{ type: "select", id: "data-store-1", selected: true },
+		]);
+		useModelStore.getState().updateElement("data-store-1", { name: "Orders" });
+		useCanvasStore.getState().syncFromModel();
+		expect(selectedGraphItems(useCanvasStore.getState(), null).nodes).toEqual([
+			"process-1",
+			"data-store-1",
+		]);
 	});
 
 	it("syncs nodes and edges from model store", () => {
