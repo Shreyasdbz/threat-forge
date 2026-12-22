@@ -162,6 +162,56 @@ describe("useFileOperations lifecycle through the document registry", () => {
 		expect(useModelStore.getState().isDirty).toBe(false);
 	});
 
+	it("keeps a document unsaved when a connector label moves during the save", async () => {
+		const model = makeModel("Doc");
+		adapter.createNewModel.mockResolvedValue({
+			...model,
+			elements: ["a", "b"].map((id) => ({
+				id,
+				type: "process",
+				name: id,
+				trust_zone: "",
+				description: "",
+				technologies: [],
+				position: { x: 0, y: 0 },
+			})),
+			data_flows: [
+				{ id: "f", name: "f", from: "a", to: "b", protocol: "", data: [], authenticated: false },
+			],
+		});
+		const { result } = renderHook(() => useFileOperations());
+		await act(() => result.current.newModel());
+		act(() => useCanvasStore.getState().syncFromModel());
+
+		adapter.saveThreatModel.mockImplementationOnce(async () => {
+			useCanvasStore.setState(({ edges }) => ({
+				edges: edges.map((edge) => ({
+					...edge,
+					data: { ...edge.data, labelOffsetX: 40, labelOffsetY: 0 },
+				})) as typeof edges,
+			}));
+			return "/doc.thf";
+		});
+		act(() => useModelStore.setState({ isDirty: true }));
+		await act(() => result.current.autosaveModel());
+		expect(useModelStore.getState().isDirty).toBe(true);
+	});
+
+	it("closing asks when the only change is an unfinished field", async () => {
+		adapter.createNewModel.mockResolvedValue(makeModel("Doc"));
+		const { result } = renderHook(() => useFileOperations());
+		await act(() => result.current.newModel());
+		const id = useDocumentRegistry.getState().activeDocumentId;
+		if (!id) throw new Error("no active document");
+		useDocumentRegistry.getState().getDocumentStores(id)?.pendingDrafts.add("field");
+		useModelStore.setState({ isDirty: false });
+
+		adapter.confirmDiscard.mockResolvedValueOnce(false);
+		await act(() => result.current.closeModel());
+		expect(adapter.confirmDiscard).toHaveBeenCalledWith("Doc");
+		expect(useDocumentRegistry.getState().activeDocumentId).toBe(id);
+	});
+
 	it("New opens an active registry document with a clean history and no file path", async () => {
 		adapter.createNewModel.mockResolvedValue(makeModel("Untitled Threat Model"));
 		const { result } = renderHook(() => useFileOperations());
