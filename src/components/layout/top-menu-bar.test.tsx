@@ -1,10 +1,16 @@
 import { act, render, screen } from "@testing-library/react";
-import { beforeEach, describe, expect, it } from "vitest";
+import { beforeEach, describe, expect, it, vi } from "vitest";
+import { exportActiveDiagram } from "@/lib/export/active-diagram";
 import { useDocumentRegistry } from "@/stores/document-registry";
 import { createDocumentStores, setActiveStores } from "@/stores/document-stores";
 import { useModelStore } from "@/stores/model-store";
 import type { ThreatModel } from "@/types/threat-model";
 import { TopMenuBar } from "./top-menu-bar";
+
+vi.mock("@/lib/export/diagram-export", () => ({
+	saveDiagram: vi.fn().mockRejectedValue(new Error("disk full")),
+	renderDiagramSvg: vi.fn(),
+}));
 
 function createTestModel(title: string, overrides: Partial<ThreatModel> = {}): ThreatModel {
 	return {
@@ -153,5 +159,23 @@ describe("TopMenuBar canvas count badge", () => {
 		expect(screen.getByTestId("canvas-count-badge")).toHaveTextContent(
 			"Components 2Data flows 1Threats 3 / 1",
 		);
+	});
+});
+
+describe("TopMenuBar export errors", () => {
+	it("shows a failed export started elsewhere, and clears it on leaving the editor", async () => {
+		useDocumentRegistry.getState().createDocument({
+			model: createTestModel("Draft"),
+			filePath: null,
+			pendingLayout: null,
+		});
+		const { unmount } = render(<TopMenuBar />);
+
+		await act(() => exportActiveDiagram("svg"));
+		expect(screen.getByRole("alert")).toHaveTextContent("The SVG export could not be saved.");
+
+		unmount();
+		render(<TopMenuBar />);
+		expect(screen.queryByRole("alert")).not.toBeInTheDocument();
 	});
 });
