@@ -18,7 +18,10 @@ test("answer field undo and redo do not change document history", async ({ page 
 	await expect(answer).toHaveValue("");
 	await answer.press("ControlOrMeta+Shift+z");
 	await expect(answer).toHaveValue("Checkout");
-	await page.getByRole("button", { name: "Return to diagram" }).click();
+	await page
+		.getByRole("region", { name: "Guided interview" })
+		.getByRole("button", { name: "Close", exact: true })
+		.click();
 	await expect(sequence).toBeVisible();
 	await expect(page.getByTestId("right-panel")).toBeVisible();
 	await page.keyboard.press("ControlOrMeta+z");
@@ -35,7 +38,7 @@ test("history shortcuts on proposal controls do not invalidate the preview", asy
 	await addition.press("ControlOrMeta+z");
 	await addition.press("ControlOrMeta+Shift+z");
 	await addition.press("ControlOrMeta+y");
-	await interview.getByRole("button", { name: "Apply selected changes" }).click();
+	await interview.getByRole("button", { name: "Apply", exact: true }).click();
 	await expect(page.getByRole("heading", { name: "Interview additions applied" })).toBeVisible();
 });
 
@@ -44,7 +47,7 @@ test("can undo applied additions from the interview confirmation", async ({ page
 	await page.goto("/app");
 	await openDocument(page, "tests/fixtures/thf/v1.1-sequence.thf");
 	const interview = await buildOfflineInterview(page);
-	await interview.getByRole("button", { name: "Apply selected changes" }).click();
+	await interview.getByRole("button", { name: "Apply", exact: true }).click();
 	const confirmation = page.getByRole("region", { name: "Interview additions applied" });
 	await expect(confirmation).toBeVisible();
 	await page.keyboard.press("ControlOrMeta+z");
@@ -103,7 +106,7 @@ test.describe("cancelled AI request", () => {
 			releaseRequest();
 		}
 		await expect(interview.getByText("Late suggestion")).toHaveCount(0);
-		await interview.getByRole("button", { name: "Apply selected changes" }).click();
+		await interview.getByRole("button", { name: "Apply", exact: true }).click();
 		await expect(page.getByRole("heading", { name: "Interview additions applied" })).toBeVisible();
 	});
 });
@@ -118,10 +121,10 @@ test("reviews offline additions, applies once, and hands off to a separate STRID
 	const flow = interview.getByRole("checkbox", { name: "Bill order (flow)" });
 	await element.uncheck();
 	await expect(flow).not.toBeChecked();
-	await expect(interview.getByRole("button", { name: "Apply selected changes" })).toBeDisabled();
+	await expect(interview.getByRole("button", { name: "Apply", exact: true })).toBeDisabled();
 	await flow.check();
 	await expect(element).toBeChecked();
-	await interview.getByRole("button", { name: "Apply selected changes" }).click();
+	await interview.getByRole("button", { name: "Apply", exact: true }).click();
 	await page.getByRole("button", { name: "View threats" }).click();
 	const analyze = page.getByRole("button", { name: "Run STRIDE" });
 	await expect(analyze).toBeEnabled();
@@ -143,4 +146,40 @@ test("reviews offline additions, applies once, and hands off to a separate STRID
 		"aria-description",
 		/^[1-9]\d* identified$/,
 	);
+});
+
+test("Continue points out what is missing, and Skip moves on", async ({ page }) => {
+	await page.goto("/app");
+	await openDocument(page, "tests/fixtures/thf/v1.1-sequence.thf");
+	const toggle = page.getByRole("button", { name: "Guided interview" });
+	await toggle.click();
+	await expect(toggle).toHaveAttribute("aria-pressed", "true");
+	const interview = page.getByRole("region", { name: "Guided interview" });
+	const next = interview.getByRole("button", { name: "Continue" });
+	await next.click();
+	await interview.getByRole("button", { name: "Add actor or service" }).click();
+	const name = interview.getByRole("textbox", { name: "Name" });
+	await expect(interview.getByText("Enter a name.")).toHaveCount(0);
+	await name.fill("  ");
+	await next.click();
+	await expect(name).toBeFocused();
+	await expect(name).toHaveAccessibleDescription("Enter a name.");
+	await name.fill("Buyer");
+	await expect(interview.getByText("Enter a name.")).toHaveCount(0);
+	await name.press("Enter");
+	await expect(interview.getByRole("heading", { name: "Data stores" })).toBeVisible();
+	await next.click();
+
+	await interview.getByRole("button", { name: "Add flow", exact: true }).click();
+	await name.fill("Order");
+	await next.click();
+	await expect(interview.getByRole("combobox", { name: "Source" })).toBeFocused();
+	await expect(interview.getByText("Choose an element.")).toHaveCount(2);
+	await interview.getByRole("button", { name: "Skip" }).click();
+	await expect(interview.getByRole("heading", { name: "Trust boundaries" })).toBeVisible();
+
+	await toggle.click();
+	await expect(interview).toBeHidden();
+	await page.getByRole("button", { name: "Resume interview" }).click();
+	await expect(interview.getByRole("heading", { name: "Trust boundaries" })).toBeVisible();
 });

@@ -12,13 +12,13 @@ test("review an offline interview then analyze the applied model", async ({ page
 	await test.step("Review the direction, dependency, and unanswered questions", async () => {
 		await expect(interview.getByText("Checkout → Billing worker · Order ID")).toBeVisible();
 		await expect(interview.getByText("Requires: Billing worker")).toBeVisible();
-		await expect(interview.getByText("Stores not answered.")).toBeVisible();
+		await expect(interview.getByText("Data stores")).toBeVisible();
 		await page.mouse.move(0, 0);
 		await checkpoint(page, "offline-interview-proposal", interview);
 	});
 
 	await test.step("Apply the proposed additions and review STRIDE findings", async () => {
-		await interview.getByRole("button", { name: "Apply selected changes" }).click();
+		await interview.getByRole("button", { name: "Apply", exact: true }).click();
 		await page.getByRole("button", { name: "View threats" }).click();
 		await inspector.getByRole("button", { name: "Run STRIDE" }).click();
 		await expect(inspector.getByRole("tab", { name: "Threats" })).toHaveAttribute(

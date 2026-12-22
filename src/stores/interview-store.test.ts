@@ -36,11 +36,7 @@ it("maps explicit reuse and new elements deterministically without writing the g
 		},
 		{ kind: "boundary", value: { contains: ["interview-element-2-1"] }, requires: ["element-2"] },
 	]);
-	expect(proposal.gaps).toEqual([
-		"System scope not answered.",
-		"Assets not answered.",
-		"Stores not answered.",
-	]);
+	expect(proposal.gaps).toEqual(["System scope", "Assets", "Data stores"]);
 	expect(model.getState().model).toBe(before);
 	expect(history.getState().past).toEqual([]);
 });

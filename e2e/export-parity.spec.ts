@@ -199,7 +199,10 @@ test("1k workspace preserves model and layout across browser edits and MCP trans
 	await page.getByRole("combobox", { name: "Diagram view" }).selectOption("");
 	await page.getByRole("button", { name: "Guided interview" }).click();
 	await expect(page.getByRole("region", { name: "Guided interview" })).toBeVisible();
-	await page.getByRole("button", { name: "Return to diagram" }).click();
+	await page
+		.getByRole("region", { name: "Guided interview" })
+		.getByRole("button", { name: "Close", exact: true })
+		.click();
 
 	const status = page.getByTestId("local-persistence-status");
 	await expect(status).toHaveText("Saved in this browser");

@@ -41,7 +41,7 @@ it("keeps skipped answers revisitable in the owning tab and discards on cancel",
 	expect(screen.getByRole("textbox", { name: "What system are you modeling?" })).toHaveValue(
 		"Order processing",
 	);
-	fireEvent.click(screen.getByRole("button", { name: "Cancel interview" }));
+	fireEvent.click(screen.getByRole("button", { name: "Discard" }));
 	fireEvent.click(screen.getByRole("button", { name: "Guided interview" }));
 	expect(screen.getByRole("textbox", { name: "What system are you modeling?" })).toHaveValue("");
 });
@@ -174,7 +174,7 @@ it("keeps a single membership across the interview boundary lifecycle", () => {
 			"create",
 			() => {
 				fireEvent.click(screen.getByRole("button", { name: "Add actor or service" }));
-				fireEvent.change(screen.getByRole("textbox", { name: "Actor or service 1 name" }), {
+				fireEvent.change(screen.getByRole("textbox", { name: "Name" }), {
 					target: { value: "Billing" },
 				});
 				navigate("Continue");
@@ -204,7 +204,7 @@ it("keeps a single membership across the interview boundary lifecycle", () => {
 					existing: "checkout",
 					boundary: 3,
 				});
-				fireEvent.click(screen.getByRole("button", { name: "Review changes" }));
+				fireEvent.click(screen.getByRole("button", { name: "Review" }));
 				expect(screen.getByRole("checkbox", { name: "Internal (boundary)" })).toBeChecked();
 				expect(
 					screen.queryByRole("checkbox", { name: "Other (boundary)" }),
@@ -237,7 +237,7 @@ it("keeps a single membership across the interview boundary lifecycle", () => {
 				expect(stores.interview.getState().draft?.answers.elements).toHaveLength(1);
 				choose("Customer", "2");
 				fireEvent.click(screen.getByRole("button", { name: "Add boundary" }));
-				fireEvent.change(screen.getAllByRole("textbox", { name: "Boundary name" })[1], {
+				fireEvent.change(screen.getAllByRole("textbox", { name: "Name" })[1], {
 					target: { value: "Review only" },
 				});
 				const option = within(membership("Checkout")).getByRole<HTMLOptionElement>("option", {
@@ -249,7 +249,7 @@ it("keeps a single membership across the interview boundary lifecycle", () => {
 		[
 			"uncheck in review",
 			() => {
-				fireEvent.click(screen.getByRole("button", { name: "Review changes" }));
+				fireEvent.click(screen.getByRole("button", { name: "Review" }));
 				fireEvent.click(screen.getByRole("checkbox", { name: "Review only (boundary)" }));
 				expect(screen.getByRole("checkbox", { name: "Internal (boundary)" })).toBeChecked();
 			},
@@ -257,7 +257,7 @@ it("keeps a single membership across the interview boundary lifecycle", () => {
 		[
 			"apply",
 			() => {
-				fireEvent.click(screen.getByRole("button", { name: "Apply selected changes" }));
+				fireEvent.click(screen.getByRole("button", { name: "Apply" }));
 				expect(stores.model.getState().model?.trust_boundaries).toMatchObject([
 					{ name: "Internal", contains: ["customer"] },
 				]);
@@ -287,7 +287,7 @@ it("keeps skipped actor and store questions unanswered when linking existing mod
 	for (let step = 0; step < 4; step++)
 		fireEvent.click(screen.getByRole("button", { name: "Skip" }));
 	fireEvent.click(screen.getByRole("button", { name: "Add boundary" }));
-	fireEvent.change(screen.getByRole("textbox", { name: "Boundary name" }), {
+	fireEvent.change(screen.getByRole("textbox", { name: "Name" }), {
 		target: { value: "Internal" },
 	});
 	for (const name of ["Customer", "Checkout"]) {
@@ -295,9 +295,9 @@ it("keeps skipped actor and store questions unanswered when linking existing mod
 			target: { value: "1" },
 		});
 	}
-	fireEvent.click(screen.getByRole("button", { name: "Review changes" }));
-	expect(screen.getByText("Actors and services not answered.")).toBeVisible();
-	expect(screen.getByText("Stores not answered.")).toBeVisible();
+	fireEvent.click(screen.getByRole("button", { name: "Review" }));
+	expect(screen.getByText("Actors and services")).toBeVisible();
+	expect(screen.getByText("Data stores")).toBeVisible();
 	expect(screen.getByRole("checkbox", { name: "Internal (boundary)" })).toBeChecked();
 	fireEvent.click(screen.getByRole("button", { name: "Optional AI follow-up" }));
 	expect(screen.getByRole("checkbox", { name: "Actors, services and stores" })).toBeDisabled();
@@ -335,7 +335,7 @@ it("keeps boundary dependencies separate after moving a member in the questionna
 	fireEvent.change(screen.getByRole("combobox", { name: "Boundary for Worker (new)" }), {
 		target: { value: "3" },
 	});
-	fireEvent.click(screen.getByRole("button", { name: "Review changes" }));
+	fireEvent.click(screen.getByRole("button", { name: "Review" }));
 	const first = screen.getByRole("checkbox", { name: "First tier (boundary)" });
 	const second = screen.getByRole("checkbox", { name: "Second tier (boundary)" });
 	fireEvent.click(first);
@@ -344,7 +344,7 @@ it("keeps boundary dependencies separate after moving a member in the questionna
 	fireEvent.click(screen.getByRole("checkbox", { name: "Worker (element)" }));
 	expect(first).not.toBeChecked();
 	expect(second).toBeChecked();
-	fireEvent.click(screen.getByRole("button", { name: "Apply selected changes" }));
+	fireEvent.click(screen.getByRole("button", { name: "Apply" }));
 	expect(stores.model.getState().model?.trust_boundaries).toMatchObject([
 		{ name: "Second tier", contains: ["interview-element-2-1", "checkout"] },
 	]);
