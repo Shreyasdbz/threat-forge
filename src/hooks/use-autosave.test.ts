@@ -228,6 +228,18 @@ describe("useAutosave", () => {
 			expect(mockSaveModel.mock.calls.length).toBeGreaterThanOrEqual(2);
 		});
 
+		it("saves another document while the first one's save hangs", async () => {
+			useDocumentRegistry.setState({ activeDocumentId: createDocumentId() });
+			mockSaveModel.mockReturnValueOnce(new Promise<boolean>(() => {}));
+			renderHook(() => useAutosave());
+			await act(async () => vi.advanceTimersByTime(10_000));
+			expect(mockSaveModel).toHaveBeenCalledOnce();
+
+			act(() => useDocumentRegistry.setState({ activeDocumentId: createDocumentId() }));
+			await act(async () => vi.advanceTimersByTime(10_000));
+			expect(mockSaveModel).toHaveBeenCalledTimes(2);
+		});
+
 		it("doesn't start a save while one is running", async () => {
 			let finish = (_saved: boolean) => {};
 			mockSaveModel.mockImplementationOnce(

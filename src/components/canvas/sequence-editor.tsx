@@ -345,7 +345,7 @@ function CommitInput({
 		<Input
 			id={id}
 			className="h-editor-control rounded-editor-control"
-			data-sequence-draft
+			data-commit-on-save
 			key={value}
 			defaultValue={value}
 			onChange={(event) => {

@@ -6,6 +6,7 @@ import { useDocumentRegistry } from "@/stores/document-registry";
 import { useActiveStores } from "@/stores/document-stores";
 import { useModelStore } from "@/stores/model-store";
 import { useSettingsStore } from "@/stores/settings-store";
+import type { DocumentId } from "@/types/document";
 
 /**
  * Autosave hook — saves a dirty document a fixed delay after its first unsaved edit, so steady
@@ -26,7 +27,7 @@ export function useAutosave(): AutosaveStatus {
 	const stores = useActiveStores();
 
 	const timerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
-	const savingRef = useRef(false);
+	const savingRef = useRef(new Set<DocumentId | null>());
 	const lastSavedRef = useRef<string | null>(null);
 
 	const clearTimer = useCallback(() => {
@@ -53,12 +54,12 @@ export function useAutosave(): AutosaveStatus {
 		const save = () => {
 			timerRef.current = null;
 			if (useDocumentRegistry.getState().activeDocumentId !== activeDocumentId) return;
-			// A second save would start from the old revision and look like a conflict.
-			if (savingRef.current) {
+			// One at a time, so a slow save doesn't leave a queue of them behind it.
+			if (savingRef.current.has(activeDocumentId)) {
 				schedule();
 				return;
 			}
-			savingRef.current = true;
+			savingRef.current.add(activeDocumentId);
 			void autosaveModel()
 				.then((saved) => {
 					if (!saved) return;
@@ -66,7 +67,7 @@ export function useAutosave(): AutosaveStatus {
 					lastSavedRef.current = `${now.getHours().toString().padStart(2, "0")}:${now.getMinutes().toString().padStart(2, "0")}`;
 				})
 				.finally(() => {
-					savingRef.current = false;
+					savingRef.current.delete(activeDocumentId);
 				});
 		};
 		const schedule = () => {
