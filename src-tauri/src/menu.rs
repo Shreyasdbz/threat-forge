@@ -75,8 +75,13 @@ pub fn build_menu(app: &App) -> Result<Menu<Wry>, Box<dyn std::error::Error>> {
         true,
         None::<&str>,
     )?;
-    let file_import =
-        MenuItem::with_id(handle, "file-import", "Import\u{2026}", true, None::<&str>)?;
+    let file_import = MenuItem::with_id(
+        handle,
+        "file-import",
+        "Import Microsoft .tm7\u{2026}",
+        true,
+        None::<&str>,
+    )?;
     let file_close = MenuItem::with_id(
         handle,
         "file-close",

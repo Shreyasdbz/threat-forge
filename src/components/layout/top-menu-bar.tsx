@@ -226,7 +226,7 @@ export function TopMenuBar() {
 				<MenuButton
 					testId="btn-import"
 					icon={IconFileImport}
-					tooltip="Import .tm7"
+					tooltip="Import Microsoft .tm7"
 					onClick={() => void importModel()}
 				/>
 				{presentation && (

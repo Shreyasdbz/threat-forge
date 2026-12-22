@@ -41,6 +41,7 @@ Each action has one short name everywhere, and no text repeats what the screen a
 | Native desktop menu | Open Model · Export as HTML… · Toggle Component Palette · Toggle Properties Panel · Fit to View | Open File… · Export HTML… · Toggle Library · Toggle Inspector · Fit View | Same names, in macOS title case |
 | Native desktop menu, second pass | Close Model · Guided Tours | Close Document · Tours | Same names as the command palette and toolbar |
 | Tour titles | The palette · The right-hand panel | The library · The inspector | Same names as the toolbar |
+| Import | Import Microsoft Threat Model (.tm7) · Import… | Import Microsoft .tm7 | One name; keeps what the file is |
 | Update controls | Check Now · Install Now | Check now · Install now | Sentence case |
 
 ## Verification gate
@@ -57,3 +58,4 @@ Read the empty workspace, Settings and the Export menu. Check that nothing you r
 |------|--------|---------------------|
 | 2026-12-22 | Initial plan | Audit of every string under `src/components` |
 | 2026-12-22 | Unify the names the first pass missed; keep the hint that the threats filter can be turned off | Slop audit |
+| 2026-12-22 | One name for import that keeps "Microsoft" | Correctness review |

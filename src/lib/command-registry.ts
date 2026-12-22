@@ -97,7 +97,7 @@ export function buildCommands(deps: {
 		},
 		{
 			id: "file:import",
-			label: "Import\u2026",
+			label: "Import Microsoft .tm7\u2026",
 			category: "file",
 			action: deps.importModel,
 		},

@@ -19,8 +19,7 @@ export function LocalStudyControls() {
 				Nothing is sent or saved.
 			</p>
 			<p role="status" className="text-editor-caption">
-				{session.phase === "armed" &&
-					"Open an architecture starter or create a new model to begin."}
+				{session.phase === "armed" && "Open a starter or create a new model to begin."}
 				{session.phase === "reviewing" && "Run STRIDE in the model you started with."}
 				{session.phase === "ready" && "Explain one STRIDE finding, then confirm below."}
 				{session.phase === "finished" &&
