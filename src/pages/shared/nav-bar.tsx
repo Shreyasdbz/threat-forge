@@ -6,7 +6,7 @@ export function NavBar() {
 			aria-label="Main"
 			className="sticky top-0 z-50 border-b border-border/50 bg-background px-6 py-4"
 		>
-			<div className="mx-auto flex max-w-6xl items-center justify-between">
+			<div className="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-2">
 				<Link
 					to="/"
 					className="flex items-center gap-2 text-foreground transition-opacity hover:opacity-80"
