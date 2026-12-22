@@ -460,7 +460,7 @@ export function DfdCanvas() {
 			return buildNodeMenuItems({
 				onEditProperties: () => {
 					useModelStore.getState().setSelectedElement(contextMenu.nodeId ?? null);
-					useUiStore.getState().setRightPanelTab("properties");
+					useUiStore.getState().openRightPanel("properties");
 				},
 				onDelete: () => {
 					if (contextMenu.nodeId) void requestGraphDeletion({ nodeId: contextMenu.nodeId });
@@ -470,7 +470,7 @@ export function DfdCanvas() {
 				},
 				onViewThreats: () => {
 					useModelStore.getState().setSelectedElement(contextMenu.nodeId ?? null);
-					useUiStore.getState().setRightPanelTab("threats");
+					useUiStore.getState().openRightPanel("threats");
 				},
 				isTextAnnotation: node?.type === "textAnnotation",
 			});
@@ -479,7 +479,7 @@ export function DfdCanvas() {
 			return buildEdgeMenuItems({
 				onEditProperties: () => {
 					useModelStore.getState().setSelectedEdge(contextMenu.edgeId ?? null);
-					useUiStore.getState().setRightPanelTab("properties");
+					useUiStore.getState().openRightPanel("properties");
 				},
 				onDelete: () => {
 					if (contextMenu.edgeId) void requestGraphDeletion({ edgeId: contextMenu.edgeId });
