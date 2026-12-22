@@ -360,3 +360,27 @@ test("a tour started with no document open leaves the panels alone", async ({ pa
 	await expect(page.locator("#editor-inspector")).toBeHidden();
 	await expect(page.locator("#editor-library")).toBeHidden();
 });
+
+test("a tour started with no document shows the inspector in a medium window", async ({ page }) => {
+	await page.setViewportSize({ width: 900, height: 700 });
+	await page.goto("/app");
+	await expect(page.locator("#editor-inspector")).toBeHidden();
+	await page.getByTestId("btn-guide-picker").click();
+	await page.getByRole("button", { name: /Welcome/ }).click();
+	const tooltip = page.getByTestId("guide-tooltip");
+	const highlight = page.getByTestId("guide-highlight");
+	const inspector = page.getByTestId("right-panel");
+	for (let step = 0; step < 4 && (await tooltip.isVisible()); step++) {
+		if ((await tooltip.textContent())?.includes("Step 3")) {
+			await expect(inspector).toBeVisible();
+			await expect
+				.poll(async () => {
+					const hole = await highlight.boundingBox();
+					const box = await inspector.boundingBox();
+					return !!hole && !!box && Math.abs(hole.x + 8 - box.x) < 1;
+				})
+				.toBe(true);
+		}
+		await tooltip.getByRole("button", { name: /Next|Done/ }).click();
+	}
+});
