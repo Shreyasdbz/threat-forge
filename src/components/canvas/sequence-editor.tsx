@@ -1,4 +1,4 @@
-import { type ReactNode, useId, useLayoutEffect } from "react";
+import { type ReactNode, useId, useLayoutEffect, useRef } from "react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { NativeSelect } from "@/components/ui/native-select";
@@ -338,18 +338,20 @@ function CommitInput({
 }) {
 	const { pendingDrafts } = useActiveStores();
 	const draftId = useId();
-	useLayoutEffect(
-		() => () => {
+	const input = useRef<HTMLInputElement>(null);
+	// Apply undo and redo without replacing the field that Save just refocused.
+	useLayoutEffect(() => {
+		if (input.current && input.current.value !== value) input.current.value = value;
+		return () => {
 			pendingDrafts.delete(draftId);
-		},
-		[draftId, pendingDrafts],
-	);
+		};
+	}, [value, draftId, pendingDrafts]);
 	return (
 		<Input
 			id={id}
 			className="h-editor-control rounded-editor-control"
 			data-commit-on-save
-			key={value}
+			ref={input}
 			defaultValue={value}
 			onChange={(event) => {
 				if (event.target.value === value) pendingDrafts.delete(draftId);

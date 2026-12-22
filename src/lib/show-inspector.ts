@@ -1,3 +1,4 @@
+import { useCanvasStore } from "@/stores/canvas-store";
 import { type RightPanelTab, useUiStore } from "@/stores/ui-store";
 
 /**
@@ -9,4 +10,9 @@ export function showInspector(tab: RightPanelTab) {
 	requestAnimationFrame(() =>
 		document.querySelector<HTMLButtonElement>(`[data-testid="tab-${tab}"]`)?.focus(),
 	);
+}
+
+export function inspectElement(nodeId: string) {
+	useCanvasStore.getState().selectOnly({ nodeId });
+	showInspector("properties");
 }

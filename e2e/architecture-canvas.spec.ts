@@ -10,6 +10,24 @@ test.beforeEach(async ({ page }) => {
 	await openDocument(page, "tests/fixtures/thf/architecture-canonical-full.thf");
 });
 
+test("inspecting a layer member moves Delete to that component", async ({ page }) => {
+	await page.getByTestId("node-web-app").click();
+	await page.getByTestId("tab-architecture").click();
+	await page
+		.getByRole("region", { name: "Layers" })
+		.getByRole("button", { name: "Orders Database" })
+		.click();
+	await expect(page.getByTestId("right-panel").getByLabel("Name", { exact: true })).toHaveValue(
+		"Orders Database",
+	);
+	await expect(page.locator(".react-flow__node.selected")).toHaveAttribute("data-id", "orders-db");
+	page.once("dialog", (dialog) => dialog.accept());
+	await page.keyboard.press("Delete");
+	await expect(page.getByTestId("node-orders-db")).toHaveCount(0);
+	await expect(page.getByTestId("node-web-app")).toBeVisible();
+	await expect(page.getByTestId("flow-label-flow-1")).toBeVisible();
+});
+
 test("document undo and redo work with the flow authentication checkbox focused", async ({
 	page,
 }) => {
