@@ -25,7 +25,7 @@ function borderPoint(rect: NodeRect, target: { x: number; y: number }) {
 	return { x: from.x + dx / scale, y: from.y + dy / scale };
 }
 
-/** Matches the geometry of `Edge::draw` in `scene.rs`, so the canvas agrees with exports. */
+/** Matches the geometry of `Edge::draw` in `scene.rs` for lines between components. */
 function relationshipPath(source: NodeRect, target: NodeRect, loops: boolean, lane: number) {
 	const offset = lane * LANE_OFFSET;
 	if (loops) {
@@ -76,7 +76,7 @@ export function RelationshipEdge({ id, source, target, markerEnd, data }: EdgePr
 		size.height,
 		labels.length ? [...obstacles, ...labels] : obstacles,
 	);
-	usePublishLabelBounds(id, label, size, Boolean(line));
+	usePublishLabelBounds(id, label, size, Boolean(line && data?.name));
 	if (!line || !data) return null;
 
 	const { start, end } = line;
@@ -94,15 +94,17 @@ export function RelationshipEdge({ id, source, target, markerEnd, data }: EdgePr
 				className="!stroke-[1.25] !stroke-muted-foreground/50"
 				style={{ strokeDasharray: "6 4" }}
 			/>
-			<EdgeLabelRenderer>
-				<span
-					ref={labelRef}
-					className="pointer-events-none absolute top-0 left-0 w-max max-w-48 truncate rounded-editor-control bg-editor-canvas px-2 py-1 text-editor-footnote text-muted-foreground"
-					style={{ transform: `translate(-50%, -50%) translate(${label.x}px,${label.y}px)` }}
-				>
-					{data.name}
-				</span>
-			</EdgeLabelRenderer>
+			{data.name && (
+				<EdgeLabelRenderer>
+					<span
+						ref={labelRef}
+						className="pointer-events-none absolute top-0 left-0 w-max max-w-48 truncate rounded-editor-control bg-editor-canvas px-2 py-1 text-editor-footnote text-muted-foreground"
+						style={{ transform: `translate(-50%, -50%) translate(${label.x}px,${label.y}px)` }}
+					>
+						{data.name}
+					</span>
+				</EdgeLabelRenderer>
+			)}
 		</>
 	);
 }
