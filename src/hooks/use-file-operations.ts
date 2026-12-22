@@ -131,6 +131,7 @@ export function useFileOperations() {
 			focused.hasAttribute("data-commit-on-save")
 		) {
 			focused.blur();
+			focused.focus();
 		}
 		const registry = useDocumentRegistry.getState();
 		const id = registry.activeDocumentId;

@@ -94,13 +94,16 @@ describe("useFileOperations lifecycle through the document registry", () => {
 		field.setAttribute("data-commit-on-save", "");
 		document.body.append(field);
 		field.focus();
+		const commit = vi.fn();
+		field.addEventListener("blur", commit);
 
 		await act(() => result.current.autosaveModel());
 		expect(useModelStore.getState().isDirty).toBe(false);
 		expect(useModelStore.getState().selectedElementId).toBe(id);
-		expect(document.activeElement).toBe(field);
+		expect(commit).not.toHaveBeenCalled();
 		await act(() => result.current.saveModel());
-		expect(document.activeElement).not.toBe(field);
+		expect(commit).toHaveBeenCalledOnce();
+		expect(document.activeElement).toBe(field);
 		field.remove();
 	});
 
@@ -128,6 +131,29 @@ describe("useFileOperations lifecycle through the document registry", () => {
 		});
 		expect(adapter.saveThreatModel).toHaveBeenLastCalledWith(expect.anything(), "/doc.thf", "2");
 		expect(useModelStore.getState().fileRevision).toBe("3");
+	});
+
+	it("a save still waiting when its document closes writes nothing", async () => {
+		adapter.createNewModel.mockResolvedValue(makeModel("Doc"));
+		const { result } = renderHook(() => useFileOperations());
+		await act(() => result.current.newModel());
+		let finish = () => {};
+		adapter.saveThreatModel.mockImplementationOnce(
+			() =>
+				new Promise((resolve) => {
+					finish = () => resolve("/doc.thf");
+				}),
+		);
+
+		await act(async () => {
+			const first = result.current.saveModel();
+			const waiting = result.current.saveModel();
+			await vi.waitFor(() => expect(adapter.saveThreatModel).toHaveBeenCalledOnce());
+			await result.current.closeModel();
+			finish();
+			await Promise.all([first, waiting]);
+		});
+		expect(adapter.saveThreatModel).toHaveBeenCalledOnce();
 	});
 
 	it("keeps a document unsaved when a component moves during the save", async () => {
