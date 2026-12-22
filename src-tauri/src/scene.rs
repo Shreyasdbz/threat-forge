@@ -1149,6 +1149,41 @@ mod tests {
     }
 
     #[test]
+    fn loop_labels_stay_above_their_component() {
+        let component = Rect {
+            x: 0.0,
+            y: 0.0,
+            width: 208.0,
+            height: 72.0,
+        };
+        let mut labels = Vec::new();
+        for lane in 0..3 {
+            let edge = Edge {
+                from: component,
+                to: component,
+                name: "Retry",
+                dashed: false,
+                loops: true,
+                lane,
+                offset: (0.0, 0.0),
+            };
+            let label = edge
+                .draw(&mut SvgShapes::default(), &[component], &labels)
+                .unwrap();
+            assert!(
+                label.y + label.height <= component.y,
+                "loop {lane}: {label:?}"
+            );
+            labels.push(label);
+        }
+    }
+
+    #[test]
+    fn characters_outside_inter_reserve_a_full_em() {
+        assert_eq!(text_width("注文", 80, 13.0), 26.0);
+    }
+
+    #[test]
     fn crowded_labels_stay_near_their_connectors() {
         let mut model: ThreatModel = serde_yaml::from_str(include_str!(
             "../../src/lib/architecture-starters/cloud-service.thf"
