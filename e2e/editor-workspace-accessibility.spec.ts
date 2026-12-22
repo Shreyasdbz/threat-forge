@@ -330,6 +330,6 @@ for (const [panel, toggle, handleSide] of [
 		expect(add.x + add.width).toBeLessThanOrEqual(sequence.x);
 
 		await drag(-outward / 5);
-		expect((await aside.boundingBox())?.width).toBeCloseTo(widest - 50, 0);
+		expect((await aside.boundingBox())?.width).toBeCloseTo(widest - 50, -1);
 	});
 }

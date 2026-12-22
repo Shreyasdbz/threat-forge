@@ -37,6 +37,11 @@ import { TopMenuBar } from "./top-menu-bar";
 import { UpdateBar } from "./update-bar";
 import { WorkspaceRecoveryDialog } from "./workspace-recovery-dialog";
 
+/** A medium window caps panels in CSS. Drags start from that cap, not from a wider saved width. */
+function maxPaneWidth(pane: HTMLElement | null) {
+	return (pane && Number.parseFloat(getComputedStyle(pane).maxWidth)) || Number.POSITIVE_INFINITY;
+}
+
 export function AppLayout() {
 	const leftPanelOpen = useUiStore((s) => s.leftPanelOpen);
 	const leftPanelWidth = useUiStore((s) => s.leftPanelWidth);
@@ -123,18 +128,17 @@ export function AppLayout() {
 		};
 	}, [fontSize]);
 
-	// A medium window caps the rendered width, so drags start from what is on screen.
 	const libraryRef = useRef<HTMLElement>(null);
 	const inspectorRef = useRef<HTMLElement>(null);
 	const handleLeftResize = useCallback((delta: number) => {
 		const { leftPanelWidth } = useUiStore.getState();
-		const current = Math.min(leftPanelWidth, libraryRef.current?.offsetWidth ?? leftPanelWidth);
+		const current = Math.min(leftPanelWidth, maxPaneWidth(libraryRef.current));
 		useUiStore.getState().setLeftPanelWidth(current + delta);
 	}, []);
 
 	const handleRightResize = useCallback((delta: number) => {
 		const { rightPanelWidth } = useUiStore.getState();
-		const current = Math.min(rightPanelWidth, inspectorRef.current?.offsetWidth ?? rightPanelWidth);
+		const current = Math.min(rightPanelWidth, maxPaneWidth(inspectorRef.current));
 		useUiStore.getState().setRightPanelWidth(current - delta);
 	}, []);
 
