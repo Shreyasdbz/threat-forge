@@ -59,6 +59,8 @@ export interface CanvasState {
 	edges: DfdEdge[];
 	viewport: Viewport;
 	passiveUpdate: number;
+	/** What the last fit produced, and for what canvas size. Kept for the session, never saved. */
+	fittedView: { viewport: Viewport; width: number; height: number } | null;
 
 	/** Layout to apply on next syncFromModel (set before loading a model) */
 	pendingLayout: DiagramLayout | null;
@@ -280,6 +282,7 @@ export function createCanvasStore(deps: CanvasStoreDeps): StoreApi<CanvasState> 
 		edges: [],
 		viewport: { x: 0, y: 0, zoom: 1 },
 		passiveUpdate: 0,
+		fittedView: null,
 		pendingLayout: null,
 
 		nextElementId: () => {
