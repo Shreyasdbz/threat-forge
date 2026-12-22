@@ -390,7 +390,8 @@ ${workers}data_flows: []
 	await expect(targets.getByRole("menuitem", { name: "Worker" })).toHaveCount(14);
 	await expect(targets.getByRole("menuitem", { name: "Reminder" })).toHaveCount(0);
 	await page.keyboard.press("End");
-	const last = targets.getByRole("menuitem").last();
+	await expect(targets.getByRole("menuitem", { name: "Queue", exact: true })).toBeVisible();
+	const last = targets.getByRole("menuitem", { name: "Worker (worker-13)", exact: true });
 	await expect(last).toBeFocused();
 	await expect(last).toBeInViewport({ ratio: 1 });
 	await page.keyboard.press("Enter");
