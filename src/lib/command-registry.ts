@@ -3,6 +3,7 @@
  * Each command has an id, label, category, optional shortcut, and action callback.
  */
 
+import { insertOnGraph } from "@/lib/component-position";
 import { exportActiveDiagram, presentActiveDiagram } from "@/lib/export/active-diagram";
 import { newModelShortcutKeys } from "@/lib/new-model-shortcut";
 import { addSequence } from "@/lib/new-sequence";
@@ -100,22 +101,22 @@ export function buildCommands(deps: {
 			category: "file",
 			action: deps.importModel,
 		},
-		{
-			id: "file:save",
-			label: "Save",
-			category: "file",
-			shortcut: fmt("\u2318S", "Ctrl+S"),
-			action: deps.saveModel,
-		},
-		{
-			id: "file:save-as",
-			label: "Save as\u2026",
-			category: "file",
-			shortcut: fmt("\u2318\u21e7S", "Ctrl+Shift+S"),
-			action: deps.saveModelAs,
-		},
 		...(deps.hasModel
 			? [
+					{
+						id: "file:save",
+						label: "Save",
+						category: "file" as const,
+						shortcut: fmt("\u2318S", "Ctrl+S"),
+						action: deps.saveModel,
+					},
+					{
+						id: "file:save-as",
+						label: "Save as\u2026",
+						category: "file" as const,
+						shortcut: fmt("\u2318\u21e7S", "Ctrl+Shift+S"),
+						action: deps.saveModelAs,
+					},
 					{
 						id: "file:export-svg",
 						label: "Export SVG",
@@ -332,12 +333,13 @@ export function buildCommands(deps: {
 				id: `component:${comp.id}`,
 				label: `Add ${comp.label}`,
 				category: "component",
-				action: () => {
-					useCanvasStore.getState().addElement(comp.id, deps.getComponentPosition(), {
-						icon: comp.iconId,
-						name: comp.label,
-					});
-				},
+				action: () =>
+					insertOnGraph(() => {
+						useCanvasStore.getState().addElement(comp.id, deps.getComponentPosition(), {
+							icon: comp.iconId,
+							name: comp.label,
+						});
+					}),
 			});
 		}
 	}
