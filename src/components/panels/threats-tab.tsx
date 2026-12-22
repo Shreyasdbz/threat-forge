@@ -1,6 +1,6 @@
 import { defaultRangeExtractor, useVirtualizer, type VirtualItem } from "@tanstack/react-virtual";
 import { ChevronDown, ChevronRight, Copy, Loader2, Shield, Trash2 } from "lucide-react";
-import { type KeyboardEvent, useCallback, useLayoutEffect, useRef, useState } from "react";
+import { type KeyboardEvent, useCallback, useId, useLayoutEffect, useRef, useState } from "react";
 import { CanvasContextMenu, type ContextMenuItem } from "@/components/canvas/canvas-context-menu";
 import { Button } from "@/components/ui/button";
 import { NativeSelect } from "@/components/ui/native-select";
@@ -50,6 +50,7 @@ export function ThreatsTab() {
 	const strideEmptyResult = useModelStore((s) => s.strideEmptyResult);
 	const analyzeThreats = useModelStore((s) => s.analyzeThreats);
 	const [filterByElement, setFilterByElement] = useState(false);
+	const filterNameId = useId();
 
 	if (!model) {
 		return <p className="text-editor-caption text-muted-foreground">No model open.</p>;
@@ -76,10 +77,10 @@ export function ThreatsTab() {
 		<div className={cn("flex flex-col gap-3", threats.length > VIRTUALIZE_AFTER && "h-full")}>
 			<div className="flex flex-wrap items-center justify-between gap-2">
 				<h2 className="flex items-baseline gap-2 text-editor-title3">
-					Threats
+					Threats{" "}
 					{model.threats.length > 0 && (
 						<span className="text-editor-caption text-muted-foreground">
-							{model.threats.length}
+							{filtered ? `${threats.length} of ${model.threats.length}` : model.threats.length}
 						</span>
 					)}
 				</h2>
@@ -105,18 +106,32 @@ export function ThreatsTab() {
 
 			{/* Filter toggle when element is selected */}
 			{(selectedElement || selectedFlow) && model.threats.length > 0 && (
-				<button
-					type="button"
-					onClick={() => setFilterByElement(!filterByElement)}
-					className="flex items-center gap-1.5 text-editor-caption text-muted-foreground hover:text-foreground transition-colors"
-				>
-					<Shield className="h-3 w-3" />
-					{filterByElement
-						? `Showing threats for "${selectedElement?.name ?? selectedFlow?.name}"`
-						: selectedFlow
-							? "Filter by selected flow"
-							: "Filter by selected element"}
-				</button>
+				<div className="flex items-center justify-between gap-2 text-editor-caption">
+					{filtered && (
+						<span
+							id={filterNameId}
+							className="truncate text-muted-foreground"
+							title={filtered.name}
+						>
+							{filtered.name.trim() || (selectedFlow ? "Selected flow" : "Selected element")}
+						</span>
+					)}
+					<button
+						type="button"
+						aria-describedby={filtered ? filterNameId : undefined}
+						onClick={() => setFilterByElement(!filterByElement)}
+						className="flex min-h-editor-icon shrink-0 items-center gap-1.5 text-editor-accent hover:underline"
+					>
+						{filtered ? (
+							"Show all"
+						) : (
+							<>
+								<Shield className="h-3 w-3" />
+								{selectedFlow ? "Filter by selected flow" : "Filter by selected element"}
+							</>
+						)}
+					</button>
+				</div>
 			)}
 
 			{/* Empty states */}
@@ -134,7 +149,7 @@ export function ThreatsTab() {
 				(filtered || (!isAnalyzing && currentResult !== "failed")) && (
 					<p className="text-editor-caption text-muted-foreground">
 						{filtered
-							? "No findings match this filter. Turn it off to see all."
+							? "No findings match this filter."
 							: currentResult === "no-findings"
 								? "STRIDE found nothing. It can miss risks, so review the diagram yourself."
 								: "No current STRIDE results."}

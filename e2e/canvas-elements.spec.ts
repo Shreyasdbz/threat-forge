@@ -212,8 +212,11 @@ test.describe("Delete follows the canvas selection", () => {
 		await page.getByRole("menuitem", { name: "View threats" }).click();
 		await page.getByRole("button", { name: "Filter by selected element" }).click();
 		await expect(
-			page.getByRole("button", { name: 'Showing threats for "Payment Database"' }),
+			page.getByTestId("right-panel").getByText("Payment Database", { exact: true }),
 		).toBeVisible();
+		await expect(
+			page.getByRole("button", { name: "Show all", exact: true }),
+		).toHaveAccessibleDescription("Payment Database");
 		await expect(page.locator(".react-flow__node.selected")).toHaveAttribute(
 			"data-id",
 			"payment-db",
