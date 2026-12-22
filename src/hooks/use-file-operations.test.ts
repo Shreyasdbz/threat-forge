@@ -418,6 +418,16 @@ describe("useFileOperations surfaces open rejections without partial loads", () 
 		expect(failure()).toBeUndefined();
 	});
 
+	it("clears a failed import once one succeeds", async () => {
+		const { result } = renderHook(() => useFileOperations());
+		adapter.importThreatModel.mockRejectedValueOnce(new Error("Choose a .tm7 file."));
+		await act(() => result.current.importModel());
+		expect(useUiStore.getState().actionError?.message).toBe("Import failed: Choose a .tm7 file.");
+		adapter.importThreatModel.mockResolvedValue({ model: makeModel("Imported") });
+		await act(() => result.current.importModel());
+		expect(useUiStore.getState().actionError).toBeNull();
+	});
+
 	it("clears a failed open once one succeeds", async () => {
 		adapter.createNewModel.mockResolvedValue(makeModel("First"));
 		const { result } = renderHook(() => useFileOperations());

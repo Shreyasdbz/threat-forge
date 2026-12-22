@@ -462,6 +462,20 @@ describe("chat store key storage faults", () => {
 });
 
 describe("document-owned chats", () => {
+	it.each([
+		["New chat", "A question"],
+		["New Chat", "A question"],
+		["Payments", "Payments"],
+	])("names a chat called %s %s after its first message", (title, expected) => {
+		useChatStore.setState((state) => ({
+			sessions: state.sessions.map((session) => ({ ...session, title })),
+		}));
+		useChatStore
+			.getState()
+			.recordTurn("s1", [{ role: "user", content: [{ type: "text", text: "A question" }] }], true);
+		expect(useChatStore.getState().sessions[0].title).toBe(expected);
+	});
+
 	it("migrates Save As within one document without migrating another saved document's history", () => {
 		const chat = useChatStore.getState();
 		chat.bindDocument("doc-save-a", "/a.thf");
