@@ -157,3 +157,59 @@ for (const { starter, name, promptShown } of [
 		expect(await transform()).toBe(edited);
 	});
 }
+
+for (const example of [
+	"ecommerce-platform",
+	"cloud-microservices",
+	"mobile-banking",
+	"saas-platform",
+	"iot-smart-building",
+	"healthcare-system",
+]) {
+	for (const [width, height] of [
+		[1440, 900],
+		[390, 844],
+	] as const) {
+		test(`${example} opens with its whole diagram in view at ${width}px`, async ({ page }) => {
+			await page.setViewportSize({ width, height });
+			await page.goto("/app");
+			await page.getByTestId(`template-${example}`).click();
+			const pane = page.locator(".react-flow__pane");
+			await expect(page.locator(".react-flow__node").first()).toBeVisible();
+			await expect
+				.poll(() =>
+					pane.evaluate((element) => {
+						const area = element.getBoundingClientRect();
+						const nodes =
+							element.closest(".react-flow")?.querySelectorAll(".react-flow__node") ?? [];
+						return Array.from(nodes).filter((node) => {
+							const box = node.getBoundingClientRect();
+							return (
+								box.left < area.left - 1 ||
+								box.top < area.top - 1 ||
+								box.right > area.right + 1 ||
+								box.bottom > area.bottom + 1
+							);
+						}).length;
+					}),
+				)
+				.toBe(0);
+		});
+	}
+}
+
+test("a lone component opens at its real size", async ({ page }) => {
+	await page.setViewportSize({ width: 1440, height: 900 });
+	await page.goto("/app");
+	await page.getByTestId("btn-new").click();
+	await page.getByTestId("palette-item-web-server").click();
+	await page.getByRole("button", { name: "Fit View" }).click();
+	await expect(page.getByRole("button", { name: "Zoom In" })).toBeEnabled();
+	await expect
+		.poll(() =>
+			page
+				.locator(".react-flow__viewport")
+				.evaluate((element) => new DOMMatrixReadOnly(getComputedStyle(element).transform).a),
+		)
+		.toBe(1);
+});

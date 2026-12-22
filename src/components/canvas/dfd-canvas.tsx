@@ -46,7 +46,8 @@ import { DfdElementNode } from "./nodes/dfd-element-node";
 import { TextAnnotationNode } from "./nodes/text-annotation-node";
 import { TrustBoundaryNode } from "./nodes/trust-boundary-node";
 
-const fitOptions = { minZoom: 0, padding: "4.54545454545455%" as const };
+// Fitting never enlarges past 100%, so a small diagram opens at its real size.
+const fitOptions = { minZoom: 0, maxZoom: 1, padding: "4.54545454545455%" as const };
 
 const nodeTypes = {
 	architectureGroup: ArchitectureGroupNode,
