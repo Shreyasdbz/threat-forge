@@ -1,5 +1,6 @@
 import { act, renderHook } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
+import { createDocumentId } from "@/lib/document-id";
 import { useCanvasStore } from "@/stores/canvas-store";
 import { useDocumentRegistry } from "@/stores/document-registry";
 import { createDocumentStores, setActiveStores } from "@/stores/document-stores";
@@ -444,6 +445,16 @@ describe("useFileOperations surfaces open rejections without partial loads", () 
 		adapter.saveThreatModel.mockRejectedValue(new Error("file changed"));
 		await act(() => result.current.autosaveModel());
 		expect(attempt()).toBe(3);
+	});
+
+	it("reports an Autosave failure for another document with the same title", () => {
+		const { reportActionError, resolveActionError } = useUiStore.getState();
+		const first = { id: createDocumentId(), title: "Untitled" };
+		const second = { id: createDocumentId(), title: "Untitled" };
+		reportActionError("Save", "disk full", first, true);
+		reportActionError("Save", "disk full", second, true);
+		resolveActionError("Save", first.id);
+		expect(useUiStore.getState().actionError?.documentId).toBe(second.id);
 	});
 
 	it("clears a failed open once one succeeds", async () => {
