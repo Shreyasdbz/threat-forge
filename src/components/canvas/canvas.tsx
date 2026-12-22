@@ -6,6 +6,7 @@ import { useFileOperations } from "@/hooks/use-file-operations";
 import { buildLayoutFromModel } from "@/lib/model-layout-utils";
 import { openExternalUrl } from "@/lib/platform";
 import { sequenceDiagrams } from "@/lib/sequence-views";
+import { showInspector } from "@/lib/show-inspector";
 import { ARCHITECTURE_STARTERS, loadTemplate, TEMPLATES, type TemplateInfo } from "@/lib/templates";
 import { TIPS } from "@/lib/tips";
 import { useCanvasStore } from "@/stores/canvas-store";
@@ -54,10 +55,7 @@ export function Canvas({
 						type="button"
 						variant="secondary"
 						onClick={() => {
-							useUiStore.getState().openRightPanel("threats");
-							requestAnimationFrame(() =>
-								document.querySelector<HTMLButtonElement>('[data-testid="tab-threats"]')?.focus(),
-							);
+							showInspector("threats");
 							void useModelStore.getState().analyzeThreats();
 						}}
 					>

@@ -5,6 +5,7 @@ import { WorkspaceStorageError, type WorkspaceStorageErrorKind } from "@/lib/per
 import { serializeThreatModelYaml } from "@/lib/thf-yaml";
 import { useDocumentRegistry } from "@/stores/document-registry";
 import type { DocumentStores } from "@/stores/document-stores";
+import { useUiStore } from "@/stores/ui-store";
 import { useWorkspaceStore } from "@/stores/workspace-store";
 import type { DocumentId } from "@/types/document";
 
@@ -65,6 +66,7 @@ export async function clearStoredWorkspace(
 		for (const deleted of ids) {
 			removedIds.add(deleted);
 			registry.closeDocument(deleted);
+			useUiStore.getState().resolveActionError("Save", deleted);
 			workspace.removeManifestEntry(deleted);
 		}
 		const { persistence, recoverableDocumentIds } = useWorkspaceStore.getState();

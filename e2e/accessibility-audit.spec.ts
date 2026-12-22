@@ -101,6 +101,27 @@ for (const state of ["at rest", "hovered"]) {
 	});
 }
 
+test("a critical threat passes contrast in every theme with its row hovered", async ({ page }) => {
+	await page.goto("/app");
+	await createModel(page);
+	await addPaletteItem(page, "palette-item-web-server");
+	await page.getByTestId("tab-threats").click();
+	await page.getByTestId("btn-stride-analyze").click();
+	const inspector = page.getByTestId("right-panel");
+	const row = inspector.getByRole("button", { name: /Spoofing of Web Server/ });
+	await row.click();
+	await inspector.getByRole("combobox", { name: "Severity" }).selectOption("critical");
+	const label = row.getByText("critical", { exact: true });
+	await row.evaluate((element) => {
+		element.style.transition = "none";
+	});
+	await label.evaluate((element) => {
+		element.setAttribute("data-contrast-target", "");
+		element.style.transition = "none";
+	});
+	await expectContrastInEveryTheme(page, "[data-contrast-target]", () => row.hover());
+});
+
 test("Clear browser workspace passes contrast hovered in a dark theme", async ({ page }) => {
 	await page.emulateMedia({ colorScheme: "dark" });
 	await page.goto("/app");
@@ -170,22 +191,17 @@ for (const ending of ["skipped", "completed"] as const) {
 	});
 }
 
-for (const colorScheme of ["light", "dark"] as const) {
-	test.describe(`Delete contrast in ${colorScheme}`, () => {
-		test.use({ colorScheme });
-		test("axe measures the destructive canvas action", async ({ page }) => {
-			await page.goto("/app");
-			await openDocument(page, "tests/fixtures/thf/architecture-canonical-full.thf");
+for (const state of ["at rest", "hovered"] as const) {
+	test(`the canvas menu's Delete passes contrast in every theme ${state}`, async ({ page }) => {
+		await page.goto("/app");
+		await openDocument(page, "tests/fixtures/thf/architecture-canonical-full.thf");
+		await expectContrastInEveryTheme(page, '[role="menu"] [data-variant="danger"]', async () => {
 			await page.locator(".react-flow__node-dfdElement").first().press("Shift+F10");
 			const remove = page.getByRole("menuitem", { name: "Delete", exact: true });
-			await expect(remove).toBeVisible();
-			const scan = await scanAccessibility(page, {
-				include: ['[role="menu"] [data-variant="danger"]'],
+			await remove.evaluate((element) => {
+				element.style.transition = "none";
 			});
-			expect(
-				[...scan.violations, ...scan.incomplete].filter(({ id }) => id === "color-contrast"),
-			).toEqual([]);
-			expect(scan.passes.find(({ id }) => id === "color-contrast")?.nodes).toHaveLength(1);
+			if (state === "hovered") await remove.hover();
 		});
 	});
 }
