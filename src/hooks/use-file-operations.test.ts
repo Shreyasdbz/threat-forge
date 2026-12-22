@@ -363,6 +363,29 @@ describe("useFileOperations surfaces open rejections without partial loads", () 
 		expect(useModelStore.getState().model?.metadata.title).toBe("Kept");
 	});
 
+	it.each([
+		["HTML export", "exportAsHtml"],
+		["Markdown export", "exportAsMarkdown"],
+	] as const)("keeps a failed %s until one is saved", async (action, method) => {
+		adapter.createNewModel.mockResolvedValue(makeModel("First"));
+		const { result } = renderHook(() => useFileOperations());
+		await act(async () => {
+			await result.current.newModel();
+		});
+		const run = (outcome: () => Promise<string | null>) => {
+			adapter[method].mockImplementationOnce(outcome);
+			return act(() => result.current[method]());
+		};
+		const failure = () => useUiStore.getState().actionError?.message;
+
+		await run(() => Promise.reject(new Error("disk full")));
+		expect(failure()).toBe(`${action} failed.`);
+		await run(() => Promise.resolve(null));
+		expect(failure()).toBe(`${action} failed.`);
+		await run(() => Promise.resolve("/saved"));
+		expect(failure()).toBeUndefined();
+	});
+
 	it("clears a failed open once one succeeds", async () => {
 		adapter.createNewModel.mockResolvedValue(makeModel("First"));
 		const { result } = renderHook(() => useFileOperations());

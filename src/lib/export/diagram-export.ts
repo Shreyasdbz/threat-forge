@@ -14,11 +14,12 @@ export async function renderDiagramSvg(model: ThreatModel, diagramId?: string): 
 	return renderer.render_svg(JSON.stringify(validateThreatModel(model)), diagramId);
 }
 
+/** Resolves to whether the diagram was saved; closing the desktop save dialog saves nothing. */
 export async function saveDiagram(
 	model: ThreatModel,
 	format: DiagramFormat,
 	diagramId?: string,
-): Promise<void> {
+): Promise<boolean> {
 	const filename =
 		(diagramId
 			? (model.diagrams.find(({ id }) => id === diagramId)?.name ?? model.metadata.title)
@@ -29,8 +30,7 @@ export async function saveDiagram(
 			.replace(/^-|-$/g, "") || "diagram";
 	if (isTauri()) {
 		const { exportDiagram } = await import("@/lib/adapters/tauri-file-adapter");
-		await exportDiagram(model, format, filename, diagramId);
-		return;
+		return (await exportDiagram(model, format, filename, diagramId)) !== null;
 	}
 	const renderer = await loadThreatModelWasm();
 	const json = JSON.stringify(validateThreatModel(model));
@@ -40,4 +40,5 @@ export async function saveDiagram(
 			: new Blob([renderer.render_svg(json, diagramId)], { type: "image/svg+xml" });
 	const { downloadBlob } = await import("@/lib/adapters/browser-file-adapter");
 	downloadBlob(blob, `${filename}.${format}`);
+	return true;
 }

@@ -1,6 +1,7 @@
 import { act, render, screen } from "@testing-library/react";
 import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import { exportActiveDiagram, presentActiveDiagram } from "@/lib/export/active-diagram";
+import { saveDiagram } from "@/lib/export/diagram-export";
 import { useDocumentRegistry } from "@/stores/document-registry";
 import { createDocumentStores, setActiveStores } from "@/stores/document-stores";
 import { useModelStore } from "@/stores/model-store";
@@ -205,6 +206,9 @@ describe("TopMenuBar shared dialogs", () => {
 
 		await act(() => exportActiveDiagram("svg"));
 		expect(screen.getByRole("alert")).toHaveTextContent("SVG export failed.");
+		vi.mocked(saveDiagram).mockResolvedValueOnce(false);
+		await act(() => exportActiveDiagram("svg"));
+		expect(screen.getByRole("alert")).toBeInTheDocument();
 		act(() => {
 			presentActiveDiagram();
 			useUiStore.getState().setToursOpen(true);

@@ -26,8 +26,7 @@ export async function exportActiveDiagram(format: DiagramFormat) {
 	const { reportActionError, resolveActionError } = useUiStore.getState();
 	const action = format === "png" ? "PNG export" : "SVG export";
 	try {
-		await saveDiagram(diagram.model, format, diagram.diagramId);
-		resolveActionError(action);
+		if (await saveDiagram(diagram.model, format, diagram.diagramId)) resolveActionError(action);
 	} catch {
 		reportActionError(action);
 	}

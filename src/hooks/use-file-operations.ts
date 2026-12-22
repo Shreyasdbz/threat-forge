@@ -279,8 +279,8 @@ export function useFileOperations() {
 		try {
 			const html = generateHtmlReport(captureActiveCanvas(model));
 			const adapter = await getFileAdapter();
-			await adapter.exportAsHtml(html, defaultName);
-			useUiStore.getState().resolveActionError("HTML export");
+			const saved = await adapter.exportAsHtml(html, defaultName);
+			if (saved) useUiStore.getState().resolveActionError("HTML export");
 		} catch {
 			useUiStore.getState().reportActionError("HTML export");
 		}
@@ -291,8 +291,8 @@ export function useFileOperations() {
 		const defaultName = sanitizeFilename(model.metadata.title) || "threat-model-review";
 		try {
 			const adapter = await getFileAdapter();
-			await adapter.exportAsMarkdown(model, defaultName);
-			useUiStore.getState().resolveActionError("Markdown export");
+			const saved = await adapter.exportAsMarkdown(model, defaultName);
+			if (saved) useUiStore.getState().resolveActionError("Markdown export");
 		} catch {
 			useUiStore.getState().reportActionError("Markdown export");
 		}
