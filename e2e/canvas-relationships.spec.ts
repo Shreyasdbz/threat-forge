@@ -17,6 +17,10 @@ test("a relationship is drawn but cannot be selected or deleted", async ({ page 
 	const edge = page.locator('.react-flow__edge[data-id="dependency"]');
 	const flow = page.locator('.react-flow__edge[data-id="exchange"]');
 	await expect(label).toBeVisible();
+	await expect(flow).toHaveAttribute("tabindex", "0");
+	await expect(edge).not.toHaveAttribute("tabindex");
+	await expect(flow.locator(".react-flow__edgeupdater")).toHaveCount(2);
+	await expect(edge.locator(".react-flow__edgeupdater")).toHaveCount(0);
 
 	const box = await label.boundingBox();
 	if (!box) throw new Error("Relationship label must be visible");

@@ -252,7 +252,6 @@ export function relationshipEdges(
 			className: "pointer-events-none!",
 			selectable: false,
 			focusable: false,
-			deletable: false,
 			reconnectable: false,
 			data: {
 				name: name ?? type,
