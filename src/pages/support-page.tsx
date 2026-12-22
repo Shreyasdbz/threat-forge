@@ -43,7 +43,7 @@ export function SupportPage() {
 	return (
 		<PageShell title="Support — Threat Forge">
 			<div className="mx-auto max-w-3xl px-6 py-20">
-				<h1 className="text-3xl font-bold tracking-tight text-foreground">Support</h1>
+				<h1 className="text-3xl font-bold text-foreground">Support</h1>
 				<p className="mt-3 text-muted-foreground">
 					Threat Forge is an open-source project. Here&apos;s how to get help.
 				</p>
