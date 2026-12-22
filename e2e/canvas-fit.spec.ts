@@ -39,3 +39,48 @@ test("Fit View contains every element of a 360-node diagram", async ({ page }) =
 		)
 		.toEqual({ count: 360, outsideCount: 0, firstOutside: [] });
 });
+
+test("a fitted diagram stays fitted when the canvas resizes until the user moves it", async ({
+	page,
+}) => {
+	await page.setViewportSize({ width: 1280, height: 720 });
+	await page.goto("/app");
+	await page.getByRole("button", { name: "Try Cloud Service" }).click();
+	const nodes = page.locator(".react-flow__node-dfdElement");
+	await expect(nodes).toHaveCount(3);
+	const viewport = page.locator(".react-flow__viewport");
+	const transform = () => viewport.evaluate((element) => element.style.transform);
+	const allInside = () =>
+		page.locator(".react-flow__pane").evaluate((pane) => {
+			const area = pane.getBoundingClientRect();
+			return Array.from(document.querySelectorAll(".react-flow__node-dfdElement")).every((node) => {
+				const box = node.getBoundingClientRect();
+				return box.left >= area.left && box.right <= area.right;
+			});
+		});
+	const status = page.getByTestId("status-bar");
+	await expect(status).toContainText("Saved in this browser");
+	await expect.poll(allInside).toBe(true);
+
+	const wide = await transform();
+	await page.setViewportSize({ width: 900, height: 720 });
+	await expect.poll(transform).not.toBe(wide);
+	await expect.poll(allInside).toBe(true);
+	await expect(page.getByRole("tab", { name: /unsaved changes/ })).toHaveCount(0);
+	await page.getByTestId("btn-toggle-right-panel").click();
+	await expect.poll(allInside).toBe(true);
+
+	await page.getByRole("button", { name: "Zoom In" }).click();
+	await waitForCanvasSettled(page, 5);
+	const chosen = await transform();
+	await page.setViewportSize({ width: 1100, height: 720 });
+	await page.getByTestId("btn-toggle-left-panel").click();
+	await waitForCanvasSettled(page, 5);
+	expect(await transform()).toBe(chosen);
+
+	await page.getByRole("button", { name: "Fit View" }).click();
+	await expect.poll(transform).not.toBe(chosen);
+	await waitForCanvasSettled(page, 5);
+	await page.setViewportSize({ width: 800, height: 720 });
+	await expect.poll(allInside).toBe(true);
+});
