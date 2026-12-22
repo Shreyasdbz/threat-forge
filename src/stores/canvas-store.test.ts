@@ -134,6 +134,70 @@ describe("canvas-store", () => {
 		});
 	});
 
+	it("moves the inspector to a remaining highlight on deselection and clears it on the last one", () => {
+		useModelStore.getState().setModel(createTestModel(), null);
+		const canvas = useCanvasStore.getState();
+		canvas.syncFromModel();
+		canvas.onNodesChange([
+			{ type: "select", id: "boundary-1", selected: true },
+			{ type: "select", id: "process-1", selected: true },
+		]);
+		canvas.onNodesChange([{ type: "select", id: "process-1", selected: false }]);
+		canvas.syncFromModel();
+		expect(useModelStore.getState().selectedBoundaryId).toBe("boundary-1");
+		expect(selectedGraphItems(useCanvasStore.getState(), null)).toEqual({
+			nodes: ["boundary-1"],
+			edges: [],
+		});
+		canvas.onNodesChange([{ type: "select", id: "boundary-1", selected: false }]);
+		expect(useModelStore.getState().selectedBoundaryId).toBeNull();
+	});
+
+	it("returns to the remaining component when a selected flow is toggled off", () => {
+		useModelStore.getState().setModel(createTestModel(), null);
+		const canvas = useCanvasStore.getState();
+		canvas.syncFromModel();
+		canvas.onNodesChange([{ type: "select", id: "process-1", selected: true }]);
+		canvas.onEdgesChange([{ type: "select", id: "flow-1", selected: true }]);
+		expect(useModelStore.getState().selectedEdgeId).toBe("flow-1");
+		canvas.onEdgesChange([{ type: "select", id: "flow-1", selected: false }]);
+		expect(useModelStore.getState().selectedElementId).toBe("process-1");
+		expect(selectedGraphItems(useCanvasStore.getState(), null)).toEqual({
+			nodes: ["process-1"],
+			edges: [],
+		});
+	});
+
+	it("replaces the selection on connection, duplication and boundary creation", () => {
+		useModelStore.getState().setModel(createTestModel(), null);
+		const canvas = useCanvasStore.getState();
+		canvas.syncFromModel();
+		canvas.onNodesChange([{ type: "select", id: "process-1", selected: true }]);
+		const flow = canvas.addDataFlow("data-store-1", "process-1");
+		canvas.syncFromModel();
+		expect(useModelStore.getState().selectedEdgeId).toBe(flow);
+		expect(selectedGraphItems(useCanvasStore.getState(), null)).toEqual({
+			nodes: [],
+			edges: [flow],
+		});
+
+		const copy = canvas.duplicateElement("process-1");
+		canvas.syncFromModel();
+		expect(useModelStore.getState().selectedElementId).toBe(copy);
+		expect(selectedGraphItems(useCanvasStore.getState(), null)).toEqual({
+			nodes: [copy],
+			edges: [],
+		});
+
+		canvas.addTrustBoundary("New Boundary", { x: 500, y: 500 });
+		canvas.syncFromModel();
+		expect(useModelStore.getState().selectedBoundaryId).toBe("boundary-2");
+		expect(selectedGraphItems(useCanvasStore.getState(), null)).toEqual({
+			nodes: ["boundary-2"],
+			edges: [],
+		});
+	});
+
 	it("keeps a multiple selection when the inspector's item is part of it", () => {
 		useModelStore.getState().setModel(createTestModel(), null);
 		useCanvasStore.getState().syncFromModel();

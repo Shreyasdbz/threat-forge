@@ -1,20 +1,12 @@
 import { Plus } from "lucide-react";
 import { useId, useState } from "react";
+import { inspectElement } from "@/lib/show-inspector";
 import { useModelStore } from "@/stores/model-store";
-import { useUiStore } from "@/stores/ui-store";
 import type { Element, Group, Layer } from "@/types/threat-model";
 
 export function ArchitectureTab() {
 	const model = useModelStore((state) => state.model);
-	const selectElement = useModelStore((state) => state.setSelectedElement);
-	const openTab = useUiStore((state) => state.openRightPanel);
-
 	if (!model) return <p className="text-editor-caption text-muted-foreground">No model open.</p>;
-
-	function inspect(id: string) {
-		selectElement(id);
-		openTab("properties");
-	}
 
 	return (
 		<div className="space-y-6">
@@ -29,13 +21,13 @@ export function ArchitectureTab() {
 				kind="layers"
 				sections={model.layers ?? []}
 				elements={model.elements}
-				onInspect={inspect}
+				onInspect={inspectElement}
 			/>
 			<Section
 				kind="groups"
 				sections={model.groups ?? []}
 				elements={model.elements}
-				onInspect={inspect}
+				onInspect={inspectElement}
 			/>
 		</div>
 	);

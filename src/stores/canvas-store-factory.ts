@@ -54,25 +54,34 @@ export function selectedGraphItems(
 	return { nodes, edges };
 }
 
-/**
- * Move the canvas highlight to what the inspector shows when an edit selected something else, such
- * as a component just added from the library. Otherwise the canvas keeps its own selection.
- */
-function followModelSelection(
-	canvas: Pick<CanvasState, "nodes" | "edges">,
-	{ selectedElementId, selectedBoundaryId, selectedEdgeId }: ModelState,
-): Pick<CanvasState, "nodes" | "edges"> {
-	const nodeId = selectedElementId ?? selectedBoundaryId;
-	const shown = nodeId
-		? canvas.nodes.some((node) => node.id === nodeId && node.selected)
-		: !selectedEdgeId || canvas.edges.some((edge) => edge.id === selectedEdgeId && edge.selected);
-	if (shown) return canvas;
-	const select = <T extends DfdNode | DfdEdge>(item: T, selected: boolean): T =>
-		Boolean(item.selected) === selected ? item : { ...item, selected };
-	return {
-		nodes: canvas.nodes.map((node) => select(node, node.id === nodeId)),
-		edges: canvas.edges.map((edge) => select(edge, !nodeId && edge.id === selectedEdgeId)),
-	};
+function withSelection<T extends DfdNode | DfdEdge>(item: T, selected: boolean): T {
+	return Boolean(item.selected) === selected ? item : { ...item, selected };
+}
+
+/** Show the last item selected, or keep the inspector on a remaining highlight after a toggle. */
+function inspectSelection(
+	canvas: CanvasState,
+	model: ModelState,
+	kind: "node" | "edge",
+	changes: (NodeChange<DfdNode> | EdgeChange<DfdEdge>)[],
+) {
+	const toggles = changes.filter((change) => change.type === "select");
+	if (!toggles.length) return;
+	const additions = toggles.filter((change) => change.selected);
+	const latest = additions[additions.length - 1];
+	if (latest && kind === "edge") {
+		model.setSelectedEdge(latest.id);
+		return;
+	}
+
+	const nodeId = latest?.id ?? model.selectedElementId ?? model.selectedBoundaryId;
+	const node = canvas.nodes.find((item) => item.selected && item.id === nodeId);
+	if (!node && canvas.edges.some((edge) => edge.selected && edge.id === model.selectedEdgeId))
+		return;
+	const remaining = node ?? canvas.nodes.find((item) => item.selected);
+	if (remaining?.data.isBoundary) model.setSelectedBoundary(remaining.id);
+	else if (remaining) model.setSelectedElement(remaining.id);
+	else model.setSelectedEdge(canvas.edges.find((edge) => edge.selected)?.id ?? null);
 }
 
 export interface CanvasState {
@@ -98,6 +107,7 @@ export interface CanvasState {
 	setPendingLayout: (layout: DiagramLayout | null) => void;
 
 	// Canvas actions
+	selectOnly: (target: { nodeId: string } | { edgeId: string }) => void;
 	addElement: (
 		type: string,
 		position: { x: number; y: number },
@@ -423,31 +433,7 @@ export function createCanvasStore(deps: CanvasStoreDeps): StoreApi<CanvasState> 
 				preDragNodes = undefined;
 			}
 
-			// Handle selection changes — process the last selected node for model-store sync.
-			// In multi-select batches, multiple nodes may be selected at once; use the last
-			// one as the "active" selection for the properties panel.
-			const selectionChanges = changes.filter((c) => c.type === "select" && c.selected);
-			if (selectionChanges.length > 0) {
-				const lastChange = selectionChanges[selectionChanges.length - 1];
-				if (lastChange.type === "select") {
-					const node = get().nodes.find((n) => n.id === lastChange.id);
-					if (node?.data.isBoundary) {
-						deps.model.getState().setSelectedBoundary(lastChange.id);
-					} else if (node && !node.data.isBoundary) {
-						deps.model.getState().setSelectedElement(lastChange.id);
-					}
-				}
-			}
-
-			// Handle deselection — only clear model selection when zero nodes remain selected
-			const hasDeselection = changes.some((c) => c.type === "select" && !c.selected);
-			if (hasDeselection && !changes.some((c) => c.type === "select" && c.selected)) {
-				const anyStillSelected = get().nodes.some((n) => n.selected);
-				if (!anyStillSelected) {
-					deps.model.getState().setSelectedElement(null);
-					deps.model.getState().setSelectedBoundary(null);
-				}
-			}
+			inspectSelection(get(), deps.model.getState(), "node", changes);
 		},
 		resizeArchitectureGroup: (id, size) => {
 			const { model } = deps.model.getState();
@@ -509,6 +495,7 @@ export function createCanvasStore(deps: CanvasStoreDeps): StoreApi<CanvasState> 
 				edges: new EdgeChangeset(changes).applyTo(state.edges),
 				passiveUpdate: state.passiveUpdate + Number(changes.every((c) => c.type === "select")),
 			}));
+			inspectSelection(get(), deps.model.getState(), "edge", changes);
 		},
 
 		setViewport: (viewport, passive = false) => {
@@ -521,6 +508,20 @@ export function createCanvasStore(deps: CanvasStoreDeps): StoreApi<CanvasState> 
 			}
 		},
 		setPendingLayout: (layout) => set({ pendingLayout: layout }),
+
+		selectOnly: (target) => {
+			const nodeId = "nodeId" in target ? target.nodeId : null;
+			const edgeId = "edgeId" in target ? target.edgeId : null;
+			set(({ nodes, edges, passiveUpdate }) => ({
+				nodes: nodes.map((node) => withSelection(node, node.id === nodeId)),
+				edges: edges.map((edge) => withSelection(edge, edge.id === edgeId)),
+				passiveUpdate: passiveUpdate + 1,
+			}));
+			if (edgeId) deps.model.getState().setSelectedEdge(edgeId);
+			else if (get().nodes.some((node) => node.id === nodeId && node.data.isBoundary)) {
+				deps.model.getState().setSelectedBoundary(nodeId);
+			} else deps.model.getState().setSelectedElement(nodeId);
+		},
 
 		addElement: (type, position, opts) => {
 			const id = get().nextElementId();
@@ -556,8 +557,7 @@ export function createCanvasStore(deps: CanvasStoreDeps): StoreApi<CanvasState> 
 				deps.model.getState().markDirty();
 			} else set({ nodes });
 
-			// Select the new element
-			deps.model.getState().setSelectedElement(id);
+			get().selectOnly({ nodeId: id });
 		},
 
 		addDataFlow: (sourceId, targetId, opts) => {
@@ -621,6 +621,7 @@ export function createCanvasStore(deps: CanvasStoreDeps): StoreApi<CanvasState> 
 				deps.model.getState().markDirty();
 			}
 
+			get().selectOnly({ edgeId: id });
 			return id;
 		},
 
@@ -654,6 +655,7 @@ export function createCanvasStore(deps: CanvasStoreDeps): StoreApi<CanvasState> 
 				deps.model.getState().setModel(reconciled.model, deps.model.getState().filePath);
 				deps.model.getState().markDirty();
 			} else set({ nodes });
+			get().selectOnly({ nodeId: id });
 		},
 
 		deleteSelected: (targets = selectedGraphItems(get(), deps.model.getState().selectedEdgeId)) => {
@@ -742,7 +744,7 @@ export function createCanvasStore(deps: CanvasStoreDeps): StoreApi<CanvasState> 
 			deps.model.getState().setModel(reconciled.model, deps.model.getState().filePath);
 			deps.model.getState().markDirty();
 			if (opts?.select !== false) {
-				deps.model.getState().setSelectedElement(newId);
+				get().selectOnly({ nodeId: newId });
 			}
 			return newId;
 		},
@@ -914,10 +916,7 @@ export function createCanvasStore(deps: CanvasStoreDeps): StoreApi<CanvasState> 
 			flowCounter = maxFlowNum;
 			boundaryCounter = maxBoundaryNum;
 
-			const { nodes, edges } = followModelSelection(
-				projectCanvas(model, get(), layout),
-				deps.model.getState(),
-			);
+			const { nodes, edges } = projectCanvas(model, get(), layout);
 
 			set((state) => ({
 				nodes,
