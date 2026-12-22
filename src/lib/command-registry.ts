@@ -52,6 +52,8 @@ export function buildCommands(deps: {
 	exportAsHtml: () => void;
 	exportAsMarkdown: () => void;
 	hasModel: boolean;
+	/** Whether the interview has answers to pick up */
+	resumableInterview: boolean;
 	/** A free position in the visible canvas for a new component. */
 	getComponentPosition: () => { x: number; y: number };
 	recoverWorkspace?: () => void;
@@ -235,7 +237,7 @@ export function buildCommands(deps: {
 					},
 					{
 						id: "canvas:interview",
-						label: "Guided interview",
+						label: deps.resumableInterview ? "Resume interview" : "Guided interview",
 						category: "canvas" as const,
 						action: () => getActiveStores().interview.getState().start(),
 					},

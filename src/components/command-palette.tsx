@@ -1,10 +1,13 @@
 import { useReactFlow } from "@xyflow/react";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useStore } from "zustand";
 import { useFileOperations } from "@/hooks/use-file-operations";
 import { buildCommands, type Command, searchCommands } from "@/lib/command-registry";
 import { getComponentPosition } from "@/lib/component-position";
 import { documentDisplayTitle } from "@/lib/document-display-title";
 import { useDocumentRegistry } from "@/stores/document-registry";
+import { useActiveStores } from "@/stores/document-stores";
+import { isResumable } from "@/stores/interview-store";
 import { useModelStore } from "@/stores/model-store";
 import type { DocumentId } from "@/types/document";
 
@@ -68,6 +71,7 @@ export function CommandPalette({ open, onClose, onRecoverWorkspace }: CommandPal
 			.activateDocument(ids[(current + delta + ids.length) % ids.length]);
 	}, []);
 
+	const resumableInterview = useStore(useActiveStores().interview, isResumable);
 	const allCommands = useMemo(
 		() =>
 			buildCommands({
@@ -79,6 +83,7 @@ export function CommandPalette({ open, onClose, onRecoverWorkspace }: CommandPal
 				exportAsHtml: () => void exportAsHtml(),
 				exportAsMarkdown: () => void exportAsMarkdown(),
 				hasModel,
+				resumableInterview,
 				getComponentPosition: () => getComponentPosition(flow),
 				closeDocument: () => void closeModel(),
 				nextDocument: () => stepDocument(1),
@@ -96,6 +101,7 @@ export function CommandPalette({ open, onClose, onRecoverWorkspace }: CommandPal
 			exportAsHtml,
 			exportAsMarkdown,
 			hasModel,
+			resumableInterview,
 			flow,
 			closeModel,
 			stepDocument,
