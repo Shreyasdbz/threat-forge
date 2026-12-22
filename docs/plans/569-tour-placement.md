@@ -8,7 +8,7 @@ Show the STRIDE card beside its highlighted control at 390 × 844. Keep both ali
 
 - [#569](https://github.com/Shreyasdbz/threat-forge/issues/569) follows #568 and depends on #489 in the #558 audit.
 - Bug · Medium effort · Medium priority · AUTO
-- Exclude changes to tour copy, completion records and editor layout.
+- Include the three STRIDE cards from #570. Leave completion records and editor layout unchanged.
 
 ## Current behavior and evidence
 
@@ -27,6 +27,7 @@ Browser and desktop share the tour dialog. Preserve focus return, replay, scroll
 ## Verification gate
 
 Run the focused browser cases, existing overlay checks and the local gate. Capture the narrow layout before and after.
+Check that Done leaves the fixture's single finding intact. Run STRIDE and verify that new findings appear.
 
 ```bash
 npx playwright test e2e/editor-workspace-accessibility.spec.ts e2e/accessibility-audit.spec.ts -g 'tour|guide' --workers=1

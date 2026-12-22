@@ -84,14 +84,14 @@ export const STRIDE_ANALYSIS_GUIDE: OnboardingGuide = {
 			title: "Run STRIDE",
 			inspectorTab: "threats",
 			content:
-				"This button checks components and data flows for possible threats. Next shows you how to review a finding without starting the check.",
+				"Run STRIDE checks components and data flows for possible threats. Next shows you how to review a finding without starting the check.",
 			placement: "left",
 		},
 		{
 			targetSelector: "[data-testid='right-panel']",
 			title: "Review a finding",
 			content:
-				"Choose Done, then Run STRIDE. Open a finding and decide whether it applies. Set its severity and record your plan in Mitigation notes.",
+				"Choose Done, then Run STRIDE in a model with at least one component. Open a finding and decide whether it applies. Record your plan in Mitigation notes.",
 			placement: "left",
 		},
 	],
