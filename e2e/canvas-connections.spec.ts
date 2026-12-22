@@ -389,8 +389,12 @@ ${workers}data_flows: []
 	const targets = page.getByRole("menu", { name: "Connect to" });
 	await expect(targets.getByRole("menuitem", { name: "Worker" })).toHaveCount(14);
 	await expect(targets.getByRole("menuitem", { name: "Reminder" })).toHaveCount(0);
+	await expect(
+		targets.getByRole("menuitem", { name: "Worker (worker-0)", exact: true }),
+	).toBeFocused();
 	await page.keyboard.press("End");
-	await expect(targets.getByRole("menuitem", { name: "Queue", exact: true })).toBeVisible();
+	await expect(targets.getByRole("menuitem", { name: "Queue", exact: true })).toBeFocused();
+	await page.keyboard.press("ArrowUp");
 	const last = targets.getByRole("menuitem", { name: "Worker (worker-13)", exact: true });
 	await expect(last).toBeFocused();
 	await expect(last).toBeInViewport({ ratio: 1 });
@@ -413,6 +417,7 @@ ${workers}data_flows: []
 		await page.keyboard.press("Shift+F10");
 		await actions.getByRole("menuitem", { name: "Connect to…" }).press("Enter");
 		await page.keyboard.press("End");
+		await page.keyboard.press("ArrowUp");
 	};
 	await page.getByTestId("palette-item-web-server").click();
 	await openTargets();
