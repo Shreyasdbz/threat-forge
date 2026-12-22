@@ -44,7 +44,7 @@ export class BrowserFileAdapter implements FileAdapter {
 		const file = await pickFile(".thf,.yaml,.yml");
 		if (!file) return null;
 
-		const text = await file.text();
+		const text = await readFileText(file);
 		// Apply the same version, duplicate-ID, and reference checks as the desktop reader
 		// (`read_threat_model`). A malformed document throws a user-safe `ThfValidationError`,
 		// which `openModel` surfaces (`src/hooks/use-file-operations.ts`).
@@ -56,7 +56,7 @@ export class BrowserFileAdapter implements FileAdapter {
 		if (!file) return null;
 		if (!file.name.toLowerCase().endsWith(".tm7")) throw new Error("Choose a .tm7 file.");
 		if (file.size > 16 * 1024 * 1024) throw new Error("Choose a .tm7 file under 16 MiB.");
-		const text = await file.text();
+		const text = await readFileText(file);
 		const wasm = await loadThreatModelWasm().catch(() => {
 			throw new Error("The importer could not load. Try again.");
 		});
@@ -73,10 +73,20 @@ export class BrowserFileAdapter implements FileAdapter {
 	}
 
 	async saveThreatModel(model: ThreatModel, _path: string | null): Promise<string | null> {
-		const blob = new Blob([serializeThreatModelYaml(model)], { type: "application/x-yaml" });
-		const filename = sanitizeFilename(model.metadata.title) || "model";
-		downloadBlob(blob, `${filename}.thf`);
-		return filename;
+		let blob: Blob;
+		let filename: string;
+		try {
+			blob = new Blob([serializeThreatModelYaml(model)], { type: "application/x-yaml" });
+			filename = sanitizeFilename(model.metadata.title) || "model";
+		} catch {
+			throw new Error("Could not create the .thf file. Keep this tab open and try again.");
+		}
+		try {
+			downloadBlob(blob, `${filename}.thf`);
+			return filename;
+		} catch {
+			throw new Error("The download could not start. Check that your browser allows downloads.");
+		}
 	}
 
 	async exportAsHtml(htmlContent: string, defaultName: string): Promise<string | null> {
@@ -103,6 +113,14 @@ export class BrowserFileAdapter implements FileAdapter {
 	}
 }
 
+async function readFileText(file: File): Promise<string> {
+	try {
+		return await file.text();
+	} catch {
+		throw new Error("The browser could not read this file. Choose it again.");
+	}
+}
+
 function pickFile(accept: string): Promise<File | null> {
 	return new Promise((resolve) => {
 		const input = document.createElement("input");
@@ -118,14 +136,17 @@ function pickFile(accept: string): Promise<File | null> {
 }
 
 export function downloadBlob(blob: Blob, filename: string): void {
-	const url = URL.createObjectURL(blob);
 	const a = document.createElement("a");
-	a.href = url;
-	a.download = filename;
-	document.body.appendChild(a);
-	a.click();
-	document.body.removeChild(a);
-	URL.revokeObjectURL(url);
+	const url = URL.createObjectURL(blob);
+	try {
+		a.href = url;
+		a.download = filename;
+		document.body.appendChild(a);
+		a.click();
+	} finally {
+		a.remove();
+		URL.revokeObjectURL(url);
+	}
 }
 
 function sanitizeFilename(name: string): string {
