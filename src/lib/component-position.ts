@@ -67,7 +67,8 @@ function freeRow(x: number, y: number, obstacles: (NodeRect & { boundary: boolea
 export function getComponentPosition({
 	screenToFlowPosition,
 	getInternalNode,
-}: Pick<ReactFlowInstance, "screenToFlowPosition" | "getInternalNode">) {
+	getZoom,
+}: Pick<ReactFlowInstance, "screenToFlowPosition" | "getInternalNode" | "getZoom">) {
 	const obstacles = useCanvasStore
 		.getState()
 		.nodes.filter((node) => node.type !== "architectureGroup")
@@ -80,6 +81,13 @@ export function getComponentPosition({
 		}));
 
 	const canvas = document.querySelector(".react-flow")?.getBoundingClientRect();
+	if (canvas && !obstacles.length) {
+		const zoom = getZoom();
+		return screenToFlowPosition({
+			x: canvas.left + (canvas.width - DEFAULT_NODE_WIDTH * zoom) / 2,
+			y: canvas.top + (canvas.height - DEFAULT_NODE_HEIGHT * zoom) / 2,
+		});
+	}
 	const center = getCanvasCenter(screenToFlowPosition, canvas);
 	if (!canvas) return { x: center.x, y: freeRow(center.x, center.y, obstacles) };
 	const topLeft = screenToFlowPosition({ x: canvas.left, y: canvas.top }, { snapToGrid: false });
@@ -88,8 +96,6 @@ export function getComponentPosition({
 		{ snapToGrid: false },
 	);
 	const centerX = (topLeft.x + bottomRight.x - DEFAULT_NODE_WIDTH) / 2;
-	if (!obstacles.length)
-		return { x: centerX, y: (topLeft.y + bottomRight.y - DEFAULT_NODE_HEIGHT) / 2 };
 
 	// Keep the library's snapped insertion column (and its boundary membership) where it fits.
 	const firstX = center.x + DEFAULT_NODE_WIDTH <= bottomRight.x ? center.x : centerX;
