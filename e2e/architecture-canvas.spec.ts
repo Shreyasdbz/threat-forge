@@ -499,12 +499,14 @@ for (const width of [1280, 390]) {
 		await page.getByRole("menuitem", { name: "View Threats" }).click();
 		await expect(inspector).toBeVisible();
 		await expect(page.getByTestId("tab-threats")).toHaveAttribute("aria-selected", "true");
+		await expect(page.getByTestId("tab-threats")).toBeFocused();
 		await hideInspector();
 
 		await node.click({ button: "right" });
 		await page.getByRole("menuitem", { name: "Edit Properties" }).click();
 		await expect(inspector).toBeVisible();
 		await expect(page.getByTestId("tab-properties")).toHaveAttribute("aria-selected", "true");
+		await expect(page.getByTestId("tab-properties")).toBeFocused();
 		await hideInspector();
 
 		const flow = page.getByTestId("flow-label-flow-1");
@@ -514,5 +516,6 @@ for (const width of [1280, 390]) {
 		await page.getByRole("menuitem", { name: "Edit Properties" }).click();
 		await expect(inspector).toBeVisible();
 		await expect(page.getByTestId("tab-properties")).toHaveAttribute("aria-selected", "true");
+		await expect(page.getByTestId("tab-properties")).toBeFocused();
 	});
 }
