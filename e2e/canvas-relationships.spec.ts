@@ -76,6 +76,25 @@ test("deleting a component removes its relationship, and undo restores it", asyn
 	await expect(edge).toHaveCount(1);
 });
 
+test("a relationship to a text note is drawn", async ({ page }) => {
+	const file = (await readFile(starter, "utf8")).replace(
+		"    to: destination\n    name: Database schema",
+		"    to: note\n    name: Database schema",
+	);
+	const chooser = page.waitForEvent("filechooser");
+	await page.getByTestId("btn-open").click();
+	await (await chooser).setFiles({
+		name: "note.thf",
+		mimeType: "application/yaml",
+		buffer: Buffer.from(file),
+	});
+	await expect(page.getByRole("tab", { name: "note" })).toBeVisible();
+	await expect(page.locator('.react-flow__edge[data-id="dependency"]')).toHaveCount(1);
+	await expect(
+		page.locator(".react-flow").getByText("Database schema", { exact: true }),
+	).toBeVisible();
+});
+
 for (const id of [
 	"cloud-service",
 	"event-pipeline",
