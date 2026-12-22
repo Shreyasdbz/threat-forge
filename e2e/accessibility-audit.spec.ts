@@ -498,7 +498,7 @@ test.describe("Accessibility audit", () => {
 		await expect(page.getByTestId("empty-canvas")).toBeVisible();
 
 		const palette = page.getByTestId("component-palette");
-		const componentList = palette.getByRole("region", {
+		const componentList = palette.getByRole("toolbar", {
 			name: "Library components",
 			exact: true,
 		});
@@ -514,22 +514,25 @@ test.describe("Accessibility audit", () => {
 		await category.selectOption({ label: "All categories" });
 		await expect(componentList.getByTestId("palette-item-web-server")).toBeVisible();
 		await page.keyboard.press("Tab");
-		await expect(componentList).toBeFocused();
+		const items = componentList.getByTestId(/^palette-item-/);
+		await expect(items.first()).toBeFocused();
 
 		const initialScroll = await componentList.evaluate((element) => ({
-			top: element.scrollTop,
 			height: element.scrollHeight,
 			viewportHeight: element.clientHeight,
 		}));
 		expect(initialScroll.height).toBeGreaterThan(initialScroll.viewportHeight);
 
 		await page.keyboard.press("ArrowDown");
-		await expect
-			.poll(() => componentList.evaluate((element) => element.scrollTop))
-			.toBeGreaterThan(initialScroll.top);
+		await expect(items.nth(1)).toBeFocused();
+		await page.keyboard.press("Tab");
+		await expect(componentList.locator(":focus")).toHaveCount(0);
+		await page.keyboard.press("Shift+Tab");
+		await expect(items.nth(1)).toBeFocused();
 
 		await page.keyboard.press("End");
-		const lastItem = componentList.getByTestId(/^palette-item-/).last();
+		const lastItem = items.last();
+		await expect(lastItem).toBeFocused();
 		await expect(lastItem).toBeInViewport({ ratio: 1 });
 		const lastBounds = await lastItem.boundingBox();
 		const statusBounds = await page.getByTestId("status-bar").boundingBox();
