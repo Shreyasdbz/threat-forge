@@ -193,9 +193,9 @@ test("1k workspace preserves model and layout across browser edits and MCP trans
 	await page.getByTestId("tab-architecture").click();
 	await expect(page.getByRole("region", { name: "Groups" })).toContainText("Regional service");
 	await page.getByRole("combobox", { name: "Diagram view" }).selectOption("order-sequence");
-	await expect(page.getByRole("textbox", { name: "Message 1 label" })).toHaveValue(
-		"Load storefront",
-	);
+	await expect(
+		page.getByRole("group", { name: "Message 1" }).getByRole("textbox", { name: "Label" }),
+	).toHaveValue("Load storefront");
 	await page.getByRole("combobox", { name: "Diagram view" }).selectOption("");
 	await page.getByRole("button", { name: "Guided interview" }).click();
 	await expect(page.getByRole("region", { name: "Guided interview" })).toBeVisible();

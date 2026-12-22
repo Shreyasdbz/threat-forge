@@ -11,9 +11,9 @@ test("reorder a sequence and present the saved view after reopen", async ({ page
 	await test.step("Move the annotation ahead of the linked request", async () => {
 		await views.selectOption("checkout-sequence");
 		await editor.getByRole("button", { name: "Move message 2 up" }).press("Enter");
-		await expect(editor.getByRole("textbox", { name: "Message 1 label" })).toHaveValue(
-			"Show receipt",
-		);
+		await expect(
+			editor.getByRole("group", { name: "Message 1" }).getByRole("textbox", { name: "Label" }),
+		).toHaveValue("Show receipt");
 		await checkpoint(page, "ordered-sequence", editor);
 	});
 
@@ -23,9 +23,9 @@ test("reorder a sequence and present the saved view after reopen", async ({ page
 		await openDocument(page, path);
 		await expect(views).toHaveValue("");
 		await views.selectOption("checkout-sequence");
-		await expect(editor.getByRole("textbox", { name: "Message 1 label" })).toHaveValue(
-			"Show receipt",
-		);
+		await expect(
+			editor.getByRole("group", { name: "Message 1" }).getByRole("textbox", { name: "Label" }),
+		).toHaveValue("Show receipt");
 		await page.getByTestId("btn-present").click();
 		const presentation = page.getByRole("dialog", { name: "Checkout sequence" });
 		const image = presentation.getByRole("img", { name: "Diagram of Checkout sequence" });

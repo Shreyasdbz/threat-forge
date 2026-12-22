@@ -29,7 +29,8 @@ export function SequenceEditor({
 	const { participants, messages } = diagram.sequence;
 	const elements = new Map(model.elements.map((element) => [element.id, element.name]));
 	const unused = model.elements.filter(
-		(element) => !participants.some((row) => row.element_id === element.id),
+		(element) =>
+			element.type !== "text" && !participants.some((row) => row.element_id === element.id),
 	);
 	const update = (change: Partial<SequenceView>) =>
 		onChange({ ...diagram, sequence: { ...diagram.sequence, ...change } });
@@ -44,7 +45,7 @@ export function SequenceEditor({
 			<div className="@container/sequence min-h-0 flex-1 overflow-auto px-4 py-6">
 				<div className="mx-auto grid max-w-5xl gap-6">
 					<header className="flex flex-wrap items-end justify-between gap-2">
-						<Field label="Sequence name">
+						<Field label="Name">
 							{(id) => (
 								<CommitInput
 									id={id}
@@ -107,7 +108,7 @@ export function SequenceEditor({
 									});
 							}}
 						>
-							<option value="">Add an existing element…</option>
+							<option value="">Add lifeline</option>
 							{unused.map((element) => (
 								<option key={element.id} value={element.id}>
 									{element.name}
@@ -123,8 +124,11 @@ export function SequenceEditor({
 							{messages.map((message, index) => (
 								<li
 									key={message.id}
-									className="grid gap-2 py-2 @min-[42rem]/sequence:grid-cols-[minmax(0,1fr)_auto] @min-[42rem]/sequence:items-end"
+									className="grid grid-cols-[auto_minmax(0,1fr)] gap-2 py-2 @min-[42rem]/sequence:grid-cols-[auto_minmax(0,1fr)_auto] @min-[42rem]/sequence:items-end"
 								>
+									<span className="w-4 self-start text-editor-caption tabular-nums">
+										{index + 1}.
+									</span>
 									<MessageFields
 										message={message}
 										index={index}
@@ -232,7 +236,6 @@ function MessageFields({
 	onChange: (message: SequenceMessage) => void;
 	onOpenFlow: (id: string) => void;
 }) {
-	const number = index + 1;
 	const elementOf = (id: string) =>
 		participants.find((participant) => participant.id === id)?.element_id;
 	const matchingFlows = model.data_flows.filter(
@@ -244,8 +247,11 @@ function MessageFields({
 		</option>
 	));
 	return (
-		<div className="grid min-w-0 grid-cols-2 items-end gap-2 @min-[42rem]/sequence:grid-cols-[1.3fr_1fr_1fr_1fr]">
-			<Field label={`Message ${number} label`}>
+		<fieldset
+			aria-label={`Message ${index + 1}`}
+			className="grid min-w-0 grid-cols-2 items-end gap-2 @min-[42rem]/sequence:grid-cols-[1.3fr_1fr_1fr_1fr]"
+		>
+			<Field label="Label">
 				{(id) => (
 					<CommitInput
 						id={id}
@@ -254,7 +260,7 @@ function MessageFields({
 					/>
 				)}
 			</Field>
-			<Field label={`Message ${number} linked flow`}>
+			<Field label="Flow">
 				{(id) => (
 					<NativeSelect
 						className="h-editor-control rounded-editor-control"
@@ -266,17 +272,17 @@ function MessageFields({
 							onChange(id ? { ...rest, flow_id: id } : rest);
 						}}
 					>
-						<option value="">Unlinked annotation</option>
+						<option value="">None</option>
 						{matchingFlows.map((flow) => (
 							<option key={flow.id} value={flow.id}>
-								{flow.name} ({flow.id})
+								{flow.name ? `${flow.name} (${flow.id})` : flow.id}
 							</option>
 						))}
 					</NativeSelect>
 				)}
 			</Field>
 			{(["from", "to"] as const).map((end) => (
-				<Field key={end} label={`Message ${number} ${end}`}>
+				<Field key={end} label={end === "from" ? "From" : "To"}>
 					{(id) => (
 						<NativeSelect
 							id={id}
@@ -298,10 +304,10 @@ function MessageFields({
 						if (message.flow_id) onOpenFlow(message.flow_id);
 					}}
 				>
-					Show linked flow and findings
+					Show flow
 				</Button>
 			)}
-		</div>
+		</fieldset>
 	);
 }
 
@@ -357,7 +363,7 @@ function RowActions({
 	removeDisabled?: boolean;
 }) {
 	return (
-		<div className="flex flex-wrap gap-1 self-start">
+		<div className="col-start-2 flex flex-wrap gap-1 @min-[42rem]/sequence:col-start-auto">
 			<Button
 				variant="ghost"
 				size="sm"

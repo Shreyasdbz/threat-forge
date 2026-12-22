@@ -7,7 +7,9 @@ test("keyboard Save commits the focused sequence label", async ({ page }, testIn
 	await openDocument(page, "tests/fixtures/thf/v1.1-sequence.thf");
 	const views = page.getByRole("combobox", { name: "Diagram view" });
 	await views.selectOption("checkout-sequence");
-	const label = page.getByRole("textbox", { name: "Message 1 label" });
+	const label = page
+		.getByRole("group", { name: "Message 1" })
+		.getByRole("textbox", { name: "Label" });
 	await label.fill("Submit payment");
 	const [download] = await Promise.all([
 		page.waitForEvent("download"),
@@ -30,7 +32,7 @@ test("opening a sequence's linked flow replaces the graph selection", async ({ p
 	await expect(graph.locator(".react-flow__node.selected")).toHaveCount(1);
 
 	await page.getByRole("combobox", { name: "Diagram view" }).selectOption("checkout-sequence");
-	await page.getByRole("button", { name: "Show linked flow and findings" }).click();
+	await page.getByRole("button", { name: "Show flow" }).click();
 	await expect(graph.locator(".react-flow__node.selected")).toHaveCount(0);
 	await expect(graph.locator('.react-flow__edge[data-id="submit"]')).toHaveClass(/\bselected\b/);
 	page.once("dialog", (dialog) => dialog.accept());
@@ -53,17 +55,21 @@ test("creates and edits an ordered sequence with keyboard controls, then reopens
 		.evaluate((viewport) => getComputedStyle(viewport).transform);
 	await page.getByRole("button", { name: "New sequence" }).press("Enter");
 	const editor = page.getByRole("region", { name: "Sequence editor" });
-	const name = editor.getByRole("textbox", { name: "Sequence name" });
+	const name = editor.getByRole("textbox", { name: "Name" });
 	await name.fill("Review sequence");
 	await name.press("Enter");
 	await editor.getByRole("combobox", { name: "Add lifeline" }).selectOption("customer");
 	await editor.getByRole("combobox", { name: "Add lifeline" }).selectOption("checkout");
 	await editor.getByRole("button", { name: "Add message" }).press("Space");
 	await editor.getByRole("button", { name: "Add message" }).press("Space");
-	const second = editor.getByRole("textbox", { name: "Message 2 label" });
+	const second = editor
+		.getByRole("group", { name: "Message 2" })
+		.getByRole("textbox", { name: "Label" });
 	await second.fill("First response");
 	await second.press("Enter");
-	const first = editor.getByRole("textbox", { name: "Message 1 label" });
+	const first = editor
+		.getByRole("group", { name: "Message 1" })
+		.getByRole("textbox", { name: "Label" });
 	await editor.getByRole("button", { name: "Move message 2 up" }).press("Enter");
 	await expect(first).toHaveValue("First response");
 	await page.keyboard.press("ControlOrMeta+z");
@@ -94,9 +100,9 @@ test("creates and edits an ordered sequence with keyboard controls, then reopens
 		await reopened
 			.getByRole("combobox", { name: "Diagram view" })
 			.selectOption({ label: "Review sequence" });
-		await expect(reopened.getByRole("textbox", { name: "Message 1 label" })).toHaveValue(
-			"First response",
-		);
+		await expect(
+			reopened.getByRole("group", { name: "Message 1" }).getByRole("textbox", { name: "Label" }),
+		).toHaveValue("First response");
 	} finally {
 		await context.close();
 	}
@@ -119,7 +125,9 @@ test("the diagram is drawn above the form and follows each edit", async ({ page 
 	const text = () =>
 		drawing.evaluate(async (image: HTMLImageElement) => (await fetch(image.src)).text());
 	await expect.poll(text).toContain("Submit order");
-	const label = page.getByRole("textbox", { name: "Message 1 label" });
+	const label = page
+		.getByRole("group", { name: "Message 1" })
+		.getByRole("textbox", { name: "Label" });
 	await label.fill("Submit payment");
 	await label.press("Enter");
 	await expect.poll(text).toContain("Submit payment");
@@ -150,7 +158,9 @@ test("a sequence can still be edited when its diagram cannot be drawn", async ({
 	await openDocument(page, "tests/fixtures/thf/v1.1-sequence.thf");
 	await page.getByRole("combobox", { name: "Diagram view" }).selectOption("checkout-sequence");
 	await expect(page.getByRole("alert")).toHaveText("The diagram could not be rendered.");
-	const label = page.getByRole("textbox", { name: "Message 1 label" });
+	const label = page
+		.getByRole("group", { name: "Message 1" })
+		.getByRole("textbox", { name: "Label" });
 	await label.fill("Submit payment");
 	await label.press("Enter");
 	await expect(label).toHaveValue("Submit payment");
@@ -179,4 +189,19 @@ test("a sequence with many lifelines is drawn at full size", async ({ page }) =>
 	const drawing = page.getByRole("img", { name: "Diagram of Checkout sequence" });
 	await expect(drawing).toBeVisible();
 	expect((await drawing.boundingBox())?.width).toBe(240 * 17 + 320);
+});
+
+test("new sequences get their own names and don't offer text notes as lifelines", async ({
+	page,
+}) => {
+	await page.goto("/app");
+	await page.getByTestId("template-cloud-service").click();
+	const add = page.getByRole("button", { name: "New sequence" });
+	await add.click();
+	await add.click();
+	const views = page.getByRole("combobox", { name: "Diagram view" });
+	await expect(views.getByRole("option")).toHaveText(["Diagram", "Sequence 1", "Sequence 2"]);
+	await expect(page.getByRole("combobox", { name: "Add lifeline" }).getByRole("option")).toHaveText(
+		["Add lifeline", "Orders Browser", "Orders API", "Orders Database"],
+	);
 });

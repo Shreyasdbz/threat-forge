@@ -7,9 +7,16 @@ export function addSequence() {
 	const { model, editSequenceDiagrams, selectSequence } = useModelStore.getState();
 	if (!model) return;
 	const id = nextSequenceId("sequence", model.diagrams);
+	let number = 1;
+	while (model.diagrams.some(({ name }) => name === `Sequence ${number}`)) number++;
 	const added = editSequenceDiagrams([
 		...model.diagrams,
-		{ id, name: "New sequence", kind: "sequence", sequence: { participants: [], messages: [] } },
+		{
+			id,
+			name: `Sequence ${number}`,
+			kind: "sequence",
+			sequence: { participants: [], messages: [] },
+		},
 	]);
 	if (!added) return;
 	selectSequence(id);
