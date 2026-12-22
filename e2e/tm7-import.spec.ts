@@ -49,12 +49,16 @@ test("rejects a non-TM7 XML file without opening a document", async ({ page }) =
 
 test.describe("importer unavailable", () => {
 	test.use({
+		// Playwright reads a bare two-item array as [value, options].
 		allowedBrowserEvents: [
-			{
-				channel: "requestfailed",
-				pattern: /^GET http:\/\/[^/]+\/scene\/renderer_bg\.wasm — net::ERR_FAILED$/,
-			},
-			{ channel: "console.error", pattern: /^Failed to load resource: net::ERR_FAILED$/ },
+			[
+				{
+					channel: "requestfailed",
+					pattern: /^GET http:\/\/[^/]+\/scene\/renderer_bg\.wasm — net::ERR_FAILED$/,
+				},
+				{ channel: "console.error", pattern: /^Failed to load resource: net::ERR_FAILED$/ },
+			],
+			{ option: true },
 		],
 	});
 
