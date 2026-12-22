@@ -3,6 +3,7 @@ import { describe, expect, it } from "vitest";
 import type { Threat, ThreatModel } from "@/types/threat-model";
 import { readThreatModelText } from "./thf-validation";
 import {
+	loadThfYaml,
 	parseThreatModelYaml,
 	serializeThreatModelYaml,
 	serializeThreatYaml,
@@ -106,14 +107,18 @@ threats:
 		expect(model.threats[0].mitigation?.description).toBe("");
 	});
 
-	it("leaves an extension that shares a flow by alias as it was written", () => {
-		const model = parseThreatModelYaml(`${DESKTOP_YAML}data_flows:
-  - &f { id: f, from: a, to: b }
-x-extension: *f
-`);
-
-		expect(model).toHaveProperty("x-extension", { id: "f", from: "a", to: "b" });
-	});
+	it.each([
+		["elements", "{ id: a, type: process, name: A }"],
+		["data_flows", "{ id: f, from: a, to: b }"],
+		["trust_boundaries", "{ id: z, name: Z }"],
+		["threats", "{ id: t, title: T, mitigation: { status: mitigated } }"],
+	])(
+		"leaves an extension that shares an entry of %s by alias as it was written",
+		(section, entry) => {
+			const text = `${DESKTOP_YAML}${section}:\n  - &shared ${entry}\nx-extension: *shared\n`;
+			expect(parseThreatModelYaml(text)).toHaveProperty("x-extension", loadThfYaml(entry));
+		},
+	);
 
 	it.each(["elements", "data_flows", "trust_boundaries", "threats"])(
 		"names a blank entry in %s",
