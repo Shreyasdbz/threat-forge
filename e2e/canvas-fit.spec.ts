@@ -91,6 +91,10 @@ test("a fitted diagram stays fitted when the canvas resizes until the user moves
 
 	const documents = page.getByRole("tablist", { name: "Open documents" });
 	await page.setViewportSize({ width: 1280, height: 720 });
+	// The review prompt changes the canvas height, which would refit the diagram by itself.
+	const review = page.getByRole("button", { name: "Run first STRIDE review" });
+	await review.click();
+	await expect(review).toBeHidden();
 	await waitForCanvasSettled(page, 5);
 	const fitted = await transform();
 	await page.getByTestId("btn-new-document").click();
