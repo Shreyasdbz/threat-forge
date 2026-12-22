@@ -62,11 +62,12 @@ const none: string[] = [];
 export function RelationshipEdge({ id, source, target, markerEnd, data }: EdgeProps<DfdEdge>) {
 	const { byId, obstacles } = useCanvasStore((state) => getLabelObstacles(state.nodes));
 	const labelRef = useRef<HTMLSpanElement>(null);
-	const size = useLabelSize(labelRef, true);
 	const labels = useBoundsOfLabels(data?.yieldsTo ?? none);
 	const from = byId.get(source);
 	const to = byId.get(target);
 	const line = from && to && relationshipPath(from, to, source === target, data?.lane ?? 0);
+	const showLabel = Boolean(line && data?.name);
+	const size = useLabelSize(labelRef, showLabel);
 	const offsetX = data?.labelOffsetX ?? 0;
 	const offsetY = data?.labelOffsetY ?? 0;
 	const label = clearLabelPosition(
@@ -76,7 +77,7 @@ export function RelationshipEdge({ id, source, target, markerEnd, data }: EdgePr
 		size.height,
 		labels.length ? [...obstacles, ...labels] : obstacles,
 	);
-	usePublishLabelBounds(id, label, size, Boolean(line && data?.name));
+	usePublishLabelBounds(id, label, size, showLabel);
 	if (!line || !data) return null;
 
 	const { start, end } = line;
@@ -94,7 +95,7 @@ export function RelationshipEdge({ id, source, target, markerEnd, data }: EdgePr
 				className="!stroke-[1.25] !stroke-muted-foreground/50"
 				style={{ strokeDasharray: "6 4" }}
 			/>
-			{data.name && (
+			{showLabel && (
 				<EdgeLabelRenderer>
 					<span
 						ref={labelRef}

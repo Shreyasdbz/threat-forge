@@ -26,6 +26,7 @@ export function Canvas({
 	guided: boolean;
 	onGuidedDocument: (id: string | null) => void;
 }) {
+	const activeDocumentId = useDocumentRegistry((s) => s.activeDocumentId);
 	const model = useModelStore((s) => s.model);
 	const selectedSequenceId = useModelStore((s) => s.selectedSequenceId);
 	const selectSequence = useModelStore((s) => s.selectSequence);
@@ -86,7 +87,7 @@ export function Canvas({
 				{active && (
 					<div className="absolute inset-0">
 						<SequenceEditor
-							key={active.id}
+							key={JSON.stringify([activeDocumentId, active.id])}
 							diagram={active}
 							model={model}
 							onChange={(diagram) =>
