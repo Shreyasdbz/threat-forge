@@ -82,7 +82,7 @@ export const STRIDE_ANALYSIS_GUIDE: OnboardingGuide = {
 		{
 			targetSelector: "[data-testid='btn-stride-analyze']",
 			title: "Run it",
-			ariaLabel: "Run STRIDE analysis",
+			ariaLabel: "Run STRIDE",
 			content:
 				"Walks your elements and flows through the STRIDE categories that apply to each: spoofing, tampering, repudiation, information disclosure, denial of service, elevation of privilege. It is thorough rather than clever, which is the point.",
 			placement: "left",
