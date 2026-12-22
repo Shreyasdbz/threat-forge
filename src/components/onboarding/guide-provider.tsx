@@ -1,5 +1,6 @@
 import { Dialog } from "@base-ui/react/dialog";
 import { useLayoutEffect, useState } from "react";
+import { useDocumentRegistry } from "@/stores/document-registry";
 import { useOnboardingStore } from "@/stores/onboarding-store";
 import { useUiStore } from "@/stores/ui-store";
 import { GuideOverlay } from "./guide-overlay";
@@ -7,6 +8,7 @@ import { GuideTooltip } from "./guide-tooltip";
 
 /** Shows the side panel holding a tour target, so a step never points at a hidden panel. */
 function revealPanel(targetSelector: string) {
+	if (!useDocumentRegistry.getState().activeDocumentId) return;
 	const target = document.querySelector(targetSelector);
 	if (!target || target.getClientRects().length > 0) return;
 	const { openRightPanel, rightPanelTab, toggleLeftPanel } = useUiStore.getState();
