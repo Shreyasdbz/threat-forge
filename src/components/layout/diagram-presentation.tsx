@@ -1,6 +1,7 @@
 import { Download, X } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
-import { type DiagramFormat, renderDiagramSvg, saveDiagram } from "@/lib/export/diagram-export";
+import { useDiagramImage } from "@/hooks/use-diagram-image";
+import { type DiagramFormat, saveDiagram } from "@/lib/export/diagram-export";
 import type { ThreatModel } from "@/types/threat-model";
 
 export function DiagramPresentation({
@@ -13,40 +14,23 @@ export function DiagramPresentation({
 	onClose: () => void;
 }) {
 	const dialog = useRef<HTMLDialogElement>(null);
-	const [image, setImage] = useState<string>();
+	const { image, failed } = useDiagramImage(model, diagramId);
 	const [pending, setPending] = useState<DiagramFormat>();
-	const [error, setError] = useState<string>();
+	const [exportError, setExportError] = useState<string>();
+	const error = exportError ?? (failed ? "The diagram could not be rendered." : undefined);
 	const title = model.diagrams.find(({ id }) => id === diagramId)?.name ?? model.metadata.title;
 
 	useEffect(() => {
 		dialog.current?.showModal();
 	}, []);
 
-	useEffect(() => {
-		let cancelled = false;
-		let url: string | undefined;
-		void renderDiagramSvg(model, diagramId)
-			.then((svg) => {
-				if (cancelled) return;
-				url = URL.createObjectURL(new Blob([svg], { type: "image/svg+xml" }));
-				setImage(url);
-			})
-			.catch(() => {
-				if (!cancelled) setError("The diagram could not be rendered.");
-			});
-		return () => {
-			cancelled = true;
-			if (url) URL.revokeObjectURL(url);
-		};
-	}, [model, diagramId]);
-
 	async function exportAs(format: DiagramFormat) {
 		setPending(format);
-		setError(undefined);
+		setExportError(undefined);
 		try {
 			await saveDiagram(model, format, diagramId);
 		} catch {
-			setError(`The ${format.toUpperCase()} export could not be saved.`);
+			setExportError(`The ${format.toUpperCase()} export could not be saved.`);
 		} finally {
 			setPending(undefined);
 		}
