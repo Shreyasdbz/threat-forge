@@ -352,6 +352,7 @@ test("a tour started with no document open leaves the panels alone", async ({ pa
 	await page.getByTestId("btn-guide-picker").click();
 	await page.getByRole("button", { name: /Welcome/ }).click();
 	const tooltip = page.getByTestId("guide-tooltip");
+	await expect(tooltip).toContainText("Step 1");
 	while (await tooltip.isVisible()) {
 		await tooltip.getByRole("button", { name: /Next|Done/ }).click();
 	}
@@ -370,17 +371,17 @@ test("a tour started with no document shows the inspector in a medium window", a
 	const tooltip = page.getByTestId("guide-tooltip");
 	const highlight = page.getByTestId("guide-highlight");
 	const inspector = page.getByTestId("right-panel");
-	for (let step = 0; step < 4 && (await tooltip.isVisible()); step++) {
-		if ((await tooltip.textContent())?.includes("Step 3")) {
-			await expect(inspector).toBeVisible();
-			await expect
-				.poll(async () => {
-					const hole = await highlight.boundingBox();
-					const box = await inspector.boundingBox();
-					return !!hole && !!box && Math.abs(hole.x + 8 - box.x) < 1;
-				})
-				.toBe(true);
-		}
-		await tooltip.getByRole("button", { name: /Next|Done/ }).click();
-	}
+	await tooltip.getByRole("button", { name: "Next" }).click();
+	await tooltip.getByRole("button", { name: "Next" }).click();
+	await expect(tooltip).toContainText("Step 3");
+	await expect(inspector).toBeVisible();
+	await expect
+		.poll(async () => {
+			const hole = await highlight.boundingBox();
+			const box = await inspector.boundingBox();
+			return !!hole && !!box && Math.abs(hole.x + 8 - box.x) < 1;
+		})
+		.toBe(true);
+	await tooltip.getByRole("button", { name: "Next" }).click();
+	await tooltip.getByRole("button", { name: "Done" }).click();
 });
