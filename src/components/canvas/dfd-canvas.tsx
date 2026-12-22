@@ -246,6 +246,8 @@ export function DfdCanvas() {
 		if (lastActivatedIdRef.current !== activeDocumentId) {
 			lastActivatedIdRef.current = activeDocumentId;
 			initialSyncDone.current = false;
+			// Its ids can name other components in this document.
+			setContextMenu(null);
 		}
 
 		const hadPendingLayout = useCanvasStore.getState().pendingLayout != null;

@@ -182,7 +182,7 @@ export function DataFlowEdge({
 		let activeUpListener: (() => void) | null = null;
 
 		const handlePointerDown = (e: PointerEvent) => {
-			if (e.button !== 0) return;
+			if (e.button !== 0 || useUiStore.getState().canvasLocked) return;
 			// Native stopPropagation — prevents ReactFlow from seeing this event
 			e.stopPropagation();
 			e.preventDefault();
