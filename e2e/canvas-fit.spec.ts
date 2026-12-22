@@ -244,12 +244,29 @@ test("a view saved at 0,0 and 100% is kept after switching documents", async ({ 
 	await waitForCanvasSettled(page, await nodes.count());
 	expect(await shownView(page)).toEqual({ x: 0, y: 0, zoom: 1 });
 
-	await page.getByTestId("btn-new-document").click();
-	await expect(nodes).toHaveCount(0);
-	await page.getByRole("tablist", { name: "Open documents" }).getByRole("tab").first().click();
-	await expect(nodes.first()).toBeVisible();
-	await waitForCanvasSettled(page, await nodes.count());
-	expect(await shownView(page)).toEqual({ x: 0, y: 0, zoom: 1 });
+	const keepsViewAfterSwitching = async () => {
+		await page.getByTestId("btn-new-document").click();
+		await expect(nodes).toHaveCount(0);
+		await page.getByRole("tablist", { name: "Open documents" }).getByRole("tab").first().click();
+		await expect(nodes.first()).toBeVisible();
+		await waitForCanvasSettled(page, await nodes.count());
+		expect(await shownView(page)).toEqual({ x: 0, y: 0, zoom: 1 });
+	};
+	await keepsViewAfterSwitching();
+
+	const component = page.locator(".react-flow__node-dfdElement").first();
+	const position = () => component.evaluate((element) => element.style.transform);
+	const start = await position();
+	await component.click();
+	await page.keyboard.press("ArrowRight");
+	await expect.poll(position).not.toBe(start);
+	const moved = await position();
+	await page.keyboard.press("ControlOrMeta+z");
+	await expect.poll(position).toBe(start);
+	await keepsViewAfterSwitching();
+	await page.keyboard.press("ControlOrMeta+Shift+z");
+	await expect.poll(position).toBe(moved);
+	await keepsViewAfterSwitching();
 });
 
 test("Fit View never enlarges a lone component past 100%", async ({ page }) => {
