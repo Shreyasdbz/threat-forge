@@ -389,6 +389,10 @@ function validateReferences(model: ThreatModel): void {
 	model.threats.forEach((entry, index) => {
 		const record = asRecord(entry, `threats[${index}]`);
 		const id = requireString(record.id, `threats[${index}].id`);
+		if (record.mitigation !== undefined && record.mitigation !== null) {
+			const mitigation = asRecord(record.mitigation, `threats[${index}].mitigation`);
+			requireString(mitigation.status, `threats[${index}].mitigation.status`);
+		}
 		if (record.element !== undefined && record.element !== null) {
 			requireKnownId(
 				requireString(record.element, `threats[${index}].element`),

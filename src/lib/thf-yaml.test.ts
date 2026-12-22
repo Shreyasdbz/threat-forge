@@ -136,12 +136,20 @@ x-extension: *f
 		).toThrow("data_flows[0].data is not a list.");
 	});
 
-	it("opens a threat whose mitigation is only text", () => {
-		const model = parseThreatModelYaml(`${DESKTOP_YAML}threats:
-  - { id: t, mitigation: done }
-`);
+	it("names a mitigation that is only text or has no status", () => {
+		const threat = (mitigation: string) =>
+			`${DESKTOP_YAML}elements:\n  - { id: a, type: process, name: A }\nthreats:\n  - { id: t, title: T, category: Spoofing, element: a, severity: low, mitigation: ${mitigation} }\n`;
 
-		expect(model.threats[0]?.mitigation).toBe("done");
+		expect(() => readThreatModelText(threat("done"))).toThrow(
+			"threats[0].mitigation is not a valid entry.",
+		);
+		expect(() => readThreatModelText(threat("{ description: d }"))).toThrow(
+			"threats[0].mitigation.status is missing or is not text.",
+		);
+		expect(readThreatModelText(threat("{ status: mitigated }")).threats[0]?.mitigation).toEqual({
+			status: "mitigated",
+			description: "",
+		});
 	});
 
 	it("rejects a date carrying a time of day with an actionable, user-safe message", () => {
