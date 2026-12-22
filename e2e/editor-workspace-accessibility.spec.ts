@@ -222,3 +222,51 @@ test("reopens both dialogs after a native dismissal request", async ({ page }) =
 		await expect(dialog).toBeHidden();
 	}
 });
+
+for (const width of [768, 900, 1279]) {
+	test(`docks one side panel at a time at ${width}px`, async ({ page }) => {
+		await page.setViewportSize({ width, height: 700 });
+		await page.goto("/app");
+		await openDocument(page, fixture);
+		const library = page.getByTestId("component-palette");
+		const inspector = page.getByTestId("right-panel");
+		await expect(library).toBeVisible();
+		await expect(inspector).toBeHidden();
+
+		await page.getByTestId("btn-toggle-right-panel").click();
+		await expect(inspector).toBeVisible();
+		await expect(library).toBeHidden();
+		await page.getByTestId("btn-toggle-right-panel").click();
+		await expect(inspector).toBeHidden();
+		await expect(library).toBeVisible();
+		await page.getByTestId("btn-toggle-left-panel").click();
+		await expect(library).toBeHidden();
+		await expect(inspector).toBeHidden();
+		await page.getByTestId("btn-toggle-left-panel").click();
+		await expect(library).toBeVisible();
+
+		await page.getByTestId("node-web-app").click({ button: "right" });
+		await page.getByRole("menuitem", { name: "Edit Properties" }).click();
+		await expect(inspector).toBeVisible();
+		await expect(library).toBeHidden();
+
+		const tabs = await page.getByRole("tablist", { name: "Open documents" }).boundingBox();
+		const add = await page.getByTestId("btn-new-document").boundingBox();
+		const sequence = await page.getByRole("button", { name: "New sequence" }).boundingBox();
+		if (!tabs || !add || !sequence) throw new Error("Tab row controls are hidden");
+		expect(tabs.width).toBeGreaterThanOrEqual(112);
+		expect(tabs.x + tabs.width).toBeLessThanOrEqual(add.x);
+		expect(add.x + add.width).toBeLessThanOrEqual(sequence.x);
+
+		await page.setViewportSize({ width: 1280, height: 700 });
+		await expect(library).toBeVisible();
+		await expect(inspector).toBeVisible();
+
+		await page.getByTestId("btn-toggle-left-panel").click();
+		await page.getByTestId("btn-toggle-left-panel").click();
+		await page.getByTestId("tab-threats").click();
+		await page.setViewportSize({ width, height: 700 });
+		await expect(inspector).toBeVisible();
+		await expect(library).toBeHidden();
+	});
+}

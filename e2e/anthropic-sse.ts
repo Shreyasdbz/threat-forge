@@ -105,7 +105,7 @@ export async function openAiPanelWithModel(page: Page): Promise<void> {
 	await seedAnthropicApiKey(page);
 	await page.goto("/app");
 	await createModel(page);
-	await page.getByTestId("tab-ai").click();
+	await page.keyboard.press("3");
 	await expect(page.getByPlaceholder("Ask about threats...")).toBeVisible();
 }
 

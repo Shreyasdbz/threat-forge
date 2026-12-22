@@ -46,6 +46,8 @@ export function AppLayout() {
 	const closeCommandPalette = useUiStore((s) => s.closeCommandPalette);
 	const [recoveryOpen, setRecoveryOpen] = useState(false);
 	const compactPanel = useUiStore((s) => s.compactPanel);
+	const preferredPanel = useUiStore((s) => s.preferredPanel);
+	const bothPanelsOpen = leftPanelOpen && rightPanelOpen;
 	const toggleLeftPanel = useUiStore((s) => s.toggleLeftPanel);
 	const toggleRightPanel = useUiStore((s) => s.toggleRightPanel);
 	const openRecovery = useCallback(() => setRecoveryOpen(true), []);
@@ -162,7 +164,7 @@ export function AppLayout() {
 						{!interviewVisible && (
 							<aside
 								id="editor-library"
-								className={`${activeDocumentId && compactPanel === "library" ? "block" : "hidden"} ${leftPanelOpen ? "md:block" : "md:hidden"} absolute inset-y-0 left-0 z-20 w-full max-w-80 overflow-y-auto border-r border-editor-separator bg-editor-grouped-background shadow-lg md:relative md:z-auto md:w-(--pane-width) md:max-w-none md:shrink-0 md:overflow-visible md:shadow-none`}
+								className={`${activeDocumentId && compactPanel === "library" ? "block" : "hidden"} ${leftPanelOpen ? "md:block" : "md:hidden"} ${bothPanelsOpen && preferredPanel === "inspector" ? "md:max-xl:hidden" : ""} absolute inset-y-0 left-0 z-20 w-full max-w-80 overflow-y-auto border-r border-editor-separator bg-editor-grouped-background shadow-lg md:relative md:z-auto md:w-(--pane-width) md:max-w-none md:shrink-0 md:overflow-visible md:shadow-none`}
 								style={{ "--pane-width": `${leftPanelWidth}px` } as React.CSSProperties}
 							>
 								<ComponentPalette />
@@ -203,7 +205,7 @@ export function AppLayout() {
 						{!interviewVisible && (
 							<aside
 								id="editor-inspector"
-								className={`${activeDocumentId && compactPanel === "inspector" ? "block" : "hidden"} ${rightPanelOpen ? "md:block" : "md:hidden"} absolute inset-y-0 right-0 z-20 w-full max-w-80 border-l border-editor-separator bg-editor-grouped-background shadow-lg md:relative md:z-auto md:w-(--pane-width) md:max-w-none md:shrink-0 md:shadow-none`}
+								className={`${activeDocumentId && compactPanel === "inspector" ? "block" : "hidden"} ${rightPanelOpen ? "md:block" : "md:hidden"} ${bothPanelsOpen && preferredPanel === "library" ? "md:max-xl:hidden" : ""} absolute inset-y-0 right-0 z-20 w-full max-w-80 border-l border-editor-separator bg-editor-grouped-background shadow-lg md:relative md:z-auto md:w-(--pane-width) md:max-w-none md:shrink-0 md:shadow-none`}
 								style={{ "--pane-width": `${rightPanelWidth}px` } as React.CSSProperties}
 							>
 								<div className="hidden md:block">
