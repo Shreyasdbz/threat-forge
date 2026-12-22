@@ -4,7 +4,7 @@ import type { ThreatModel } from "@/types/threat-model";
 
 /** The diagram as Present and exports draw it. A new model keeps the last drawing until its own is ready. */
 export function useDiagramImage(model: ThreatModel, diagramId?: string) {
-	const [image, setImage] = useState<string>();
+	const [image, setImage] = useState<{ url: string; width: number }>();
 	const [failed, setFailed] = useState(false);
 
 	useEffect(() => {
@@ -12,7 +12,11 @@ export function useDiagramImage(model: ThreatModel, diagramId?: string) {
 		void renderDiagramSvg(model, diagramId)
 			.then((svg) => {
 				if (cancelled) return;
-				setImage(URL.createObjectURL(new Blob([svg], { type: "image/svg+xml" })));
+				setImage({
+					url: URL.createObjectURL(new Blob([svg], { type: "image/svg+xml" })),
+					// The renderer shrinks large drawings, so the view box holds the full-size width.
+					width: Number(svg.match(/viewBox="\S+ \S+ (\S+)/)?.[1]),
+				});
 				setFailed(false);
 			})
 			.catch(() => {
@@ -26,7 +30,7 @@ export function useDiagramImage(model: ThreatModel, diagramId?: string) {
 	}, [model, diagramId]);
 
 	useEffect(() => {
-		if (image) return () => URL.revokeObjectURL(image);
+		if (image) return () => URL.revokeObjectURL(image.url);
 	}, [image]);
 
 	return { image, failed };
