@@ -61,8 +61,6 @@ export interface CanvasState {
 	passiveUpdate: number;
 	/** The viewport the last fit produced, and the pane size it was for. Session only, never saved. */
 	fittedView: { viewport: Viewport; width: number; height: number } | null;
-	/** Whether `viewport` is a view this document has been shown at, rather than one from a layout. */
-	viewportShown: boolean;
 
 	/** Layout to apply on next syncFromModel (set before loading a model) */
 	pendingLayout: DiagramLayout | null;
@@ -285,7 +283,6 @@ export function createCanvasStore(deps: CanvasStoreDeps): StoreApi<CanvasState> 
 		viewport: { x: 0, y: 0, zoom: 1 },
 		passiveUpdate: 0,
 		fittedView: null,
-		viewportShown: false,
 		pendingLayout: null,
 
 		nextElementId: () => {

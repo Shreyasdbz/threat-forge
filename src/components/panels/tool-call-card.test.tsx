@@ -47,10 +47,11 @@ describe("ToolCallCard statuses", () => {
 		},
 	);
 
-	it("fades an undone summary but not its Show more toggle", () => {
+	it("fades an undone summary but keeps its Show more toggle readable", () => {
 		render(<ToolCallCard call={mk({ id: "c1", status: "undone", summary: "x".repeat(300) })} />);
 		const toggle = screen.getByRole("button", { name: "Show more" });
 		expect(toggle.closest(".opacity-70")).toBeNull();
+		expect(toggle).toHaveClass("text-editor-accent");
 		expect(screen.getByText(/^x+…$/)).toHaveClass("line-through", "opacity-70");
 	});
 
