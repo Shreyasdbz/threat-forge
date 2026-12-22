@@ -86,7 +86,7 @@ a verb. Google's Material guidance keeps a button to one to three words.
 - **Let the context speak.** Items in the Export menu are "SVG" and "Markdown", not "Export as
   SVG". A heading over the starter list does not explain the list.
 - **No description that repeats its label.** "Autosave: Automatically save when changes are
-  made" says nothing. "For files you've already saved once" says what the label cannot.
+  made" says nothing. "For opened or saved files" says what the label cannot.
 - **Keep consequences.** Text about data loss, privacy, recovery, limits or what AI can change
   stays, even when it is long. Cut the instructions around it, not the fact.
 
