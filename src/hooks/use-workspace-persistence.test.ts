@@ -10,6 +10,7 @@ import { useCanvasStore } from "@/stores/canvas-store";
 import { useDocumentRegistry } from "@/stores/document-registry";
 import { createDocumentStores, setActiveStores } from "@/stores/document-stores";
 import { useModelStore } from "@/stores/model-store";
+import { useUiStore } from "@/stores/ui-store";
 import { useWorkspaceStore } from "@/stores/workspace-store";
 import type { DocumentId } from "@/types/document";
 import type { ThreatModel } from "@/types/threat-model";
@@ -106,6 +107,14 @@ it("does not recreate a cleared document from a pending autosave", async () => {
 	expect(await readStoredBody(id)).toBeNull();
 	expect(useDocumentRegistry.getState().documents[id]).toBeUndefined();
 	expect(useWorkspaceStore.getState().documents).toEqual([]);
+});
+
+it("clears a deleted document's failed save", async () => {
+	const { id } = mountWithDocument();
+	await runDebounce();
+	act(() => useUiStore.getState().reportActionError("Save", "disk full", { id, title: "Model" }));
+	await act(async () => clearStoredWorkspace(id, () => {}));
+	expect(useUiStore.getState().actionError).toBeNull();
 });
 
 // One IndexedDB factory serves the whole file: the storage factory caches its instance and that
