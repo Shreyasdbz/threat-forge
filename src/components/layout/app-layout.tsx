@@ -37,9 +37,14 @@ import { TopMenuBar } from "./top-menu-bar";
 import { UpdateBar } from "./update-bar";
 import { WorkspaceRecoveryDialog } from "./workspace-recovery-dialog";
 
-/** A medium window caps panels in CSS. Drags start from that cap, not from a wider saved width. */
-function maxPaneWidth(pane: HTMLElement | null) {
-	return (pane && Number.parseFloat(getComputedStyle(pane).maxWidth)) || Number.POSITIVE_INFINITY;
+/**
+ * A medium window caps panels in CSS, so a saved width can be wider than the panel on screen.
+ * Shrinking starts from what is on screen. Growing never reduces the saved width.
+ */
+function resizedPaneWidth(saved: number, pane: HTMLElement | null, growth: number) {
+	const cap = (pane && Number.parseFloat(getComputedStyle(pane).maxWidth)) || saved;
+	const width = Math.min(saved, cap) + growth;
+	return growth > 0 ? Math.max(saved, width) : width;
 }
 
 export function AppLayout() {
@@ -131,15 +136,13 @@ export function AppLayout() {
 	const libraryRef = useRef<HTMLElement>(null);
 	const inspectorRef = useRef<HTMLElement>(null);
 	const handleLeftResize = useCallback((delta: number) => {
-		const { leftPanelWidth } = useUiStore.getState();
-		const current = Math.min(leftPanelWidth, maxPaneWidth(libraryRef.current));
-		useUiStore.getState().setLeftPanelWidth(current + delta);
+		const { leftPanelWidth, setLeftPanelWidth } = useUiStore.getState();
+		setLeftPanelWidth(resizedPaneWidth(leftPanelWidth, libraryRef.current, delta));
 	}, []);
 
 	const handleRightResize = useCallback((delta: number) => {
-		const { rightPanelWidth } = useUiStore.getState();
-		const current = Math.min(rightPanelWidth, maxPaneWidth(inspectorRef.current));
-		useUiStore.getState().setRightPanelWidth(current - delta);
+		const { rightPanelWidth, setRightPanelWidth } = useUiStore.getState();
+		setRightPanelWidth(resizedPaneWidth(rightPanelWidth, inspectorRef.current, -delta));
 	}, []);
 
 	return (
