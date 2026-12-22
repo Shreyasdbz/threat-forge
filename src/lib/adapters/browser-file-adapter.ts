@@ -57,13 +57,15 @@ export class BrowserFileAdapter implements FileAdapter {
 		if (!file.name.toLowerCase().endsWith(".tm7")) throw new Error("Choose a .tm7 file.");
 		if (file.size > 16 * 1024 * 1024) throw new Error("Choose a .tm7 file under 16 MiB.");
 		const text = await file.text();
+		const wasm = await loadThreatModelWasm().catch(() => {
+			throw new Error("The importer could not load. Try again.");
+		});
 		try {
 			if (text.includes("<!DOCTYPE")) throw new Error();
 			const xml = new DOMParser().parseFromString(text, "application/xml");
 			if (xml.documentElement.localName !== "ThreatModel" || xml.querySelector("parsererror")) {
 				throw new Error();
 			}
-			const wasm = await loadThreatModelWasm();
 			return { model: readThreatModelText(wasm.import_tm7(text)) };
 		} catch {
 			throw new Error("This is not a valid .tm7 file.");

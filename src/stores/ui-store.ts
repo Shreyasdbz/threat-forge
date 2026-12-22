@@ -1,6 +1,7 @@
 import { create } from "zustand";
 import { applyTheme, getSystemThemeMode, onSystemThemeChange } from "@/lib/themes/apply-theme";
 import { DEFAULT_DARK_PRESET, DEFAULT_LIGHT_PRESET, THEME_PRESETS } from "@/lib/themes/presets";
+import type { DocumentId } from "@/types/document";
 import type { ThemeMode } from "@/types/theme";
 import type { ThreatModel } from "@/types/threat-model";
 
@@ -81,7 +82,11 @@ interface UiState extends ThemeState {
 	toursOpen: boolean;
 	/** The diagram being presented, captured when the presentation opened */
 	presentation: { model: ThreatModel; diagramId?: string } | null;
-	actionError: { action: FailableAction; message: string } | null;
+	actionError: {
+		action: FailableAction;
+		documentId?: DocumentId | null;
+		message: string;
+	} | null;
 
 	// Actions
 	toggleLeftPanel: () => void;
@@ -101,9 +106,16 @@ interface UiState extends ThemeState {
 	setToursOpen: (open: boolean) => void;
 	openPresentation: (presentation: NonNullable<UiState["presentation"]>) => void;
 	closePresentation: () => void;
-	reportActionError: (action: FailableAction, reason?: string) => void;
-	/** Clears the error if this action caused it, so an autosave can't hide a failed open. */
-	resolveActionError: (action: FailableAction) => void;
+	reportActionError: (
+		action: FailableAction,
+		reason?: string,
+		document?: { id: DocumentId | null; title: string },
+	) => void;
+	/**
+	 * Clears the error if this action on this document caused it, so an autosave can't hide a
+	 * failed open or another document's failed save.
+	 */
+	resolveActionError: (action: FailableAction, documentId?: DocumentId | null) => void;
 	dismissActionError: () => void;
 }
 
@@ -250,15 +262,22 @@ export const useUiStore = create<UiState>((set, get) => ({
 	setToursOpen: (toursOpen) => set({ toursOpen }),
 	openPresentation: (presentation) => set({ presentation }),
 	closePresentation: () => set({ presentation: null }),
-	reportActionError: (action, reason) =>
+	reportActionError: (action, reason, document) => {
+		const failure = document ? `${action} failed for ${document.title}` : `${action} failed`;
 		set({
 			actionError: {
 				action,
-				message: reason ? `${action} failed: ${reason}` : `${action} failed.`,
+				documentId: document?.id,
+				message: reason ? `${failure}: ${reason}` : `${failure}.`,
 			},
-		}),
-	resolveActionError: (action) =>
-		set((s) => (s.actionError?.action === action ? { actionError: null } : s)),
+		});
+	},
+	resolveActionError: (action, documentId) =>
+		set((s) =>
+			s.actionError?.action === action && s.actionError.documentId === documentId
+				? { actionError: null }
+				: s,
+		),
 	dismissActionError: () => set({ actionError: null }),
 
 	setTheme: (mode, presetId) => {

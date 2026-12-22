@@ -124,8 +124,9 @@ export function useFileOperations() {
 		const target = (id && registry.getDocumentStores(id)?.model) || useModelStore;
 		const { model, filePath, fileRevision: expectedRevision, sourceYaml } = target.getState();
 		if (!model) return false;
+		const saving = { id, title: documentDisplayTitle(model, filePath) };
 		if (isTauri() && hasUnloadedLegacyLayout(model)) {
-			useUiStore.getState().reportActionError("Save", RESTORE_LEGACY_LAYOUT);
+			useUiStore.getState().reportActionError("Save", RESTORE_LEGACY_LAYOUT, saving);
 			return false;
 		}
 
@@ -146,7 +147,7 @@ export function useFileOperations() {
 				? await adapter.saveThreatModel(captured, filePath, expectedRevision, true, sourceYaml)
 				: await adapter.saveThreatModel(captured, filePath, expectedRevision);
 			if (!saved) return false;
-			useUiStore.getState().resolveActionError("Save");
+			useUiStore.getState().resolveActionError("Save", id);
 			const path = typeof saved === "string" ? saved : saved.path;
 			const revision = typeof saved === "string" ? undefined : saved.revision;
 			const savedYaml = typeof saved === "string" ? undefined : saved.sourceYaml;
@@ -166,7 +167,7 @@ export function useFileOperations() {
 			return true;
 		} catch (err) {
 			const message = err instanceof Error ? err.message : String(err);
-			useUiStore.getState().reportActionError("Save", message);
+			useUiStore.getState().reportActionError("Save", message, saving);
 			return false;
 		}
 	}, []);
@@ -217,6 +218,7 @@ export function useFileOperations() {
 		// target even when registry-only close policy would choose differently.
 		const closingDocumentStillActive = useDocumentRegistry.getState().activeDocumentId === id;
 		useDocumentRegistry.getState().closeDocument(id);
+		useUiStore.getState().resolveActionError("Save", id);
 		// Drop the manifest entry after the close commits so the fast-render projection never lists a
 		// document the session no longer holds. A no-op on desktop, where there is no manifest.
 		const workspace = useWorkspaceStore.getState();
