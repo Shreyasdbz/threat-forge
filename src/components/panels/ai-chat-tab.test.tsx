@@ -152,9 +152,7 @@ describe("AiChatTab session binding", () => {
 			render(<AiChatTab />);
 		});
 		const composer = screen.getByRole("group", { name: "Message composer" });
-		expect(
-			within(composer).getByRole("textbox", { name: "Message AI assistant" }),
-		).toBeInTheDocument();
+		expect(within(composer).getByRole("textbox", { name: "Message AI" })).toBeInTheDocument();
 		expect(within(composer).getByRole("button", { name: "Model" })).toBeEnabled();
 		expect(within(composer).getByRole("button", { name: "Send message" })).toBeDisabled();
 	});
@@ -194,7 +192,7 @@ describe("AiChatTab session binding", () => {
 		});
 		expect(screen.getByRole("button", { name: "Model" })).toBe(picker);
 		expect(picker).toHaveFocus();
-		expect(screen.queryByRole("textbox", { name: "Message AI assistant" })).not.toBeInTheDocument();
+		expect(screen.queryByRole("textbox", { name: "Message AI" })).not.toBeInTheDocument();
 		const shortcut = new KeyboardEvent("keydown", { key: "l", ctrlKey: true, cancelable: true });
 		window.dispatchEvent(shortcut);
 		expect(shortcut.defaultPrevented).toBe(false);
@@ -203,7 +201,7 @@ describe("AiChatTab session binding", () => {
 		});
 		expect(screen.getByRole("button", { name: "Model" })).toBe(picker);
 		expect(picker).toHaveFocus();
-		expect(screen.getByRole("textbox", { name: "Message AI assistant" })).toBeEnabled();
+		expect(screen.getByRole("textbox", { name: "Message AI" })).toBeEnabled();
 	});
 
 	it("keeps IME confirmation and Shift+Enter in the composer without submitting", async () => {
@@ -214,7 +212,7 @@ describe("AiChatTab session binding", () => {
 		await act(async () => {
 			render(<AiChatTab />);
 		});
-		const input = screen.getByRole("textbox", { name: "Message AI assistant" });
+		const input = screen.getByRole("textbox", { name: "Message AI" });
 		fireEvent.change(input, { target: { value: "A multiline question" } });
 		fireEvent.keyDown(input, { key: "Enter", isComposing: true, keyCode: 229 });
 		fireEvent.keyDown(input, { key: "Enter", shiftKey: true });
@@ -251,7 +249,7 @@ describe("AiChatTab session binding", () => {
 		await act(async () => {
 			render(<AiChatTab />);
 		});
-		const input = screen.getByRole("textbox", { name: "Message AI assistant" });
+		const input = screen.getByRole("textbox", { name: "Message AI" });
 		await act(async () => {
 			fireEvent.change(input, { target: { value: "Add cache" } });
 			fireEvent.keyDown(input, { key: "Enter" });
@@ -868,17 +866,17 @@ describe("chat picker accessibility", () => {
 			render(<AiChatTab />);
 		});
 		fireEvent.click(screen.getByRole("button", { name: "Choose chat" }));
-		const deleteButton = screen.getByRole("button", { name: "Delete chat: New Chat" });
+		const deleteButton = screen.getByRole("button", { name: "Delete chat: New chat" });
 		deleteButton.focus();
 		fireEvent.click(deleteButton);
 		expect(screen.getByRole("button", { name: "Cancel" })).toHaveFocus();
 		fireEvent.keyDown(document.activeElement ?? document.body, { key: "Escape" });
 		expect(screen.queryByRole("button", { name: "Delete chat" })).not.toBeInTheDocument();
 		expect(screen.getByRole("textbox", { name: "Search chats" })).toHaveFocus();
-		fireEvent.click(screen.getByRole("button", { name: "Delete chat: New Chat" }));
+		fireEvent.click(screen.getByRole("button", { name: "Delete chat: New chat" }));
 		fireEvent.click(screen.getByRole("button", { name: "Delete chat" }));
 		expect(screen.getByRole("textbox", { name: "Search chats" })).toHaveFocus();
-		expect(screen.getByRole("button", { name: "Open chat: New Chat" })).toBeInTheDocument();
+		expect(screen.getByRole("button", { name: "Open chat: New chat" })).toBeInTheDocument();
 	});
 
 	it("opens a single chat, supports Escape dismissal, and returns focus", async () => {
@@ -892,7 +890,7 @@ describe("chat picker accessibility", () => {
 		const trigger = screen.getByRole("button", { name: "Choose chat" });
 		fireEvent.click(trigger);
 		expect(screen.getByRole("dialog", { name: "Chats" })).toBeInTheDocument();
-		expect(screen.getByRole("button", { name: "Open chat: New Chat" })).toBeInTheDocument();
+		expect(screen.getByRole("button", { name: "Open chat: New chat" })).toBeInTheDocument();
 		expect(screen.getByRole("textbox", { name: "Search chats" })).toHaveFocus();
 		fireEvent.keyDown(screen.getByRole("textbox", { name: "Search chats" }), { key: "Escape" });
 		expect(screen.queryByRole("dialog", { name: "Chats" })).not.toBeInTheDocument();

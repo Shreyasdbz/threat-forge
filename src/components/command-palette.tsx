@@ -24,7 +24,7 @@ const CATEGORY_LABELS: Record<string, string> = {
 	canvas: "Canvas",
 	navigate: "Navigate",
 	settings: "Settings",
-	component: "Add Component",
+	component: "Add component",
 };
 
 export function CommandPalette({ open, onClose, onRecoverWorkspace }: CommandPaletteProps) {
