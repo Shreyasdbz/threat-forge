@@ -42,7 +42,7 @@ function getAuthorIdentity(): string {
 }
 
 /** The last save each document asked for. The next one waits for it, so it starts from its result. */
-const lastSaves = new Map<DocumentId | null, Promise<boolean>>();
+const lastSaves = new WeakMap<object, Promise<boolean>>();
 
 /** Capture the active document's live canvas geometry into a model about to be written. */
 function captureActiveCanvas(model: ThreatModel): ThreatModel {
@@ -208,14 +208,9 @@ export function useFileOperations() {
 			}
 		};
 
-		const previous = lastSaves.get(id);
-		const save = previous ? previous.then(write, write) : write();
-		lastSaves.set(id, save);
-		try {
-			return await save;
-		} finally {
-			if (lastSaves.get(id) === save) lastSaves.delete(id);
-		}
+		const save = (lastSaves.get(target) ?? Promise.resolve()).then(write, write);
+		lastSaves.set(target, save);
+		return save;
 	}, []);
 	const saveModel = useCallback(() => saveDocument(false), [saveDocument]);
 	const autosaveModel = useCallback(() => saveDocument(false, true), [saveDocument]);
@@ -241,7 +236,7 @@ export function useFileOperations() {
 		const stores = registry.getDocumentStores(id);
 		if (!stores) return;
 		const state = stores.model.getState();
-		if (state.isDirty) {
+		if (state.isDirty || stores.pendingDrafts.size > 0) {
 			const adapter = await getFileAdapter();
 			const discard = await adapter.confirmDiscard(
 				documentDisplayTitle(state.model, state.filePath),
