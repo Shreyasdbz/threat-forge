@@ -97,3 +97,20 @@ test.describe("Document tab workspace", () => {
 		).toBeInViewport();
 	});
 });
+
+test("keeps the whole active tab in view when the strip scrolls", async ({ page }) => {
+	await page.setViewportSize({ width: 390, height: 844 });
+	await page.goto("/app");
+	await openDocuments(page, 5);
+	const strip = page.getByRole("tablist", { name: "Open documents" });
+	const closeInView = (index: number) =>
+		expect(strip.getByRole("button", { name: /^Close / }).nth(index)).toBeInViewport({ ratio: 1 });
+	await closeInView(4);
+	await strip.getByRole("tab").nth(4).focus();
+	await page.keyboard.press("Home");
+	await closeInView(0);
+	await page.keyboard.press("ArrowRight");
+	await page.keyboard.press("ArrowRight");
+	await page.keyboard.press("ArrowRight");
+	await closeInView(3);
+});
