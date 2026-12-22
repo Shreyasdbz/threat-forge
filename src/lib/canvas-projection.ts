@@ -219,6 +219,9 @@ export function sharesEnds(a: Pick<DataFlow, "from" | "to">, b: Pick<DataFlow, "
 	return (a.from === b.from && a.to === b.to) || (a.from === b.to && a.to === b.from);
 }
 
+/** Each yielding label waits for the one before it, and React stops a chain of 50 nested updates. */
+const MAX_LABELS_YIELDED_TO = 32;
+
 /** Read-only edges for the model's relationships, which the canvas store does not hold. */
 export function relationshipEdges(
 	model: Pick<ThreatModel, "data_flows" | "relationships">,
@@ -233,15 +236,14 @@ export function relationshipEdges(
 	for (const { from, to } of model.data_flows) nextLane(from, to);
 	const relationships = model.relationships ?? [];
 	// Placed labels hold still. The rest are drawn after data flows, each clear of those before it.
-	const yieldsTo = (relationship: Relationship, index: number) =>
-		hasPlacedLabel(relationship)
-			? []
-			: [
-					...model.data_flows,
-					...relationships.filter((other, i) => i < index || hasPlacedLabel(other)),
-				]
-					.filter((other) => other !== relationship && sharesEnds(other, relationship))
-					.map(({ id }) => id);
+	const yieldsTo = (relationship: Relationship, index: number) => {
+		if (hasPlacedLabel(relationship)) return [];
+		const others = [
+			...model.data_flows,
+			...relationships.filter((other, i) => i < index || hasPlacedLabel(other)),
+		].filter((other) => other !== relationship && sharesEnds(other, relationship));
+		return others.length > MAX_LABELS_YIELDED_TO ? [] : others.map(({ id }) => id);
+	};
 	return relationships.map((relationship, index) => {
 		const { id, type, from, to, name, label_offset } = relationship;
 		return {
