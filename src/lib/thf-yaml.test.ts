@@ -139,6 +139,9 @@ threats:
 		expect(() =>
 			readThreatModelText(`${elements()}data_flows:\n  - { id: f, from: a, to: a, data: hello }\n`),
 		).toThrow("data_flows[0].data is not a list.");
+		expect(
+			readThreatModelText(elements(", technologies: [2024, react]")).elements[0]?.technologies,
+		).toEqual([2024, "react"]);
 	});
 
 	it("names a mitigation that is only text or has no status", () => {
