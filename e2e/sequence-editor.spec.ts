@@ -220,8 +220,8 @@ test("each message's buttons line up with its fields, linked or not", async ({ p
 			.boundingBox();
 		const up = await page.getByRole("button", { name: `Move message ${n} up` }).boundingBox();
 		if (!label || !up) throw new Error(`message ${n} is not laid out`);
-		offsets.push(label.y + label.height / 2 - (up.y + up.height / 2));
+		offsets.push(label.y - up.y);
 	}
 	await expect(page.getByRole("button", { name: "Show flow" })).toHaveCount(1);
-	for (const offset of offsets) expect(Math.abs(offset)).toBeLessThanOrEqual(2);
+	for (const offset of offsets) expect(Math.abs(offset)).toBeLessThanOrEqual(1);
 });
