@@ -1,7 +1,18 @@
 import { Dialog } from "@base-ui/react/dialog";
+import { useLayoutEffect } from "react";
 import { useOnboardingStore } from "@/stores/onboarding-store";
+import { useUiStore } from "@/stores/ui-store";
 import { GuideOverlay } from "./guide-overlay";
 import { GuideTooltip } from "./guide-tooltip";
+
+/** Shows the side panel holding a tour target, so a step never points at a hidden panel. */
+function revealPanel(targetSelector: string) {
+	const target = document.querySelector(targetSelector);
+	if (!target || target.getClientRects().length > 0) return;
+	const { openRightPanel, rightPanelTab, toggleLeftPanel } = useUiStore.getState();
+	if (target.closest("#editor-inspector")) openRightPanel(rightPanelTab);
+	else if (target.closest("#editor-library")) toggleLeftPanel();
+}
 
 /**
  * Renders the onboarding overlay and tooltip when a guide is active.
@@ -14,10 +25,14 @@ export function GuideProvider() {
 	const prevStep = useOnboardingStore((s) => s.prevStep);
 	const dismissGuide = useOnboardingStore((s) => s.dismissGuide);
 
-	if (!activeGuide) return null;
+	const step = activeGuide?.steps[activeStepIndex];
+	const targetSelector = step?.targetSelector;
 
-	const step = activeGuide.steps[activeStepIndex];
-	if (!step) return null;
+	useLayoutEffect(() => {
+		if (targetSelector) revealPanel(targetSelector);
+	}, [targetSelector]);
+
+	if (!activeGuide || !step) return null;
 
 	return (
 		<Dialog.Root
