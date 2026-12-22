@@ -286,7 +286,9 @@ for (const width of [900, 390]) {
 				.poll(async () => {
 					const hole = await spotlight.boundingBox();
 					const box = await page.getByTestId(target).boundingBox();
-					return !!hole && !!box && Math.abs(hole.x + 8 - box.x) < 1;
+					return (
+						!!hole && !!box && Math.abs(hole.x + 8 - box.x) < 1 && Math.abs(hole.y + 8 - box.y) < 1
+					);
 				})
 				.toBe(true);
 			await tooltip.getByRole("button", { name: /Next|Done/ }).click();
@@ -317,7 +319,9 @@ for (const width of [1440, 900, 390]) {
 				.poll(async () => {
 					const hole = await spotlight.boundingBox();
 					const box = await page.getByTestId(target).boundingBox();
-					return !!hole && !!box && Math.abs(hole.x + 8 - box.x) < 1;
+					return (
+						!!hole && !!box && Math.abs(hole.x + 8 - box.x) < 1 && Math.abs(hole.y + 8 - box.y) < 1
+					);
 				})
 				.toBe(true);
 			await tooltip.getByRole("button", { name: /Next|Done/ }).click();
@@ -408,7 +412,9 @@ test("a tour started with no document shows the inspector in a medium window", a
 				.poll(async () => {
 					const hole = await highlight.boundingBox();
 					const box = await inspector.boundingBox();
-					return !!hole && !!box && Math.abs(hole.x + 8 - box.x) < 1;
+					return (
+						!!hole && !!box && Math.abs(hole.x + 8 - box.x) < 1 && Math.abs(hole.y + 8 - box.y) < 1
+					);
 				})
 				.toBe(true);
 		}
