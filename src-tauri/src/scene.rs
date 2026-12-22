@@ -101,7 +101,12 @@ impl Rect {
 
 /// Moves a label clear of `obstacles`, matching the editor canvas: the nearest free side of what it
 /// covers, then the nearest free side of the whole diagram.
-fn clear_label((x, y): (f64, f64), (width, height): (f64, f64), obstacles: &[Rect]) -> (f64, f64) {
+fn clear_label(
+    (x, y): (f64, f64),
+    (width, height): (f64, f64),
+    obstacles: &[Rect],
+    accept: impl Fn((f64, f64)) -> bool,
+) -> Option<(f64, f64)> {
     const GAP: f64 = 6.0;
     let overlaps = |(x, y): (f64, f64), rect: &Rect| {
         x + width / 2.0 + GAP > rect.x
@@ -115,7 +120,7 @@ fn clear_label((x, y): (f64, f64), (width, height): (f64, f64), obstacles: &[Rec
         .copied()
         .collect();
     if blocking.is_empty() {
-        return (x, y);
+        return Some((x, y));
     }
     let outside = |rects: &[Rect]| {
         let edge = |of: fn(&Rect) -> f64, pick: fn(f64, f64) -> f64| {
@@ -134,8 +139,7 @@ fn clear_label((x, y): (f64, f64), (width, height): (f64, f64), obstacles: &[Rec
     candidates.sort_by(|a, b| distance(a).total_cmp(&distance(b)));
     candidates
         .into_iter()
-        .find(|point| !obstacles.iter().any(|rect| overlaps(*point, rect)))
-        .unwrap_or((x, y))
+        .find(|point| accept(*point) && !obstacles.iter().any(|rect| overlaps(*point, rect)))
 }
 
 fn distance_to_segment(point: (f64, f64), from: (f64, f64), to: (f64, f64)) -> f64 {
@@ -795,18 +799,20 @@ impl Edge<'_> {
             default_label.0 + self.offset.0,
             default_label.1 + self.offset.1,
         );
-        let clear = clear_label(wanted, size, components);
+        let clear = clear_label(wanted, size, components, |_| true).unwrap_or(wanted);
         let (label_x, label_y) = if self.offset != (0.0, 0.0) || labels.is_empty() {
             clear
         } else {
             let obstacles = [components, labels].concat();
-            let spread = clear_label(wanted, size, &obstacles);
-            let off_line = |point| distance_to_segment(point, (x, y), (to_x, to_y));
-            if off_line(spread) <= off_line(clear).max(NEAR_LINE) {
-                spread
+            // A loop's label sits above the curve, so it is measured from its usual spot instead.
+            let line = if self.loops {
+                (default_label, default_label)
             } else {
-                clear
-            }
+                ((x, y), (to_x, to_y))
+            };
+            let off_line = |point| distance_to_segment(point, line.0, line.1);
+            let limit = off_line(clear).max(NEAR_LINE);
+            clear_label(wanted, size, &obstacles, |point| off_line(point) <= limit).unwrap_or(clear)
         };
         if self.offset != (0.0, 0.0) {
             let control_x = 2.0 * label_x - mid_x;
@@ -1098,6 +1104,48 @@ mod tests {
         };
         let labels = label_rects(&scene.render_svg(false).unwrap());
         assert_eq!(labels[0].center(), labels[1].center());
+    }
+
+    #[test]
+    fn a_crowded_label_takes_a_farther_spot_on_its_line() {
+        let from = Rect {
+            x: 0.0,
+            y: 0.0,
+            width: 20.0,
+            height: 20.0,
+        };
+        let edge = Edge {
+            from,
+            to: Rect { x: 300.0, ..from },
+            name: "Moved",
+            dashed: false,
+            loops: false,
+            lane: 0,
+            offset: (0.0, 0.0),
+        };
+        let alone = edge.draw(&mut SvgShapes::default(), &[], &[]).unwrap();
+        let (x, y) = alone.center();
+        let label = |cx: f64, cy: f64, width: f64| Rect {
+            x: cx - width / 2.0,
+            y: cy - 11.0,
+            width,
+            height: 22.0,
+        };
+        // Taken: the usual spot, the spots above and below it, and the spot to its left.
+        let labels = [
+            label(x, y, 100.0),
+            label(x, y - 30.0, 100.0),
+            label(x, y + 30.0, 100.0),
+            label(x - 100.0, y, 100.0),
+        ];
+        let placed = edge
+            .draw(&mut SvgShapes::default(), &[from, edge.to], &labels)
+            .unwrap();
+        assert_eq!(placed.center().1, y, "stays on the line");
+        assert!(
+            placed.center().0 > x + 50.0,
+            "moves past the label to its right"
+        );
     }
 
     #[test]
