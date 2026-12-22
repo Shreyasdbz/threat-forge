@@ -157,6 +157,15 @@ test.describe("Delete follows the canvas selection", () => {
 		await deleteSelection(page, "payment-db", "flow-2");
 	});
 
+	test("dropping a flow label over a component leaves only that flow selected for Delete", async ({
+		page,
+	}) => {
+		await clickElementByName(page, "Web Application");
+		const label = page.getByTestId("flow-label-flow-2");
+		await label.dragTo(page.getByTestId("node-payment-db"));
+		await deleteSelection(page, "flow-2");
+	});
+
 	test("a locked canvas selects a flow by its label", async ({ page }) => {
 		await clickElementByName(page, "Web Application");
 		await page.getByRole("button", { name: "Lock canvas" }).click();
