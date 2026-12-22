@@ -1,15 +1,16 @@
 import { act, render, screen } from "@testing-library/react";
-import { beforeEach, describe, expect, it, vi } from "vitest";
-import { exportActiveDiagram } from "@/lib/export/active-diagram";
+import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
+import { exportActiveDiagram, presentActiveDiagram } from "@/lib/export/active-diagram";
 import { useDocumentRegistry } from "@/stores/document-registry";
 import { createDocumentStores, setActiveStores } from "@/stores/document-stores";
 import { useModelStore } from "@/stores/model-store";
+import { useUiStore } from "@/stores/ui-store";
 import type { ThreatModel } from "@/types/threat-model";
 import { TopMenuBar } from "./top-menu-bar";
 
 vi.mock("@/lib/export/diagram-export", () => ({
 	saveDiagram: vi.fn().mockRejectedValue(new Error("disk full")),
-	renderDiagramSvg: vi.fn(),
+	renderDiagramSvg: vi.fn(() => new Promise(() => {})),
 }));
 
 function createTestModel(title: string, overrides: Partial<ThreatModel> = {}): ThreatModel {
@@ -162,8 +163,21 @@ describe("TopMenuBar canvas count badge", () => {
 	});
 });
 
-describe("TopMenuBar export errors", () => {
-	it("shows a failed export started elsewhere, and clears it on leaving the editor", async () => {
+describe("TopMenuBar shared dialogs", () => {
+	beforeAll(() => {
+		Object.defineProperty(HTMLDialogElement.prototype, "showModal", {
+			configurable: true,
+			value(this: HTMLDialogElement) {
+				this.open = true;
+			},
+		});
+	});
+
+	afterAll(() => {
+		Reflect.deleteProperty(HTMLDialogElement.prototype, "showModal");
+	});
+
+	it("shows a failed export started elsewhere, and closes everything on leaving the editor", async () => {
 		useDocumentRegistry.getState().createDocument({
 			model: createTestModel("Draft"),
 			filePath: null,
@@ -173,9 +187,14 @@ describe("TopMenuBar export errors", () => {
 
 		await act(() => exportActiveDiagram("svg"));
 		expect(screen.getByRole("alert")).toHaveTextContent("The SVG export could not be saved.");
+		act(() => {
+			presentActiveDiagram();
+			useUiStore.getState().setToursOpen(true);
+		});
 
 		unmount();
 		render(<TopMenuBar />);
 		expect(screen.queryByRole("alert")).not.toBeInTheDocument();
+		expect(useUiStore.getState()).toMatchObject({ toursOpen: false, presentation: null });
 	});
 });

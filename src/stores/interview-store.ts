@@ -20,6 +20,11 @@ interface InterviewState {
 	discard: () => void;
 }
 
+/** Whether starting the interview picks up earlier answers. */
+export function isResumable({ draft, applied }: Pick<InterviewState, "draft" | "applied">) {
+	return !!draft || applied;
+}
+
 export function createInterviewStore() {
 	return createStore<InterviewState>((set) => ({
 		draft: null,
