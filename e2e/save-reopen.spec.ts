@@ -189,6 +189,13 @@ test("an earlier failure returns once a later one clears, and focus stays on scr
 
 	await failSaves(true);
 	await page.keyboard.press("ControlOrMeta+s");
+	await tab.blur();
+	// Like Safari, a scripted click doesn't focus the button.
+	await dismiss.evaluate((button) => (button as HTMLElement).click());
+	await expect(alert).toHaveCount(0);
+	await expect(tab).toBeFocused();
+
+	await page.keyboard.press("ControlOrMeta+s");
 	await dismiss.focus();
 	await failSaves(false);
 	await page.keyboard.press("ControlOrMeta+s");

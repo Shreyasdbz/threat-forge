@@ -50,7 +50,11 @@ export function ActionErrorBar() {
 				size="icon-sm"
 				aria-label="Dismiss"
 				title="Dismiss"
-				onClick={() => useUiStore.getState().dismissActionError()}
+				onClick={(event) => {
+					// Safari doesn't focus a clicked button.
+					event.currentTarget.focus();
+					useUiStore.getState().dismissActionError();
+				}}
 			>
 				<X aria-hidden="true" />
 			</Button>
