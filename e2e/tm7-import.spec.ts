@@ -38,17 +38,12 @@ test("rejects a non-TM7 XML file without opening a document", async ({ page }) =
 		page.waitForEvent("filechooser"),
 		page.getByTestId("btn-import").click(),
 	]);
-	const message = page.waitForEvent("dialog").then(async (dialog) => {
-		const text = dialog.message();
-		await dialog.dismiss();
-		return text;
-	});
 	await chooser.setFiles({
 		name: "other.tm7",
 		mimeType: "application/xml",
 		buffer: Buffer.from("<OtherDocument/>"),
 	});
-	await expect(message).resolves.toContain("Could not import");
+	await expect(page.getByRole("alert")).toHaveText("Import failed: This is not a valid .tm7 file.");
 	await expect(tabs).toHaveCount(count);
 });
 
@@ -78,16 +73,11 @@ test("rejects a TM7 truncated between elements in the picker and WASM parser", a
 		page.waitForEvent("filechooser"),
 		page.getByTestId("btn-import").click(),
 	]);
-	const message = page.waitForEvent("dialog").then(async (dialog) => {
-		const text = dialog.message();
-		await dialog.dismiss();
-		return text;
-	});
 	await chooser.setFiles({
 		name: "truncated.tm7",
 		mimeType: "application/xml",
 		buffer: Buffer.from(truncated),
 	});
-	await expect(message).resolves.toContain("Could not import");
+	await expect(page.getByRole("alert")).toHaveText("Import failed: This is not a valid .tm7 file.");
 	await expect(tabs).toHaveCount(count);
 });

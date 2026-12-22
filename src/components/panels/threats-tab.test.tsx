@@ -4,6 +4,7 @@ import { getStrideAdapter } from "@/lib/adapters/get-stride-adapter";
 import { copyTextToClipboard } from "@/lib/platform";
 import { createDocumentStores, setActiveStores } from "@/stores/document-stores";
 import { useModelStore } from "@/stores/model-store";
+import { useUiStore } from "@/stores/ui-store";
 import type { Threat, ThreatModel } from "@/types/threat-model";
 import { ThreatsTab } from "./threats-tab";
 
@@ -170,10 +171,9 @@ describe("ThreatsTab context menu", () => {
 		expect(screen.queryByText("Copy as YAML")).not.toBeInTheDocument();
 	});
 
-	it("surfaces a clipboard failure with window.alert instead of swallowing it", async () => {
+	it("reports a clipboard failure instead of swallowing it", async () => {
 		useModelStore.setState({ model: makeModel([threatWithMitigation]) });
 		mockedCopyTextToClipboard.mockRejectedValue(new Error("Clipboard write was denied"));
-		const alertSpy = vi.spyOn(window, "alert").mockImplementation(() => {});
 
 		render(<ThreatsTab />);
 
@@ -181,11 +181,9 @@ describe("ThreatsTab context menu", () => {
 		fireEvent.click(await screen.findByText("Copy as YAML"));
 
 		await vi.waitFor(() => {
-			expect(alertSpy).toHaveBeenCalledExactlyOnceWith(
-				"Copy failed. Check clipboard permissions and try again.",
+			expect(useUiStore.getState().actionError?.message).toBe(
+				"Copy failed: Allow clipboard access and try again.",
 			);
 		});
-
-		alertSpy.mockRestore();
 	});
 });

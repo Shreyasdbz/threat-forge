@@ -4,6 +4,14 @@ import { DEFAULT_DARK_PRESET, DEFAULT_LIGHT_PRESET, THEME_PRESETS } from "@/lib/
 import type { ThemeMode } from "@/types/theme";
 import type { ThreatModel } from "@/types/threat-model";
 
+/** What failed, in the words the message starts with. */
+export type FailableAction =
+	| "Open"
+	| "Save"
+	| "Import"
+	| "Copy"
+	| `${"SVG" | "PNG" | "HTML" | "Markdown"} export`;
+
 export type RightPanelTab = "properties" | "architecture" | "threats" | "ai";
 
 const THEME_STORAGE_KEY = "threatforge-theme";
@@ -73,7 +81,7 @@ interface UiState extends ThemeState {
 	toursOpen: boolean;
 	/** The diagram being presented, captured when the presentation opened */
 	presentation: { model: ThreatModel; diagramId?: string } | null;
-	diagramExportError: string | null;
+	actionError: { action: FailableAction; message: string } | null;
 
 	// Actions
 	toggleLeftPanel: () => void;
@@ -93,7 +101,10 @@ interface UiState extends ThemeState {
 	setToursOpen: (open: boolean) => void;
 	openPresentation: (presentation: NonNullable<UiState["presentation"]>) => void;
 	closePresentation: () => void;
-	setDiagramExportError: (message: string | null) => void;
+	reportActionError: (action: FailableAction, reason?: string) => void;
+	/** Clears the error if this action caused it, so an autosave can't hide a failed open. */
+	resolveActionError: (action: FailableAction) => void;
+	dismissActionError: () => void;
 }
 
 function loadPersistedTheme(): ThemeState {
@@ -192,7 +203,7 @@ export const useUiStore = create<UiState>((set, get) => ({
 	keyboardShortcutsDialogOpen: false,
 	toursOpen: false,
 	presentation: null,
-	diagramExportError: null,
+	actionError: null,
 	themeMode: initialTheme.themeMode,
 	lightPresetId: initialTheme.lightPresetId,
 	darkPresetId: initialTheme.darkPresetId,
@@ -239,7 +250,16 @@ export const useUiStore = create<UiState>((set, get) => ({
 	setToursOpen: (toursOpen) => set({ toursOpen }),
 	openPresentation: (presentation) => set({ presentation }),
 	closePresentation: () => set({ presentation: null }),
-	setDiagramExportError: (diagramExportError) => set({ diagramExportError }),
+	reportActionError: (action, reason) =>
+		set({
+			actionError: {
+				action,
+				message: reason ? `${action} failed: ${reason}` : `${action} failed.`,
+			},
+		}),
+	resolveActionError: (action) =>
+		set((s) => (s.actionError?.action === action ? { actionError: null } : s)),
+	dismissActionError: () => set({ actionError: null }),
 
 	setTheme: (mode, presetId) => {
 		const current = get();

@@ -8,8 +8,31 @@ import { openDocument } from "./support/interactions";
 import {
 	seedEmptyWorkspace,
 	seedEphemeralWorkspace,
+	seedMalformedWorkspace,
 	seedRealisticWorkspace,
 } from "./support/workspace-fixtures";
+
+async function expectContrastInEveryTheme(page: Page, selector: string) {
+	const settings = page.getByTestId("settings-dialog");
+	for (const preset of Object.values(THEME_PRESETS)) {
+		await test.step(preset.name, async () => {
+			await page.getByTestId("btn-settings-dialog").click();
+			await settings.getByRole("button", { name: "Appearance", exact: true }).click();
+			await settings
+				.getByRole("button", { name: preset.mode === "dark" ? "Dark" : "Light", exact: true })
+				.click();
+			await settings.getByRole("button", { name: preset.name, exact: true }).click();
+			await page.keyboard.press("Escape");
+			await expect(settings).toBeHidden();
+			await expect(page.locator("html")).toHaveAttribute("data-theme-preset", preset.id);
+			const scan = await scanAccessibility(page, { include: [selector] });
+			expect(
+				[...scan.violations, ...scan.incomplete].filter(({ id }) => id === "color-contrast"),
+			).toEqual([]);
+			expect(scan.passes.find(({ id }) => id === "color-contrast")?.nodes).toHaveLength(1);
+		});
+	}
+}
 
 test("React Flow attribution clears the minimap and controls and passes contrast in every theme", async ({
 	page,
@@ -36,25 +59,7 @@ test("React Flow attribution clears the minimap and controls and passes contrast
 			})
 			.toBe(true);
 	}
-	const settings = page.getByTestId("settings-dialog");
-	for (const preset of Object.values(THEME_PRESETS)) {
-		await test.step(preset.name, async () => {
-			await page.getByTestId("btn-settings-dialog").click();
-			await settings.getByRole("button", { name: "Appearance", exact: true }).click();
-			await settings
-				.getByRole("button", { name: preset.mode === "dark" ? "Dark" : "Light", exact: true })
-				.click();
-			await settings.getByRole("button", { name: preset.name, exact: true }).click();
-			await page.keyboard.press("Escape");
-			await expect(settings).toBeHidden();
-			await expect(page.locator("html")).toHaveAttribute("data-theme-preset", preset.id);
-			const scan = await scanAccessibility(page, { include: [".react-flow__attribution a"] });
-			expect(
-				[...scan.violations, ...scan.incomplete].filter(({ id }) => id === "color-contrast"),
-			).toEqual([]);
-			expect(scan.passes.find(({ id }) => id === "color-contrast")?.nodes).toHaveLength(1);
-		});
-	}
+	await expectContrastInEveryTheme(page, ".react-flow__attribution a");
 });
 
 test("a threat's element link passes contrast in every theme", async ({ page }) => {
@@ -68,25 +73,15 @@ test("a threat's element link passes contrast in every theme", async ({ page }) 
 	const link = inspector.getByRole("button", { name: "Element", exact: true });
 	await expect(link).toBeVisible();
 	await link.evaluate((element) => element.setAttribute("data-contrast-target", ""));
-	const settings = page.getByTestId("settings-dialog");
-	for (const preset of Object.values(THEME_PRESETS)) {
-		await test.step(preset.name, async () => {
-			await page.getByTestId("btn-settings-dialog").click();
-			await settings.getByRole("button", { name: "Appearance", exact: true }).click();
-			await settings
-				.getByRole("button", { name: preset.mode === "dark" ? "Dark" : "Light", exact: true })
-				.click();
-			await settings.getByRole("button", { name: preset.name, exact: true }).click();
-			await page.keyboard.press("Escape");
-			await expect(settings).toBeHidden();
-			await expect(page.locator("html")).toHaveAttribute("data-theme-preset", preset.id);
-			const scan = await scanAccessibility(page, { include: ["[data-contrast-target]"] });
-			expect(
-				[...scan.violations, ...scan.incomplete].filter(({ id }) => id === "color-contrast"),
-			).toEqual([]);
-			expect(scan.passes.find(({ id }) => id === "color-contrast")?.nodes).toHaveLength(1);
-		});
-	}
+	await expectContrastInEveryTheme(page, "[data-contrast-target]");
+});
+
+test("a failed open passes contrast in every theme and has no serious violations", async ({
+	page,
+}) => {
+	await seedMalformedWorkspace(page);
+	await assertNoSeriousAccessibilityViolations(page);
+	await expectContrastInEveryTheme(page, '[role="alert"]');
 });
 
 test("tours contains focus and restores it on Escape", async ({ page }) => {
@@ -175,10 +170,6 @@ async function setReduceMotion(page: Page, enabled: boolean): Promise<void> {
  * allowlist; focused regressions use the same scanner and require complete axe passes for their
  * exact targets. Exact-match unit coverage prevents rule-wide exceptions; tracked issues and owner
  * review retire stale exceptions when their underlying live violation is fixed.
- *
- * `seedMalformedWorkspace` is intentionally not covered: its failure surfaces through a native
- * `window.alert` dialog that this suite's dialog listener dismisses before axe can inspect any
- * resulting page state (see `workspace-fixtures.ts`'s own doc comment on that fixture).
  */
 test.describe("Accessibility audit", () => {
 	test("issue #218's four empty-canvas targets and the rotating tip pass contrast in every built-in theme", async ({

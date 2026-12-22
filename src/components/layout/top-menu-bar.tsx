@@ -67,13 +67,11 @@ export function TopMenuBar() {
 	const [editingTitle, setEditingTitle] = useState(false);
 	const presentation = useUiStore((s) => s.presentation);
 	const closePresentation = useUiStore((s) => s.closePresentation);
-	const diagramExportError = useUiStore((s) => s.diagramExportError);
 	const titleInputRef = useRef<HTMLInputElement>(null);
 
 	// Leaving the editor closes these, so they are not waiting when the user returns.
 	useEffect(
-		() => () =>
-			useUiStore.setState({ toursOpen: false, presentation: null, diagramExportError: null }),
+		() => () => useUiStore.setState({ toursOpen: false, presentation: null, actionError: null }),
 		[],
 	);
 
@@ -280,11 +278,6 @@ export function TopMenuBar() {
 					onClick={openSettingsDialog}
 				/>
 			</div>
-			{diagramExportError && (
-				<p role="alert" className="basis-full text-editor-footnote text-destructive-foreground">
-					{diagramExportError}
-				</p>
-			)}
 		</header>
 	);
 }

@@ -5,6 +5,7 @@ import { useDocumentRegistry } from "@/stores/document-registry";
 import { createDocumentStores, setActiveStores } from "@/stores/document-stores";
 import { useHistoryStore } from "@/stores/history-store";
 import { useModelStore } from "@/stores/model-store";
+import { useUiStore } from "@/stores/ui-store";
 import type { ThreatModel } from "@/types/threat-model";
 
 // A single controllable fake file adapter. Each test configures what it returns.
@@ -198,7 +199,6 @@ describe("useFileOperations lifecycle through the document registry", () => {
 	});
 
 	it("keeps the opened revision through canvas edits and leaves a conflicted save dirty", async () => {
-		const alert = vi.spyOn(window, "alert").mockImplementation(() => {});
 		adapter.openThreatModel.mockResolvedValue({
 			model: makeModel("Opened"),
 			path: "/opened.thf",
@@ -221,8 +221,9 @@ describe("useFileOperations lifecycle through the document registry", () => {
 			"revision-1",
 		);
 		expect(useModelStore.getState().isDirty).toBe(true);
-		expect(alert).toHaveBeenCalledWith("Save failed: The document changed on disk.");
-		alert.mockRestore();
+		expect(useUiStore.getState().actionError?.message).toBe(
+			"Save failed: The document changed on disk.",
+		);
 	});
 
 	it("Import adds a new unsaved tab, leaving the previous document open (#54 step 6)", async () => {
@@ -344,7 +345,6 @@ describe("useFileOperations surfaces open rejections without partial loads", () 
 
 		// The browser validator and the desktop reader both reject with the same message string;
 		// `openModel` shows it and returns early. A duplicate-ID rejection is used as the exemplar.
-		const alertSpy = vi.spyOn(window, "alert").mockImplementation(() => {});
 		adapter.openThreatModel.mockRejectedValue(
 			new Error("Duplicate ID 'app' in section 'elements'"),
 		);
@@ -353,31 +353,41 @@ describe("useFileOperations surfaces open rejections without partial loads", () 
 			await result.current.openModel();
 		});
 
-		expect(alertSpy).toHaveBeenCalledWith("Open failed: Duplicate ID 'app' in section 'elements'");
+		expect(useUiStore.getState().actionError?.message).toBe(
+			"Open failed: Duplicate ID 'app' in section 'elements'",
+		);
 		// Discriminating against a partial-load regression: the previously-open document survives.
 		const registry = useDocumentRegistry.getState();
 		expect(registry.activeDocumentId).toBe(keptId);
 		expect(registry.openDocumentIds).toEqual([keptId]);
 		expect(useModelStore.getState().model?.metadata.title).toBe("Kept");
-		alertSpy.mockRestore();
 	});
 
-	it("does not alert on a successful open", async () => {
+	it("clears a failed open once one succeeds", async () => {
 		adapter.createNewModel.mockResolvedValue(makeModel("First"));
 		const { result } = renderHook(() => useFileOperations());
 		await act(async () => {
 			await result.current.newModel();
 		});
 
-		const alertSpy = vi.spyOn(window, "alert").mockImplementation(() => {});
+		useUiStore.getState().reportActionError("Open", "Duplicate ID");
+		adapter.saveThreatModel.mockResolvedValue("/first.thf");
+		await act(async () => {
+			await result.current.saveModel();
+		});
+		expect(useUiStore.getState().actionError?.action).toBe("Open");
+		await act(async () => {
+			await result.current.exportAsHtml();
+		});
+		expect(useUiStore.getState().actionError?.action).toBe("Open");
+
 		adapter.openThreatModel.mockResolvedValue({ model: makeModel("Second"), path: "/second.thf" });
 
 		await act(async () => {
 			await result.current.openModel();
 		});
 
-		expect(alertSpy).not.toHaveBeenCalled();
+		expect(useUiStore.getState().actionError).toBeNull();
 		expect(useModelStore.getState().model?.metadata.title).toBe("Second");
-		alertSpy.mockRestore();
 	});
 });

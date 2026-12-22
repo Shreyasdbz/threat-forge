@@ -6,6 +6,7 @@ import { createDocumentStores, setActiveStores } from "@/stores/document-stores"
 import { useModelStore } from "@/stores/model-store";
 import { useUiStore } from "@/stores/ui-store";
 import type { ThreatModel } from "@/types/threat-model";
+import { ActionErrorBar } from "./action-error-bar";
 import { TopMenuBar } from "./top-menu-bar";
 
 vi.mock("@/lib/export/diagram-export", () => ({
@@ -194,17 +195,23 @@ describe("TopMenuBar shared dialogs", () => {
 			filePath: null,
 			pendingLayout: null,
 		});
-		const { unmount } = render(<TopMenuBar />);
+		const editor = (
+			<>
+				<TopMenuBar />
+				<ActionErrorBar />
+			</>
+		);
+		const { unmount } = render(editor);
 
 		await act(() => exportActiveDiagram("svg"));
-		expect(screen.getByRole("alert")).toHaveTextContent("The SVG export could not be saved.");
+		expect(screen.getByRole("alert")).toHaveTextContent("SVG export failed.");
 		act(() => {
 			presentActiveDiagram();
 			useUiStore.getState().setToursOpen(true);
 		});
 
 		unmount();
-		render(<TopMenuBar />);
+		render(editor);
 		expect(screen.queryByRole("alert")).not.toBeInTheDocument();
 		expect(useUiStore.getState()).toMatchObject({ toursOpen: false, presentation: null });
 	});

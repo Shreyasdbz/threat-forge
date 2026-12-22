@@ -282,8 +282,9 @@ function ThreatCard({
 	const handleCopyAsYaml = async () => {
 		try {
 			await copyTextToClipboard(serializeThreatYaml(threat));
+			useUiStore.getState().resolveActionError("Copy");
 		} catch {
-			window.alert("Copy failed. Check clipboard permissions and try again.");
+			useUiStore.getState().reportActionError("Copy", "Allow clipboard access and try again.");
 		}
 	};
 

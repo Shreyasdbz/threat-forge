@@ -153,22 +153,19 @@ export function serializeThreatYaml(threat: Threat): string {
 }
 
 function assertThreatModelShape(value: unknown): asserts value is ThreatModel {
-	const document = requireMapping(value, "This file is not a ThreatForge threat model.");
-	const metadata = requireMapping(
-		document.metadata,
-		"This file cannot be opened: it has no metadata section.",
-	);
+	const document = requireMapping(value, "This is not a Threat Forge file.");
+	const metadata = requireMapping(document.metadata, "The metadata section is missing.");
 
 	requireCalendarDate(metadata, "created");
 	requireCalendarDate(metadata, "modified");
 	if (metadata.description != null && typeof metadata.description !== "string") {
-		throw new Error("This file cannot be opened: metadata.description must be text.");
+		throw new Error("metadata.description must be text.");
 	}
 
 	for (const section of COLLECTION_SECTIONS) {
 		const entries = document[section];
 		if (entries !== undefined && entries !== null && !Array.isArray(entries)) {
-			throw new Error(`This file cannot be opened: ${section} is not a list of entries.`);
+			throw new Error(`${section} is not a list of entries.`);
 		}
 	}
 }
@@ -190,23 +187,17 @@ function requireCalendarDate(metadata: Record<string, unknown>, key: "created" |
 		const withTime = DATE_WITH_TIME.exec(value);
 		if (withTime) {
 			throw new Error(
-				`This file cannot be opened: ${field} is ${quoteUntrusted(value)}, which carries a ` +
-					`time of day. ThreatForge records plain calendar dates, and the desktop app rejects ` +
-					`this value. Older ThreatForge web builds wrote it: change the line to read ` +
-					`"${key}: ${withTime[1]}" and open the file again.`,
+				`${field} includes a time of day. Change the line to "${key}: ${withTime[1]}" and open the file again.`,
 			);
 		}
 	}
 
 	if (value === undefined || value === null) {
-		throw new Error(
-			`This file cannot be opened: ${field} is missing. Every threat model records a ${key} ` +
-				`date in YYYY-MM-DD form.`,
-		);
+		throw new Error(`${field} is missing. Add a date in YYYY-MM-DD form.`);
 	}
 
 	throw new Error(
-		`This file cannot be opened: ${field} must be a calendar date in YYYY-MM-DD form` +
+		`${field} must be a calendar date in YYYY-MM-DD form` +
 			`${typeof value === "string" ? `, not ${quoteUntrusted(value)}` : ""}.`,
 	);
 }

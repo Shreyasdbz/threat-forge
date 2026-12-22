@@ -66,7 +66,7 @@ export class BrowserFileAdapter implements FileAdapter {
 			const wasm = await loadThreatModelWasm();
 			return { model: readThreatModelText(wasm.import_tm7(text)) };
 		} catch {
-			throw new Error("Could not import the selected .tm7 file.");
+			throw new Error("This is not a valid .tm7 file.");
 		}
 	}
 

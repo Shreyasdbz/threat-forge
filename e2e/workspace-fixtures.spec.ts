@@ -73,10 +73,11 @@ test("seedMalformedWorkspace surfaces the complete parse-failure alert and leave
 	// would abort the first one's in-flight module fetches and produce spurious `requestfailed`
 	// noise under the failure-aware policy. The canvas starts (and, per the assertion below,
 	// stays) empty on a fresh navigation, so there is nothing to snapshot beforehand.
-	const alertMessage = await seedMalformedWorkspace(page);
-	expect(alertMessage).toBe(
-		"Open failed: This file is not a valid ThreatForge document: it could not be parsed.",
-	);
+	await seedMalformedWorkspace(page);
+	const error = page.getByRole("alert");
+	await expect(error).toHaveText("Open failed: This is not a valid Threat Forge file.");
+	await page.getByRole("button", { name: "Dismiss" }).click();
+	await expect(error).toHaveCount(0);
 	await expect(page.locator("[data-testid^='node-']")).toHaveCount(0);
 });
 

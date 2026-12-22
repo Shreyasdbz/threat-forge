@@ -23,11 +23,12 @@ export function presentActiveDiagram() {
 export async function exportActiveDiagram(format: DiagramFormat) {
 	const diagram = activeDiagram();
 	if (!diagram) return;
-	const { setDiagramExportError } = useUiStore.getState();
-	setDiagramExportError(null);
+	const { reportActionError, resolveActionError } = useUiStore.getState();
+	const action = format === "png" ? "PNG export" : "SVG export";
 	try {
 		await saveDiagram(diagram.model, format, diagram.diagramId);
+		resolveActionError(action);
 	} catch {
-		setDiagramExportError(`The ${format.toUpperCase()} export could not be saved.`);
+		reportActionError(action);
 	}
 }
