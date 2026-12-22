@@ -41,6 +41,9 @@ function getAuthorIdentity(): string {
 	return "";
 }
 
+/** The last save each document asked for. The next one waits for it, so it starts from its result. */
+const lastSaves = new Map<DocumentId | null, Promise<boolean>>();
+
 /** Capture the active document's live canvas geometry into a model about to be written. */
 function captureActiveCanvas(model: ThreatModel): ThreatModel {
 	return captureCanvasIntoModel(model, useCanvasStore.getState());
@@ -125,7 +128,7 @@ export function useFileOperations() {
 		if (
 			!automatic &&
 			focused instanceof HTMLInputElement &&
-			focused.hasAttribute("data-sequence-draft")
+			focused.hasAttribute("data-commit-on-save")
 		) {
 			focused.blur();
 		}
@@ -134,63 +137,84 @@ export function useFileOperations() {
 		const stores = id ? registry.getDocumentStores(id) : null;
 		const target = stores?.model ?? useModelStore;
 		const canvas = stores?.canvas ?? useCanvasStore;
-		const { model, filePath, fileRevision: expectedRevision, sourceYaml } = target.getState();
-		if (!model) return false;
-		const saving = { id, title: documentDisplayTitle(model, filePath) };
-		if (isTauri() && hasUnloadedLegacyLayout(model)) {
-			useUiStore.getState().reportActionError("Save", RESTORE_LEGACY_LAYOUT, saving);
-			return false;
-		}
 
-		const identity = getAuthorIdentity();
-		const captured = captureActiveCanvas({
-			...model,
-			metadata: {
-				...model.metadata,
-				modified: todayString(),
-				modified_by: identity || model.metadata.modified_by,
-				last_edit_timestamp: Math.floor(Date.now() / 1000),
-			},
-		});
-
-		try {
-			const adapter = await getFileAdapter();
-			const saved = saveAs
-				? await adapter.saveThreatModel(captured, filePath, expectedRevision, true, sourceYaml)
-				: await adapter.saveThreatModel(captured, filePath, expectedRevision);
-			if (!saved) return false;
-			useUiStore.getState().resolveActionError("Save", id);
-			const path = typeof saved === "string" ? saved : saved.path;
-			const revision = typeof saved === "string" ? undefined : saved.revision;
-			const savedYaml = typeof saved === "string" ? undefined : saved.sourceYaml;
-			const current = target.getState();
-			// A move, drag or color change lives on the canvas first, so it also counts as a later edit.
-			const now = captureCanvasIntoModel(model, canvas.getState());
-			if (current.model === model && hasSameLayout(now, captured)) {
-				const { selectedElementId, selectedEdgeId, selectedBoundaryId, selectedThreatId } = current;
-				current.setModel(captured, path, revision, savedYaml);
-				// Same document, so whatever is being edited stays open.
-				target.setState({
-					selectedElementId,
-					selectedEdgeId,
-					selectedBoundaryId,
-					selectedThreatId,
-				});
-				if (id) registry.setDocumentFileSettings(id, captured.metadata.settings ?? null);
-			} else if (id && current.filePath === filePath && current.fileRevision === expectedRevision) {
-				target.setState({
-					filePath: path,
-					fileRevision: revision,
-					sourceYaml: savedYaml,
-					savedModel: savedYaml === undefined ? undefined : captured,
-					fileSync: undefined,
-				});
+		const write = async () => {
+			if (id && !useDocumentRegistry.getState().getDocumentStores(id)) return false;
+			const { model, filePath, fileRevision: expectedRevision, sourceYaml } = target.getState();
+			if (!model) return false;
+			const saving = { id, title: documentDisplayTitle(model, filePath) };
+			if (isTauri() && hasUnloadedLegacyLayout(model)) {
+				useUiStore.getState().reportActionError("Save", RESTORE_LEGACY_LAYOUT, saving);
+				return false;
 			}
-			return true;
-		} catch (err) {
-			const message = err instanceof Error ? err.message : String(err);
-			useUiStore.getState().reportActionError("Save", message, saving, automatic);
-			return false;
+
+			const identity = getAuthorIdentity();
+			const captured = captureCanvasIntoModel(
+				{
+					...model,
+					metadata: {
+						...model.metadata,
+						modified: todayString(),
+						modified_by: identity || model.metadata.modified_by,
+						last_edit_timestamp: Math.floor(Date.now() / 1000),
+					},
+				},
+				canvas.getState(),
+			);
+
+			try {
+				const adapter = await getFileAdapter();
+				const saved = saveAs
+					? await adapter.saveThreatModel(captured, filePath, expectedRevision, true, sourceYaml)
+					: await adapter.saveThreatModel(captured, filePath, expectedRevision);
+				if (!saved) return false;
+				useUiStore.getState().resolveActionError("Save", id);
+				const path = typeof saved === "string" ? saved : saved.path;
+				const revision = typeof saved === "string" ? undefined : saved.revision;
+				const savedYaml = typeof saved === "string" ? undefined : saved.sourceYaml;
+				const current = target.getState();
+				// A move, drag or color change lives on the canvas first, so it also counts as a later edit.
+				const now = captureCanvasIntoModel(model, canvas.getState());
+				if (current.model === model && hasSameLayout(now, captured)) {
+					const { selectedElementId, selectedEdgeId, selectedBoundaryId, selectedThreatId } =
+						current;
+					current.setModel(captured, path, revision, savedYaml);
+					// Same document, so whatever is being edited stays open.
+					target.setState({
+						selectedElementId,
+						selectedEdgeId,
+						selectedBoundaryId,
+						selectedThreatId,
+					});
+					if (id) registry.setDocumentFileSettings(id, captured.metadata.settings ?? null);
+				} else if (
+					id &&
+					current.filePath === filePath &&
+					current.fileRevision === expectedRevision
+				) {
+					target.setState({
+						filePath: path,
+						fileRevision: revision,
+						sourceYaml: savedYaml,
+						savedModel: savedYaml === undefined ? undefined : captured,
+						fileSync: undefined,
+					});
+				}
+				return true;
+			} catch (err) {
+				const message = err instanceof Error ? err.message : String(err);
+				useUiStore.getState().reportActionError("Save", message, saving, automatic);
+				return false;
+			}
+		};
+
+		const previous = lastSaves.get(id);
+		const save = previous ? previous.then(write, write) : write();
+		lastSaves.set(id, save);
+		try {
+			return await save;
+		} finally {
+			if (lastSaves.get(id) === save) lastSaves.delete(id);
 		}
 	}, []);
 	const saveModel = useCallback(() => saveDocument(false), [saveDocument]);
