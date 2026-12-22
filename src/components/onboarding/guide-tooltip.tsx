@@ -3,6 +3,7 @@ import { useEffect, useRef, useState } from "react";
 import type { OnboardingStep } from "@/types/onboarding";
 
 interface GuideTooltipProps {
+	targetReady: boolean;
 	step: OnboardingStep;
 	stepIndex: number;
 	totalSteps: number;
@@ -20,6 +21,7 @@ const TOOLTIP_MARGIN = 16;
  */
 export function GuideTooltip({
 	step,
+	targetReady,
 	stepIndex,
 	totalSteps,
 	onNext,
@@ -35,6 +37,7 @@ export function GuideTooltip({
 	const isLastStep = stepIndex === totalSteps - 1;
 
 	useEffect(() => {
+		if (!targetReady) return;
 		const el = document.querySelector(step.targetSelector);
 		if (!el?.getClientRects().length || !tooltipRef.current) return;
 
@@ -70,7 +73,7 @@ export function GuideTooltip({
 		top = Math.max(TOOLTIP_MARGIN, Math.min(top, vh - tooltipRect.height - TOOLTIP_MARGIN));
 
 		setPosition({ target: step.targetSelector, style: { top, left } });
-	}, [step.targetSelector, step.placement]);
+	}, [step.targetSelector, step.placement, targetReady]);
 
 	return (
 		<Dialog.Popup
