@@ -618,13 +618,11 @@ export function DfdCanvas() {
 				onReconnectStart={onReconnectStart}
 				onReconnectEnd={onReconnectEnd}
 				isValidConnection={isValidConnection}
-				onMoveEnd={(event, viewport) =>
-					setViewport(
-						viewport,
-						event === null &&
-							(initializingViewport.current || sameViewport(refittedViewport.current, viewport)),
-					)
-				}
+				onMoveEnd={(event, viewport) => {
+					const refitted = sameViewport(refittedViewport.current, viewport);
+					refittedViewport.current = null;
+					setViewport(viewport, event === null && (initializingViewport.current || refitted));
+				}}
 				onDragOver={onDragOver}
 				onDrop={onDrop}
 				onPaneClick={onPaneClick}
