@@ -57,3 +57,7 @@ Unit tests for the registry, native menu and toolbar; a browser spec that runs e
 ## Owner validation
 
 Open the palette, type "stride" and press Enter. In the desktop app, choose Help > Tours.
+
+## Change log
+
+2026-12-22 — The shared placement helper can leave a new component outside the visible canvas. Include #501 here so the library and command palette use the same fix. Center the first component, use free rows above and below existing items, then try adjacent columns. Keep components clear of boundary edges. Restore the graph on insertion and keep interview drafts. Hide Save, Fit view, Zoom and Select all when there is no model.
