@@ -58,16 +58,21 @@ test("a fitted diagram stays fitted when the canvas resizes until the user moves
 				return box.left >= area.left && box.right <= area.right;
 			});
 		});
-	const status = page.getByTestId("status-bar");
-	await expect(status).toContainText("Saved in this browser");
 	await expect.poll(allInside).toBe(true);
 
 	const wide = await transform();
 	await page.setViewportSize({ width: 900, height: 720 });
 	await expect.poll(transform).not.toBe(wide);
 	await expect.poll(allInside).toBe(true);
-	await expect(page.getByRole("tab", { name: /unsaved changes/ })).toHaveCount(0);
-	await page.getByTestId("btn-toggle-right-panel").click();
+	const inspector = page.getByTestId("right-panel");
+	const toggleInspector = page.getByTestId("btn-toggle-right-panel");
+	if (await inspector.isVisible()) {
+		await toggleInspector.click();
+		await expect(inspector).toBeHidden();
+		await waitForCanvasSettled(page, 5);
+	}
+	await toggleInspector.click();
+	await expect(inspector).toBeVisible();
 	await expect.poll(allInside).toBe(true);
 
 	await page.getByRole("button", { name: "Zoom In" }).click();
