@@ -179,7 +179,9 @@ test("1k workspace preserves model and layout across browser edits and MCP trans
 	await openDocument(page, path);
 	await expect(page.locator('[data-testid^="node-bulk-"]')).toHaveCount(996);
 	const canvas = page.locator(".react-flow");
-	await expect(canvas.locator(".react-flow__edge")).toHaveCount(fingerprint.flows);
+	await expect(canvas.locator(".react-flow__edge")).toHaveCount(
+		fingerprint.flows + (original.relationships?.length ?? 0),
+	);
 	await expect(canvas.locator(".react-flow__viewport")).toHaveCSS("will-change", "auto");
 	expect(
 		await canvas
