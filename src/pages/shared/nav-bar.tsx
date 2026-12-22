@@ -18,7 +18,7 @@ export function NavBar() {
 				<div className="flex items-center gap-6">
 					<Link
 						to="/about"
-						className="text-sm text-muted-foreground transition-colors hover:text-foreground"
+						className="text-sm text-muted-foreground transition-colors hover:text-foreground max-[22rem]:hidden"
 					>
 						About
 					</Link>

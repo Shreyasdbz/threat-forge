@@ -34,3 +34,14 @@ for (const width of [1440, 900, 390]) {
 		expect(new Set(edges).size, edges.join(", ")).toBe(1);
 	});
 }
+
+test("the header stays inside the page margins at 320px", async ({ page }) => {
+	await page.setViewportSize({ width: 320, height: 700 });
+	await page.goto("/");
+	const link = page.getByRole("navigation", { name: "Main" }).getByRole("link", {
+		name: "Open editor",
+	});
+	await expect(link).toBeVisible();
+	const box = await link.boundingBox();
+	expect((box?.x ?? 0) + (box?.width ?? 0)).toBeLessThanOrEqual(296);
+});
