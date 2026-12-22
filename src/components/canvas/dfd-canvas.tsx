@@ -17,7 +17,15 @@ import {
 } from "@xyflow/react";
 import "@xyflow/react/dist/style.css";
 import { Layers3, Map as MapIcon } from "lucide-react";
-import { type KeyboardEvent, useCallback, useEffect, useMemo, useRef, useState } from "react";
+import {
+	type KeyboardEvent,
+	useCallback,
+	useEffect,
+	useEffectEvent,
+	useMemo,
+	useRef,
+	useState,
+} from "react";
 import { Button } from "@/components/ui/button";
 import { isTauri } from "@/lib/platform";
 import { requestGraphDeletion } from "@/lib/request-graph-deletion";
@@ -58,6 +66,10 @@ const defaultEdgeOptions = {
 		height: 16,
 	},
 };
+
+function sameViewport(a: Viewport | null, b: Viewport) {
+	return a !== null && a.x === b.x && a.y === b.y && a.zoom === b.zoom;
+}
 
 function shouldKeepNativeContextMenu(target: EventTarget) {
 	return (
@@ -118,15 +130,34 @@ export function DfdCanvas() {
 	const canvasRef = useRef<HTMLDivElement>(null);
 	const initializingViewport = useRef(false);
 	const viewportActivation = useRef(0);
-	/** The viewport the last fit produced. The view still counts as fitted while it matches. */
-	const fittedViewport = useRef<Viewport | null>(null);
+	/** The last viewport set by a refit, which React Flow reports after the fit has settled. */
+	const refittedViewport = useRef<Viewport | null>(null);
 	const fitDiagram = useCallback(async () => {
 		const activation = viewportActivation.current;
 		await fitViewFn(fitOptions);
-		if (activation !== viewportActivation.current) return;
-		fittedViewport.current =
-			useCanvasStore.getState().nodes.length > 0 ? getReactFlowViewport() : null;
+		const canvas = canvasRef.current;
+		if (activation !== viewportActivation.current || !canvas) return;
+		const { clientWidth: width, clientHeight: height } = canvas;
+		useCanvasStore.setState(({ nodes }) => ({
+			fittedView: nodes.length > 0 ? { viewport: getReactFlowViewport(), width, height } : null,
+		}));
 	}, [fitViewFn, getReactFlowViewport]);
+
+	/** Refits after a size change, but only while the view is still exactly what the last fit set. */
+	const refitDiagram = useEffectEvent(async () => {
+		const fitted = useCanvasStore.getState().fittedView;
+		const canvas = canvasRef.current;
+		if (
+			initializingViewport.current ||
+			!fitted ||
+			!canvas ||
+			(fitted.width === canvas.clientWidth && fitted.height === canvas.clientHeight) ||
+			!sameViewport(fitted.viewport, getReactFlowViewport())
+		)
+			return;
+		await fitDiagram();
+		refittedViewport.current = getReactFlowViewport();
+	});
 
 	useEffect(() => {
 		const canvas = canvasRef.current;
@@ -134,30 +165,14 @@ export function DfdCanvas() {
 		let frame = 0;
 		const observer = new ResizeObserver(() => {
 			cancelAnimationFrame(frame);
-			frame = requestAnimationFrame(() => {
-				const fitted = fittedViewport.current;
-				const current = getReactFlowViewport();
-				if (
-					!fitted ||
-					initializingViewport.current ||
-					fitted.x !== current.x ||
-					fitted.y !== current.y ||
-					fitted.zoom !== current.zoom
-				)
-					return;
-				const activation = viewportActivation.current;
-				initializingViewport.current = true;
-				void fitDiagram().finally(() => {
-					if (activation === viewportActivation.current) initializingViewport.current = false;
-				});
-			});
+			frame = requestAnimationFrame(() => void refitDiagram());
 		});
 		observer.observe(canvas);
 		return () => {
 			observer.disconnect();
 			cancelAnimationFrame(frame);
 		};
-	}, [fitDiagram, getReactFlowViewport]);
+	}, []);
 
 	// Expose ReactFlow actions to the canvas instance store so keyboard shortcuts and document
 	// activation (viewport restore/flush on switch) can drive the mounted instance.
@@ -222,7 +237,6 @@ export function DfdCanvas() {
 		if (!initialSyncDone.current) {
 			initialSyncDone.current = true;
 			const activation = ++viewportActivation.current;
-			fittedViewport.current = null;
 			requestAnimationFrame(() => {
 				if (activation !== viewportActivation.current) return;
 				const { nodes, viewport } = useCanvasStore.getState();
@@ -234,7 +248,9 @@ export function DfdCanvas() {
 						? setReactFlowViewport(viewport)
 						: fitDiagram();
 				void Promise.resolve(initialMove).finally(() => {
-					if (activation === viewportActivation.current) initializingViewport.current = false;
+					if (activation !== viewportActivation.current) return;
+					initializingViewport.current = false;
+					void refitDiagram();
 				});
 			});
 		}
@@ -595,7 +611,11 @@ export function DfdCanvas() {
 				onReconnectEnd={onReconnectEnd}
 				isValidConnection={isValidConnection}
 				onMoveEnd={(event, viewport) =>
-					setViewport(viewport, event === null && initializingViewport.current)
+					setViewport(
+						viewport,
+						event === null &&
+							(initializingViewport.current || sameViewport(refittedViewport.current, viewport)),
+					)
 				}
 				onDragOver={onDragOver}
 				onDrop={onDrop}

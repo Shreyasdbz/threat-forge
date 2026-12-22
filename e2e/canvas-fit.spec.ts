@@ -83,4 +83,19 @@ test("a fitted diagram stays fitted when the canvas resizes until the user moves
 	await waitForCanvasSettled(page, 5);
 	await page.setViewportSize({ width: 800, height: 720 });
 	await expect.poll(allInside).toBe(true);
+
+	const documents = page.getByRole("tablist", { name: "Open documents" });
+	await page.setViewportSize({ width: 1280, height: 720 });
+	await waitForCanvasSettled(page, 5);
+	const fitted = await transform();
+	await page.getByTestId("btn-new-document").click();
+	await expect(nodes).toHaveCount(0);
+	await documents.getByRole("tab", { name: "Cloud Service" }).click();
+	await waitForCanvasSettled(page, 5);
+	expect(await transform()).toBe(fitted);
+	await documents.getByRole("tab").last().click();
+	await expect(nodes).toHaveCount(0);
+	await page.setViewportSize({ width: 800, height: 720 });
+	await documents.getByRole("tab", { name: "Cloud Service" }).click();
+	await expect.poll(allInside).toBe(true);
 });
