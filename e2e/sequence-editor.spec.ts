@@ -135,7 +135,9 @@ test("a diagram wider than its area scrolls by keyboard", async ({ page }) => {
 	await page.getByRole("combobox", { name: "Diagram view" }).selectOption("checkout-sequence");
 	const area = page.getByRole("region", { name: "Sequence diagram" });
 	await expect(area.getByRole("img")).toBeVisible();
-	await area.focus();
+	await page.getByRole("button", { name: "Guided interview" }).focus();
+	await page.keyboard.press("Tab");
+	await expect(area).toBeFocused();
 	await page.keyboard.press("ArrowRight");
 	await expect.poll(() => area.evaluate((element) => element.scrollLeft)).toBeGreaterThan(0);
 });
