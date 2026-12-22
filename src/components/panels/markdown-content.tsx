@@ -54,7 +54,12 @@ const components: Components = {
 		<td className="border border-border/50 px-2 py-1.5 [overflow-wrap:normal]">{children}</td>
 	),
 	a: ({ href, children }) => (
-		<a href={href} className="text-primary underline" target="_blank" rel="noopener noreferrer">
+		<a
+			href={href}
+			className="text-editor-accent underline"
+			target="_blank"
+			rel="noopener noreferrer"
+		>
 			{children}
 		</a>
 	),

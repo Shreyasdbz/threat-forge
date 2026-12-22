@@ -44,7 +44,7 @@ function ExpandableText({ text }: { text: string }) {
 			<button
 				type="button"
 				onClick={() => setExpanded((prev) => !prev)}
-				className="text-primary underline"
+				className="text-editor-accent underline"
 			>
 				{expanded ? "Show less" : "Show more"}
 			</button>
