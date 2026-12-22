@@ -240,6 +240,7 @@ test("model menu stays usable when encrypted storage is unavailable", async ({
 	await page.setViewportSize({ width: 800, height: 520 });
 	await page.goto("/app");
 	await createModel(page);
+	await page.getByTestId("btn-toggle-right-panel").click();
 	await page.getByTestId("tab-ai").click();
 	const panel = page.getByTestId("right-panel");
 	await expect(panel.getByTestId("key-storage-fault")).toContainText(KEY_STORAGE_UNREADABLE);
