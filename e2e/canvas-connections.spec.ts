@@ -390,7 +390,8 @@ ${workers}data_flows: []
 	await expect(targets.getByRole("menuitem", { name: "Worker" })).toHaveCount(14);
 	await expect(targets.getByRole("menuitem", { name: "Reminder" })).toHaveCount(0);
 	await page.keyboard.press("End");
-	const last = targets.getByRole("menuitem").last();
+	await expect(targets.getByRole("menuitem", { name: "Queue", exact: true })).toBeVisible();
+	const last = targets.getByRole("menuitem", { name: "Worker (worker-13)", exact: true });
 	await expect(last).toBeFocused();
 	await expect(last).toBeInViewport({ ratio: 1 });
 	await page.keyboard.press("Enter");
@@ -407,7 +408,26 @@ ${workers}data_flows: []
 	await page.keyboard.press("ControlOrMeta+z");
 	await expect(edges).toHaveCount(0);
 
+	const openTargets = async () => {
+		await queue.focus();
+		await page.keyboard.press("Shift+F10");
+		await actions.getByRole("menuitem", { name: "Connect to…" }).press("Enter");
+		await page.keyboard.press("End");
+	};
+	await page.getByTestId("palette-item-web-server").click();
+	await openTargets();
+	await expect(targets.getByRole("menuitem", { name: "Web Server" })).toBeFocused();
+	await page.keyboard.press("ControlOrMeta+z");
+	await expect(page.locator(".react-flow__node").getByText("Web Server")).toHaveCount(0);
+	await page.keyboard.press("Enter");
+	await expect(targets).toBeHidden();
+	await expect(edges).toHaveCount(0);
+
+	await openTargets();
 	await page.keyboard.press("ControlOrMeta+Shift+l");
+	await page.keyboard.press("Enter");
+	await expect(targets).toBeHidden();
+	await expect(edges).toHaveCount(0);
 	await queue.click({ button: "right" });
 	await expect(actions.getByRole("menuitem", { name: "Edit" })).toBeVisible();
 	await expect(actions.getByRole("menuitem", { name: "Connect to…" })).toHaveCount(0);
