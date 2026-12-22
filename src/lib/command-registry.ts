@@ -170,7 +170,7 @@ export function buildCommands(deps: {
 		},
 		{
 			id: "navigate:ai",
-			label: "View AI",
+			label: "View AI chat",
 			category: "navigate",
 			shortcut: fmt("\u2318L", "Ctrl+L"),
 			action: () => useUiStore.getState().openRightPanel("ai"),
