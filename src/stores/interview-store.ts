@@ -21,8 +21,8 @@ interface InterviewState {
 }
 
 /** Whether starting the interview picks up earlier answers. */
-export function isResumable({ draft, applied }: Pick<InterviewState, "draft" | "applied">) {
-	return !!draft || applied;
+export function isResumable({ draft }: Pick<InterviewState, "draft">) {
+	return draft !== null;
 }
 
 export function createInterviewStore() {
@@ -45,7 +45,7 @@ export function createInterviewStore() {
 						},
 			),
 		update: (update) => set((state) => (state.draft ? { draft: update(state.draft) } : state)),
-		hide: () => set({ visible: false }),
+		hide: () => set({ visible: false, applied: false }),
 		complete: () => set({ draft: null, visible: true, applied: true }),
 		discard: () => set({ draft: null, visible: false, applied: false }),
 	}));
