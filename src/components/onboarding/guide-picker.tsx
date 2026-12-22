@@ -12,10 +12,7 @@ export function GuidePicker({ onClose }: { onClose: () => void }) {
 	const resetGuide = useOnboardingStore((s) => s.resetGuide);
 
 	const handleStart = (guideId: string) => {
-		const isCompleted = completedGuideIds.includes(guideId);
-		if (isCompleted) {
-			resetGuide(guideId);
-		}
+		resetGuide(guideId);
 		startGuide(guideId);
 		onClose();
 	};

@@ -76,6 +76,29 @@ test("tours contains focus and restores it on Escape", async ({ page }) => {
 	await expect(trigger).toBeFocused();
 });
 
+for (const ending of ["skipped", "completed"] as const) {
+	test(`a ${ending} tour starts again from Tours`, async ({ page }) => {
+		await page.addInitScript(() => localStorage.removeItem("threatforge-onboarding"));
+		await page.goto("/app");
+		const tooltip = page.getByTestId("guide-tooltip");
+		const start = async () => {
+			await page.getByTestId("btn-guide-picker").click();
+			await page
+				.getByRole("dialog", { name: "Tours" })
+				.getByRole("button", { name: /^Welcome/ })
+				.click();
+			await expect(tooltip).toBeVisible();
+		};
+		await start();
+		if (ending === "skipped") await page.keyboard.press("Escape");
+		else
+			while (await tooltip.isVisible())
+				await tooltip.getByRole("button", { name: /Next|Done/ }).click();
+		await expect(tooltip).toBeHidden();
+		await start();
+	});
+}
+
 for (const colorScheme of ["light", "dark"] as const) {
 	test.describe(`Delete contrast in ${colorScheme}`, () => {
 		test.use({ colorScheme });
