@@ -34,7 +34,7 @@ Both panels dock from 768 px. Measured with Cloud Service and default panel widt
 
 ### 1. Record which panel was opened last
 
-- **Behavior:** Opening a panel makes it the one shown in a medium window. Toggling the panel already shown closes it, and the other returns if it is still open. Toggling a panel hidden by the other shows it. Choosing an inspector tab counts as opening the inspector, so narrowing the window does not hide a tab in use.
+- **Behavior:** Opening a panel makes it the one shown in a medium window. Toggling the panel already shown closes it, and the other returns if it is still open. Toggling a panel hidden by the other shows it. Choosing an inspector tab or following a link inside the inspector counts as opening the inspector, so narrowing the window does not hide a tab in use.
 - **Files:** `src/stores/ui-store.ts`, `src/components/layout/app-layout.tsx`, `src/components/panels/right-panel.tsx`
 - **Targeted verification:** Store tests for each width range; browser tests at 768, 900, 1279 and 1280 px.
 
@@ -64,3 +64,4 @@ At 900 px, add a component, select it, open the inspector and return to the libr
 |------|--------|---------------------|
 | 2026-12-22 | Initial plan | Measurements above |
 | 2026-12-22 | Move the upper limit from 1024 px to 1280 px | With a 1024 px limit, fit zoom fell from 68% at 900 px to 48% at 1024 px. At 1280 px both panels leave 736 px and 74% |
+| 2026-12-22 | Reveal the panel a guided tour points at, and count inspector links as opening it | Automated review found tours with hidden targets, and links that lost the docked panel after narrowing |

@@ -11,14 +11,14 @@ export function ThreatLink({
 	severity: string;
 }) {
 	const setSelectedThreat = useModelStore((s) => s.setSelectedThreat);
-	const setRightPanelTab = useUiStore((s) => s.setRightPanelTab);
+	const openRightPanel = useUiStore((s) => s.openRightPanel);
 
 	return (
 		<button
 			type="button"
 			onClick={() => {
 				setSelectedThreat(threatId);
-				setRightPanelTab("threats");
+				openRightPanel("threats");
 			}}
 			className="flex items-center justify-between rounded px-1.5 py-1 text-editor-caption hover:bg-accent transition-colors text-left"
 		>

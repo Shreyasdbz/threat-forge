@@ -22,7 +22,7 @@ const FONT_SIZE_OPTIONS = [12, 14, 16, 20, 24, 32, 48];
 export function ElementProperties({ elementId }: { elementId: string }) {
 	const model = useModelStore((s) => s.model);
 	const updateElement = useModelStore((s) => s.updateElement);
-	const setTab = useUiStore((s) => s.setRightPanelTab);
+	const openTab = useUiStore((s) => s.openRightPanel);
 
 	// Read current colors from canvas node data (must be before early return for hooks rules)
 	const node = useCanvasStore((s) => s.nodes.find((n) => n.id === elementId));
@@ -182,7 +182,7 @@ export function ElementProperties({ elementId }: { elementId: string }) {
 					<button
 						type="button"
 						className="min-h-11 w-full rounded-b-editor-panel px-3 text-left text-editor-footnote text-editor-accent hover:bg-editor-hover"
-						onClick={() => setTab("architecture")}
+						onClick={() => openTab("architecture")}
 					>
 						Browse layers and groups
 					</button>
