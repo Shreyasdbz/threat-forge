@@ -12,6 +12,9 @@ import type {
 	ThreatModel,
 } from "@/types/threat-model";
 
+/** The drawing's text is 13 to 14 px at full size. */
+const MIN_SCALE = 0.7;
+
 interface SequenceEditorProps {
 	diagram: SequenceDiagram;
 	model: ThreatModel;
@@ -94,6 +97,7 @@ export function SequenceEditor({
 							))}
 						</ol>
 						<NativeSelect
+							data-sequence-add
 							className="mt-2"
 							aria-label="Add lifeline"
 							value=""
@@ -160,6 +164,7 @@ export function SequenceEditor({
 							))}
 						</ol>
 						<Button
+							data-sequence-add
 							className="mt-2"
 							variant="outline"
 							size="sm"
@@ -204,7 +209,9 @@ function SequenceDrawing({ diagram, model }: { diagram: SequenceDiagram; model: 
 					src={image.url}
 					width={image.width}
 					alt={`Diagram of ${diagram.name}`}
-					className="m-auto max-w-none shrink-0 dark:hue-rotate-180 dark:invert-90"
+					// Shrinks to fit until its text would be too small to read, then scrolls.
+					style={{ maxWidth: `max(100%, ${image.width * MIN_SCALE}px)` }}
+					className="m-auto h-auto shrink-0 dark:hue-rotate-180 dark:invert-90"
 				/>
 			) : (
 				<p
@@ -376,6 +383,27 @@ function RowActions({
 	onRemove: () => void;
 	removeDisabled?: boolean;
 }) {
+	/** Moving a row to either end disables the button that moved it, so its opposite takes focus. */
+	const move = (button: HTMLButtonElement, offset: -1 | 1) => {
+		onMove(offset);
+		requestAnimationFrame(() => {
+			const next = button.disabled
+				? button.parentElement?.querySelector<HTMLElement>("button:enabled")
+				: button;
+			next?.focus();
+		});
+	};
+	/** Removing a row removes this button, so the next row's takes focus, or the Add control. */
+	const remove = (button: HTMLButtonElement) => {
+		const row = button.closest("li");
+		const neighbor = row?.nextElementSibling ?? row?.previousElementSibling;
+		const add = button.closest("section")?.querySelector<HTMLElement>("[data-sequence-add]");
+		onRemove();
+		requestAnimationFrame(() => {
+			const next = neighbor?.querySelector<HTMLElement>("[data-sequence-remove]:enabled") ?? add;
+			next?.focus();
+		});
+	};
 	return (
 		<div
 			className={`col-start-2 flex flex-wrap gap-1 @min-[42rem]/sequence:col-start-auto ${className}`}
@@ -385,7 +413,7 @@ function RowActions({
 				size="sm"
 				aria-label={`Move ${label} up`}
 				disabled={index === 0}
-				onClick={() => onMove(-1)}
+				onClick={(event) => move(event.currentTarget, -1)}
 			>
 				↑
 			</Button>
@@ -394,16 +422,17 @@ function RowActions({
 				size="sm"
 				aria-label={`Move ${label} down`}
 				disabled={index === size - 1}
-				onClick={() => onMove(1)}
+				onClick={(event) => move(event.currentTarget, 1)}
 			>
 				↓
 			</Button>
 			<Button
+				data-sequence-remove
 				variant="ghost"
 				size="sm"
 				aria-label={`Remove ${label}`}
 				disabled={removeDisabled}
-				onClick={onRemove}
+				onClick={(event) => remove(event.currentTarget)}
 			>
 				Remove
 			</Button>
