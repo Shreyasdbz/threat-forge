@@ -44,6 +44,15 @@ export function GuideProvider() {
 	}, [step]);
 	const targetReady = revealedTarget === targetSelector;
 
+	useLayoutEffect(() => {
+		if (!targetReady || !targetSelector) return;
+		document.querySelector(targetSelector)?.scrollIntoView?.({
+			block: "nearest",
+			inline: "nearest",
+			behavior: "instant",
+		});
+	}, [targetReady, targetSelector]);
+
 	if (!activeGuide || !step) return null;
 
 	return (

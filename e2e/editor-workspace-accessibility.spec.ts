@@ -343,6 +343,37 @@ for (const width of [1440, 900, 390]) {
 	});
 }
 
+test("the STRIDE tour reveals its button in a scrolled inspector", async ({ page }) => {
+	await page.setViewportSize({ width: 1280, height: 600 });
+	await page.goto("/app");
+	await openDocument(page, fixture);
+	await page.getByTestId("tab-threats").click();
+	await page.getByTestId("btn-stride-analyze").click();
+	const run = page.getByTestId("btn-stride-analyze");
+	await page
+		.getByRole("list", { name: "Findings" })
+		.getByRole("listitem")
+		.last()
+		.scrollIntoViewIfNeeded();
+	await expect(run).not.toBeInViewport();
+	await page.getByTestId("btn-guide-picker").click();
+	await page
+		.getByRole("dialog", { name: "Tours" })
+		.getByRole("button", { name: /STRIDE/ })
+		.click();
+	await page.getByTestId("guide-tooltip").getByRole("button", { name: "Next" }).click();
+	await expect(run).toBeInViewport({ ratio: 1 });
+	await expect
+		.poll(async () => {
+			const hole = await page.getByTestId("guide-highlight").boundingBox();
+			const box = await run.boundingBox();
+			return (
+				!!hole && !!box && Math.abs(hole.x + 8 - box.x) < 1 && Math.abs(hole.y + 8 - box.y) < 1
+			);
+		})
+		.toBe(true);
+});
+
 test("following an inspector link keeps the inspector docked after narrowing", async ({ page }) => {
 	await page.setViewportSize({ width: 1280, height: 700 });
 	await page.goto("/app");

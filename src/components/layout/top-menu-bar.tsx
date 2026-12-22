@@ -19,7 +19,11 @@ import { useStore } from "zustand";
 import { Button } from "@/components/ui/button";
 import { useFileOperations } from "@/hooks/use-file-operations";
 import { documentDisplayTitle } from "@/lib/document-display-title";
-import { exportActiveDiagram, presentActiveDiagram } from "@/lib/export/active-diagram";
+import {
+	exportActiveDiagram,
+	presentActiveDiagram,
+	retireDiagramExports,
+} from "@/lib/export/active-diagram";
 import { newModelShortcutKeys } from "@/lib/new-model-shortcut";
 import { requestGraphDeletion } from "@/lib/request-graph-deletion";
 import { showingSequence } from "@/lib/sequence-views";
@@ -71,7 +75,10 @@ export function TopMenuBar() {
 
 	// Leaving the editor closes these, so they are not waiting when the user returns.
 	useEffect(
-		() => () => useUiStore.setState({ toursOpen: false, presentation: null, actionErrors: [] }),
+		() => () => {
+			retireDiagramExports();
+			useUiStore.setState({ toursOpen: false, presentation: null, actionErrors: [] });
+		},
 		[],
 	);
 
