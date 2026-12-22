@@ -880,7 +880,8 @@ export function createCanvasStore(deps: CanvasStoreDeps): StoreApi<CanvasState> 
 				const match = e.id.match(/-(\d+)$/);
 				return match ? Math.max(max, Number.parseInt(match[1], 10)) : max;
 			}, 0);
-			const maxFlowNum = model.data_flows.reduce((max, f) => {
+			// Relationships share the edge ID space with data flows.
+			const maxFlowNum = [...model.data_flows, ...(model.relationships ?? [])].reduce((max, f) => {
 				const match = f.id.match(/-(\d+)$/);
 				return match ? Math.max(max, Number.parseInt(match[1], 10)) : max;
 			}, 0);
