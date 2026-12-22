@@ -60,6 +60,8 @@ interface UiState extends ThemeState {
 	/** Current right panel tab */
 	rightPanelTab: RightPanelTab;
 	compactPanel: "library" | "inspector" | null;
+	/** Panel shown when both are open but the window only has room to dock one */
+	preferredPanel: "library" | "inspector";
 	/** Whether the canvas is locked (prevents editing) */
 	canvasLocked: boolean;
 	/** Whether the command palette (Cmd+K) is open */
@@ -165,6 +167,7 @@ function applyCurrentTheme(state: ThemeState): void {
 const initialTheme = loadPersistedTheme();
 const initialPanelWidths = loadPersistedPanelWidths();
 const isCompactEditor = () => window.matchMedia?.("(width < 48rem)").matches ?? false;
+const docksOnePanel = () => window.matchMedia?.("(width < 80rem)").matches ?? false;
 
 export const useUiStore = create<UiState>((set, get) => ({
 	leftPanelOpen: true,
@@ -173,6 +176,7 @@ export const useUiStore = create<UiState>((set, get) => ({
 	rightPanelWidth: initialPanelWidths.right,
 	rightPanelTab: "properties",
 	compactPanel: null,
+	preferredPanel: "library",
 	canvasLocked: false,
 	commandPaletteOpen: false,
 	keyboardShortcutsDialogOpen: false,
@@ -181,22 +185,27 @@ export const useUiStore = create<UiState>((set, get) => ({
 	darkPresetId: initialTheme.darkPresetId,
 
 	toggleLeftPanel: () =>
-		set((state) =>
-			isCompactEditor()
-				? { compactPanel: state.compactPanel === "library" ? null : "library" }
-				: { leftPanelOpen: !state.leftPanelOpen },
-		),
+		set((state) => {
+			if (isCompactEditor())
+				return { compactPanel: state.compactPanel === "library" ? null : "library" };
+			const covered =
+				docksOnePanel() && state.rightPanelOpen && state.preferredPanel === "inspector";
+			const open = !state.leftPanelOpen || covered;
+			return { leftPanelOpen: open, ...(open && { preferredPanel: "library" }) };
+		}),
 	toggleRightPanel: () =>
-		set((state) =>
-			isCompactEditor()
-				? { compactPanel: state.compactPanel === "inspector" ? null : "inspector" }
-				: { rightPanelOpen: !state.rightPanelOpen },
-		),
+		set((state) => {
+			if (isCompactEditor())
+				return { compactPanel: state.compactPanel === "inspector" ? null : "inspector" };
+			const covered = docksOnePanel() && state.leftPanelOpen && state.preferredPanel === "library";
+			const open = !state.rightPanelOpen || covered;
+			return { rightPanelOpen: open, ...(open && { preferredPanel: "inspector" }) };
+		}),
 	openRightPanel: (rightPanelTab) =>
 		set(
 			isCompactEditor()
 				? { compactPanel: "inspector", rightPanelTab }
-				: { rightPanelOpen: true, rightPanelTab },
+				: { rightPanelOpen: true, preferredPanel: "inspector", rightPanelTab },
 		),
 	setRightPanelTab: (tab) => set({ rightPanelTab: tab }),
 	setLeftPanelWidth: (width) => {

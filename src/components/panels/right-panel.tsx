@@ -17,7 +17,7 @@ const tabs = [
 
 export function RightPanel() {
 	const selected = useUiStore((s) => s.rightPanelTab);
-	const setTab = useUiStore((s) => s.setRightPanelTab);
+	const openTab = useUiStore((s) => s.openRightPanel);
 	const threatCount = useModelStore((s) => s.model?.threats.length ?? 0);
 	const [focusInTabs, setFocusInTabs] = useState(false);
 	return (
@@ -26,7 +26,7 @@ export function RightPanel() {
 			value={selected}
 			onValueChange={(value) => {
 				const tab = tabs.find(({ id }) => id === value);
-				if (tab) setTab(tab.id);
+				if (tab) openTab(tab.id);
 			}}
 			className="flex h-full min-h-0 flex-col gap-0"
 		>
