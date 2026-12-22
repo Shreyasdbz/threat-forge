@@ -104,7 +104,9 @@ test.describe("Canvas Visual Regression", () => {
 		const nodes = page.locator("[data-testid^='node-']");
 		const first = await nodes.nth(0).boundingBox();
 		const second = await nodes.nth(1).boundingBox();
-		expect(first && second && second.y >= first.y + first.height).toBe(true);
+		if (!first || !second) throw new Error("Both components must be visible");
+		// With no space below the web server, the database uses the free row above the boundary.
+		expect(second.y + second.height).toBeLessThanOrEqual(first.y);
 
 		const canvas = page.locator(".react-flow");
 		await expect(canvas).toHaveScreenshot("canvas-elements-with-boundary.png", {
