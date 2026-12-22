@@ -1,4 +1,4 @@
-import { readFile } from "node:fs/promises";
+import { readFile, writeFile } from "node:fs/promises";
 import { expect, suppressFirstRunOverlays, test, waitForCanvasSettled } from "./fixtures";
 import { clickElementByName, openDocument, saveDocument } from "./support/interactions";
 
@@ -15,6 +15,12 @@ test("keyboard Save commits the focused sequence label", async ({ page }, testIn
 		page.waitForEvent("download"),
 		label.press("ControlOrMeta+s"),
 	]);
+	await expect(label).toBeFocused();
+	await page.keyboard.type(" now");
+	await expect(label).toHaveValue("Submit payment now");
+	await page.keyboard.press("Enter");
+	await page.keyboard.press("ControlOrMeta+z");
+	await expect(label).toHaveValue("Submit payment");
 	const path = testInfo.outputPath("keyboard-save.thf");
 	await download.saveAs(path);
 	await openDocument(page, path);
@@ -244,9 +250,11 @@ test("the drawing shrinks to fit its area", async ({ page }) => {
 	const size = await drawing.evaluate((image: HTMLImageElement) => ({
 		natural: image.naturalWidth / image.naturalHeight,
 		shown: image.clientWidth / image.clientHeight,
-		shrunk: image.clientWidth < image.naturalWidth,
+		width: image.clientWidth,
+		naturalWidth: image.naturalWidth,
 	}));
-	expect(size.shrunk).toBe(true);
+	expect(size.width).toBeLessThan(size.naturalWidth);
+	expect(size.width).toBe(await area.evaluate((element) => element.clientWidth));
 	expect(size.shown).toBeCloseTo(size.natural, 1);
 	expect(await area.evaluate((element) => element.scrollWidth - element.clientWidth)).toBe(0);
 });
@@ -273,6 +281,25 @@ test("moving and removing rows by keyboard keeps focus in the list", async ({ pa
 	await expect(button("Remove Orders Browser")).toBeFocused();
 	await page.keyboard.press("Enter");
 	await expect(lifeline).toBeFocused();
+});
+
+test("removing a legacy note keeps focus when Add lifeline is disabled", async ({
+	page,
+}, testInfo) => {
+	const file = (await readFile("tests/fixtures/thf/v1.1-sequence.thf", "utf8"))
+		.replace("data_flows:", "  - id: note\n    type: text\n    name: Note\ndata_flows:")
+		.replace(
+			"      messages:",
+			"        - id: legacy\n          element_id: note\n      messages:",
+		);
+	const path = testInfo.outputPath("legacy-note.thf");
+	await writeFile(path, file);
+	await page.goto("/app");
+	await openDocument(page, path);
+	await page.getByRole("combobox", { name: "Diagram view" }).selectOption("checkout-sequence");
+	await page.getByRole("button", { name: "Remove Note" }).press("Enter");
+	await expect(page.getByRole("combobox", { name: "Add lifeline" })).toBeDisabled();
+	await expect(page.getByRole("button", { name: "Move Checkout up" })).toBeFocused();
 });
 
 test("new sequences get their own names and don't offer text notes as lifelines", async ({

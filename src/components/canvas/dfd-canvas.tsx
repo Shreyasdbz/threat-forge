@@ -399,18 +399,18 @@ export function DfdCanvas() {
 		setContextMenu(null);
 	}, []);
 
-	const onNodeClick = useCallback((_event: React.MouseEvent, node: DfdNode) => {
+	const onNodeClick = useCallback((event: React.MouseEvent, node: DfdNode) => {
 		if (node.type === "architectureGroup") return;
-		if (node.data.isBoundary) {
-			useModelStore.getState().setSelectedBoundary(node.id);
-		} else {
-			useModelStore.getState().setSelectedElement(node.id);
+		// React Flow has already applied Shift-click, including deselection.
+		if (!event.shiftKey) {
+			if (node.data.isBoundary) useModelStore.getState().setSelectedBoundary(node.id);
+			else useModelStore.getState().setSelectedElement(node.id);
 		}
 		useUiStore.getState().setRightPanelTab("properties");
 	}, []);
 
-	const onEdgeClick = useCallback((_event: React.MouseEvent, edge: DfdEdge) => {
-		useModelStore.getState().setSelectedEdge(edge.id);
+	const onEdgeClick = useCallback((event: React.MouseEvent, edge: DfdEdge) => {
+		if (!event.shiftKey) useModelStore.getState().setSelectedEdge(edge.id);
 		useUiStore.getState().setRightPanelTab("properties");
 	}, []);
 
@@ -518,7 +518,7 @@ export function DfdCanvas() {
 		}
 
 		// Select the clone (the "copy" at the drop position)
-		useModelStore.getState().setSelectedElement(info.cloneId);
+		store.selectOnly({ nodeId: info.cloneId });
 	}, []);
 
 	const onNodeContextMenu = useCallback((event: React.MouseEvent, node: DfdNode) => {
@@ -595,7 +595,7 @@ export function DfdCanvas() {
 					? undefined
 					: () => setContextMenu({ ...contextMenu, connecting: true }),
 				onEditProperties: () => {
-					useModelStore.getState().setSelectedElement(contextMenu.nodeId ?? null);
+					useCanvasStore.getState().selectOnly({ nodeId });
 					showInspector("properties");
 				},
 				onDelete: () => {
@@ -605,16 +605,17 @@ export function DfdCanvas() {
 					if (contextMenu.nodeId) duplicateElement(contextMenu.nodeId);
 				},
 				onViewThreats: () => {
-					useModelStore.getState().setSelectedElement(contextMenu.nodeId ?? null);
+					useCanvasStore.getState().selectOnly({ nodeId });
 					showInspector("threats");
 				},
 				isTextAnnotation: node?.type === "textAnnotation",
 			});
 		}
 		if (contextMenu.edgeId) {
+			const { edgeId } = contextMenu;
 			return buildEdgeMenuItems({
 				onEditProperties: () => {
-					useModelStore.getState().setSelectedEdge(contextMenu.edgeId ?? null);
+					useCanvasStore.getState().selectOnly({ edgeId });
 					showInspector("properties");
 				},
 				onDelete: () => {
@@ -713,7 +714,6 @@ export function DfdCanvas() {
 				deleteKeyCode={null}
 				nodesDraggable={!canvasLocked}
 				nodesConnectable={!canvasLocked}
-				elementsSelectable={!canvasLocked}
 				className={
 					isTauri() && navigator.platform.startsWith("Linux")
 						? "bg-editor-canvas desktop-linux-canvas"

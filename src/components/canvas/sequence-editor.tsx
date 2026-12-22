@@ -1,4 +1,4 @@
-import { type ReactNode, useId, useLayoutEffect } from "react";
+import { type ReactNode, useId, useLayoutEffect, useRef } from "react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { NativeSelect } from "@/components/ui/native-select";
@@ -65,7 +65,7 @@ export function SequenceEditor({
 						</Button>
 					</header>
 					<section aria-labelledby="sequence-lifelines">
-						<h2 id="sequence-lifelines" className="mb-2 text-editor-headline">
+						<h2 tabIndex={-1} id="sequence-lifelines" className="mb-2 text-editor-headline">
 							Lifelines
 						</h2>
 						<ol className="divide-y divide-editor-line border-y border-editor-line">
@@ -338,18 +338,20 @@ function CommitInput({
 }) {
 	const { pendingDrafts } = useActiveStores();
 	const draftId = useId();
-	useLayoutEffect(
-		() => () => {
+	const input = useRef<HTMLInputElement>(null);
+	// Apply undo and redo without replacing the field that Save just refocused.
+	useLayoutEffect(() => {
+		if (input.current && input.current.value !== value) input.current.value = value;
+		return () => {
 			pendingDrafts.delete(draftId);
-		},
-		[draftId, pendingDrafts],
-	);
+		};
+	}, [value, draftId, pendingDrafts]);
 	return (
 		<Input
 			id={id}
 			className="h-editor-control rounded-editor-control"
 			data-commit-on-save
-			key={value}
+			ref={input}
 			defaultValue={value}
 			onChange={(event) => {
 				if (event.target.value === value) pendingDrafts.delete(draftId);
@@ -393,14 +395,18 @@ function RowActions({
 			next?.focus();
 		});
 	};
-	/** Removing a row removes this button, so the next row's takes focus, or the Add control. */
+	/** A legacy text lifeline can leave both Remove and Add disabled. */
 	const remove = (button: HTMLButtonElement) => {
 		const row = button.closest("li");
 		const neighbor = row?.nextElementSibling ?? row?.previousElementSibling;
-		const add = button.closest("section")?.querySelector<HTMLElement>("[data-sequence-add]");
+		const section = button.closest("section");
 		onRemove();
 		requestAnimationFrame(() => {
-			const next = neighbor?.querySelector<HTMLElement>("[data-sequence-remove]:enabled") ?? add;
+			const next =
+				neighbor?.querySelector<HTMLElement>("[data-sequence-remove]:enabled") ??
+				section?.querySelector<HTMLElement>("[data-sequence-add]:enabled") ??
+				neighbor?.querySelector<HTMLElement>("button:enabled") ??
+				section?.querySelector("h2");
 			next?.focus();
 		});
 	};
