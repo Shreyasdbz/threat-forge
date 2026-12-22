@@ -261,7 +261,8 @@ export function DfdCanvas() {
 				const hasSavedViewport = useModelStore.getState().model?.diagrams[0]?.viewport;
 				initializingViewport.current = true;
 				const initialMove =
-					(hadPendingLayout && hasSavedViewport) || (nodes.length > 0 && (viewportShown || !isDefaultViewport))
+					(hadPendingLayout && hasSavedViewport) ||
+					(nodes.length > 0 && (viewportShown || !isDefaultViewport))
 						? setReactFlowViewport(viewport)
 						: fitDiagram();
 				void Promise.resolve(initialMove).finally(() => {
