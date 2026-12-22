@@ -17,7 +17,7 @@ import {
 	type Viewport,
 } from "@xyflow/react";
 import "@xyflow/react/dist/style.css";
-import { Layers3, Map as MapIcon } from "lucide-react";
+import { Layers3, Lock, LockOpen, Map as MapIcon } from "lucide-react";
 import {
 	type KeyboardEvent,
 	useCallback,
@@ -726,11 +726,24 @@ export function DfdCanvas() {
 				/>
 				<Controls
 					position="bottom-left"
+					showInteractive={false}
 					fitViewOptions={fitOptions}
 					onFitView={() => void fitDiagram()}
 					orientation="horizontal"
 					className="m-4! overflow-hidden rounded-editor-control! border! border-editor-outline! bg-editor-surface! shadow-none! [&>button]:size-7! [&>button]:border-editor-line! [&>button]:bg-editor-surface! [&>button]:text-editor-secondary-label! [&>button:focus-visible]:-outline-offset-2! [&>button:hover]:bg-editor-hover!"
 				>
+					<ControlButton
+						aria-label="Lock canvas"
+						title={canvasLocked ? "Unlock canvas" : "Lock canvas"}
+						aria-pressed={canvasLocked}
+						onClick={() => useUiStore.getState().toggleCanvasLock()}
+					>
+						{canvasLocked ? (
+							<Lock className="size-4" aria-hidden="true" />
+						) : (
+							<LockOpen className="size-4" aria-hidden="true" />
+						)}
+					</ControlButton>
 					<ControlButton
 						aria-label="Show minimap"
 						title={minimapVisible ? "Hide minimap" : "Show minimap"}

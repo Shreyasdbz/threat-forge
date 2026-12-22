@@ -9,6 +9,7 @@ import { useDocumentRegistry } from "@/stores/document-registry";
 import { useActiveStores } from "@/stores/document-stores";
 import { isResumable } from "@/stores/interview-store";
 import { useModelStore } from "@/stores/model-store";
+import { useUiStore } from "@/stores/ui-store";
 import type { DocumentId } from "@/types/document";
 
 interface CommandPaletteProps {
@@ -45,6 +46,7 @@ export function CommandPalette({ open, onClose, onRecoverWorkspace }: CommandPal
 	} = useFileOperations();
 	const flow = useReactFlow();
 	const hasModel = useModelStore((s) => s.model !== null);
+	const canvasLocked = useUiStore((s) => s.canvasLocked);
 	const openDocumentIds = useDocumentRegistry((s) => s.openDocumentIds);
 	const documents = useDocumentRegistry((s) => s.documents);
 
@@ -83,6 +85,7 @@ export function CommandPalette({ open, onClose, onRecoverWorkspace }: CommandPal
 				exportAsHtml: () => void exportAsHtml(),
 				exportAsMarkdown: () => void exportAsMarkdown(),
 				hasModel,
+				canvasLocked,
 				resumableInterview,
 				getComponentPosition: () => getComponentPosition(flow),
 				closeDocument: () => void closeModel(),
@@ -101,6 +104,7 @@ export function CommandPalette({ open, onClose, onRecoverWorkspace }: CommandPal
 			exportAsHtml,
 			exportAsMarkdown,
 			hasModel,
+			canvasLocked,
 			resumableInterview,
 			flow,
 			closeModel,

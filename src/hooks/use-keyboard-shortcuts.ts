@@ -106,10 +106,10 @@ export function useKeyboardShortcuts() {
 						const dx = e.key === "ArrowRight" ? gridSize : e.key === "ArrowLeft" ? -gridSize : 0;
 						const dy = e.key === "ArrowDown" ? gridSize : e.key === "ArrowUp" ? -gridSize : 0;
 						const hasSelection = useCanvasStore.getState().nodes.some((n) => n.selected);
-						if (hasSelection) {
+						if (hasSelection && !useUiStore.getState().canvasLocked) {
 							useCanvasStore.getState().nudgeSelected(dx, dy);
 						} else {
-							// Pan canvas when nothing is selected
+							// Pan when nothing can move
 							useCanvasInstanceStore.getState().rfPanBy?.({ x: -dx, y: -dy });
 						}
 						return;

@@ -432,3 +432,42 @@ ${workers}data_flows: []
 	await expect(actions.getByRole("menuitem", { name: "Edit" })).toBeVisible();
 	await expect(actions.getByRole("menuitem", { name: "Connect to…" })).toHaveCount(0);
 });
+
+test("the padlock, the command and the shortcut share one lock", async ({ page }) => {
+	await page.goto("/app");
+	await createModel(page);
+	await addPaletteItem(page, "palette-item-web-server");
+	const lock = page.getByRole("button", { name: "Lock canvas" });
+	const component = page.locator(".react-flow__node");
+	const connect = page.getByRole("menuitem", { name: "Connect to…" });
+	const command = async (name: string) => {
+		await page.keyboard.press("ControlOrMeta+k");
+		await page.getByTestId("command-palette").getByRole("textbox").fill(name);
+		await page.keyboard.press("Enter");
+	};
+
+	await component.click();
+	const position = () => component.evaluate((element) => element.style.transform);
+	const start = await position();
+	await lock.click();
+	await expect(lock).toHaveAttribute("aria-pressed", "true");
+	await component.focus();
+	await page.keyboard.press("ArrowRight");
+	await expect(component).toHaveClass(/selected/);
+	expect(await position()).toBe(start);
+	await component.click({ button: "right" });
+	await expect(page.getByRole("menuitem", { name: "Edit" })).toBeVisible();
+	await expect(connect).toHaveCount(0);
+	await page.keyboard.press("Escape");
+
+	await page.keyboard.press("ControlOrMeta+Shift+l");
+	await expect(lock).toHaveAttribute("aria-pressed", "false");
+	await component.click({ button: "right" });
+	await expect(connect).toBeVisible();
+	await page.keyboard.press("Escape");
+
+	await command("Lock canvas");
+	await expect(lock).toHaveAttribute("aria-pressed", "true");
+	await command("Unlock canvas");
+	await expect(lock).toHaveAttribute("aria-pressed", "false");
+});
