@@ -1,9 +1,10 @@
-import { type ReactNode, useId } from "react";
+import { type ReactNode, useId, useLayoutEffect } from "react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { NativeSelect } from "@/components/ui/native-select";
 import { useDiagramImage } from "@/hooks/use-diagram-image";
 import { moveSequenceRow, nextSequenceId, type SequenceDiagram } from "@/lib/sequence-views";
+import { useActiveStores } from "@/stores/document-stores";
 import type {
 	SequenceMessage,
 	SequenceParticipant,
@@ -332,6 +333,14 @@ function CommitInput({
 	value: string;
 	onCommit: (value: string) => void;
 }) {
+	const { pendingDrafts } = useActiveStores();
+	const draftId = useId();
+	useLayoutEffect(
+		() => () => {
+			pendingDrafts.delete(draftId);
+		},
+		[draftId, pendingDrafts],
+	);
 	return (
 		<Input
 			id={id}
@@ -339,7 +348,12 @@ function CommitInput({
 			data-sequence-draft
 			key={value}
 			defaultValue={value}
+			onChange={(event) => {
+				if (event.target.value === value) pendingDrafts.delete(draftId);
+				else pendingDrafts.add(draftId);
+			}}
 			onBlur={(event) => {
+				pendingDrafts.delete(draftId);
 				if (event.target.value !== value) onCommit(event.target.value);
 			}}
 			onKeyDown={(event) => {
