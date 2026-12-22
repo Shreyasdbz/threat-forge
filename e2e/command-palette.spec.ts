@@ -1,5 +1,14 @@
 import type { Page } from "@playwright/test";
-import { expect, test, waitForCanvasSettled } from "./fixtures";
+import {
+	addPaletteItem,
+	createModel,
+	expect,
+	test,
+	waitForCanvasReady,
+	waitForCanvasSettled,
+} from "./fixtures";
+import { openDocument } from "./support/interactions";
+import { buildOfflineInterview } from "./support/interview";
 
 async function run(page: Page, query: string, label: string) {
 	await page.keyboard.press("ControlOrMeta+k");
@@ -70,27 +79,123 @@ test("the command palette runs the main actions on the open model", async ({ pag
 	await expect(page.getByRole("heading", { name: /^Threats/ })).toBeVisible();
 });
 
-test("components added from the command palette stay visible and apart", async ({ page }) => {
-	await page.getByTestId("btn-new").click();
-	await expect(page.locator(".react-flow__pane")).toBeVisible();
-	for (const name of ["Web Server", "SQL Database", "Cache"]) {
-		await run(page, `add ${name}`, `Add ${name}`);
-		await expect(page.locator(".react-flow__node").filter({ hasText: name })).toBeVisible();
-	}
+test("a completed interview cannot be resumed after hiding it and undoing the additions", async ({
+	page,
+}) => {
+	await openDocument(page, "tests/fixtures/thf/v1.1-sequence.thf");
+	const interview = await buildOfflineInterview(page);
+	await interview.getByRole("button", { name: "Apply", exact: true }).click();
+	await expect(page.getByRole("heading", { name: "Interview additions applied" })).toBeVisible();
+	await run(page, "interview", "Guided interview");
+	const worker = page.locator(".react-flow__node").filter({ hasText: "Billing worker" });
+	await expect(worker).toBeVisible();
+	await page.keyboard.press("ControlOrMeta+z");
+	await expect(worker).toHaveCount(0);
+	await expect(page.getByRole("button", { name: "Resume interview" })).toHaveCount(0);
+	await run(page, "interview", "Guided interview");
+	await expect(
+		interview.getByRole("textbox", { name: "What system are you modeling?" }),
+	).toHaveValue("");
+});
+
+async function expectPlacement(page: Page, count: number) {
+	await waitForCanvasSettled(page, count);
 	const pane = await page.locator(".react-flow__pane").boundingBox();
+	if (!pane) throw new Error("Graph is hidden");
 	const boxes = await page.locator(".react-flow__node").evaluateAll((nodes) =>
 		nodes.map((node) => {
 			const { left, right, top, bottom } = node.getBoundingClientRect();
 			return { left, right, top, bottom };
 		}),
 	);
-	expect(boxes).toHaveLength(3);
+	expect(boxes).toHaveLength(count);
+	const first = boxes[0];
+	expect((first.left + first.right) / 2).toBeCloseTo(pane.x + pane.width / 2, 0);
+	expect((first.top + first.bottom) / 2).toBeCloseTo(pane.y + pane.height / 2, 0);
 	for (const [index, box] of boxes.entries()) {
-		expect(box.left).toBeGreaterThanOrEqual(pane?.x ?? Number.NaN);
-		expect(box.right).toBeLessThanOrEqual((pane?.x ?? 0) + (pane?.width ?? 0));
-		expect(box.bottom).toBeLessThanOrEqual((pane?.y ?? 0) + (pane?.height ?? 0));
+		expect(box.left).toBeGreaterThanOrEqual(pane.x);
+		expect(box.right).toBeLessThanOrEqual(pane.x + pane.width);
+		expect(box.top).toBeGreaterThanOrEqual(pane.y);
+		expect(box.bottom).toBeLessThanOrEqual(pane.y + pane.height);
 		for (const other of boxes.slice(index + 1)) {
-			expect(box.bottom <= other.top || other.bottom <= box.top).toBe(true);
+			expect(
+				box.bottom <= other.top ||
+					other.bottom <= box.top ||
+					box.right <= other.left ||
+					other.right <= box.left,
+			).toBe(true);
 		}
+	}
+}
+
+for (const { width, height, count } of [
+	{ width: 1440, height: 900, count: 10 },
+	{ width: 390, height: 844, count: 3 },
+]) {
+	test(`components added from the command palette stay visible and apart at ${width}px`, async ({
+		page,
+	}) => {
+		await page.setViewportSize({ width, height });
+		await page.getByTestId("btn-empty-new").click();
+		await waitForCanvasReady(page);
+		const inspector = page.getByRole("button", { name: "Inspector", exact: true });
+		if (width === 390) await inspector.click();
+		const names = ["Web Server", "SQL Database", "Cache"];
+		for (let i = 0; i < count; i++) {
+			const name = names[i % names.length];
+			await run(page, `add ${name}`, `Add ${name}`);
+			const nodes = page.locator(".react-flow__node");
+			await expect(nodes).toHaveCount(i + 1);
+			await expect(nodes.last()).toContainText(name);
+		}
+		if (width === 390) await expect(inspector).toHaveAttribute("aria-expanded", "false");
+		await expectPlacement(page, count);
+	});
+}
+
+test("adding a component reveals the graph and keeps the interview draft", async ({ page }) => {
+	await createModel(page);
+	await run(page, "sequence", "New sequence");
+	const view = page.getByRole("combobox", { name: "Diagram view" });
+	await expect(view).toHaveValue("sequence-1");
+	await run(page, "interview", "Guided interview");
+	const interview = page.getByRole("region", { name: "Guided interview" });
+	await expect(interview).toBeVisible();
+	await run(page, "add Web Server", "Add Web Server");
+	await expect(interview).toBeHidden();
+	await expect(view).toHaveValue("");
+	await expect(page.getByRole("button", { name: "Resume interview" })).toBeVisible();
+	await expectPlacement(page, 1);
+});
+
+test("library additions use the visible graph when a sequence is open", async ({ page }) => {
+	await createModel(page);
+	await run(page, "sequence", "New sequence");
+	const view = page.getByRole("combobox", { name: "Diagram view" });
+	await expect(view).toHaveValue("sequence-1");
+	await page.getByTestId("palette-item-generic").click();
+	await expect(view).toHaveValue("");
+	for (let i = 1; i < 10; i++) await addPaletteItem(page, "palette-item-web-server");
+	await expectPlacement(page, 10);
+});
+
+test("palette and library additions keep clear of a boundary too narrow for the insertion column", async ({
+	page,
+}) => {
+	await createModel(page);
+	await page.getByTestId("palette-item-trust-boundary").click();
+	await waitForCanvasSettled(page, 1);
+	await run(page, "add Web Server", "Add Web Server");
+	await waitForCanvasSettled(page, 2);
+	await addPaletteItem(page, "palette-item-sql-database");
+	await waitForCanvasSettled(page, 3);
+	const boundary = await page.locator(".react-flow__node-trustBoundary").boundingBox();
+	if (!boundary) throw new Error("Boundary is hidden");
+	const components = page.locator(".react-flow__node-dfdElement");
+	await expect(components).toHaveCount(2);
+	for (const node of await components.all()) {
+		const box = await node.boundingBox();
+		if (!box) throw new Error("Component is hidden");
+		expect(box.y).toBeGreaterThan(boundary.y + boundary.height);
 	}
 });

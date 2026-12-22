@@ -190,18 +190,48 @@ describe("TopMenuBar shared dialogs", () => {
 		Reflect.deleteProperty(HTMLDialogElement.prototype, "showModal");
 	});
 
+	const editor = (
+		<>
+			<TopMenuBar />
+			<ActionErrorBar />
+		</>
+	);
+
+	it.each(["exit", "retry"])("ignores a late export failure after %s", async (action) => {
+		useDocumentRegistry.getState().createDocument({
+			model: createTestModel("Draft"),
+			filePath: null,
+			pendingLayout: null,
+		});
+		const { unmount } = render(editor);
+		let fail = () => {};
+		vi.mocked(saveDiagram).mockImplementationOnce(
+			() =>
+				new Promise((_, reject) => {
+					fail = () => reject(new Error("late failure"));
+				}),
+		);
+		const pending = exportActiveDiagram("svg");
+		if (action === "exit") {
+			unmount();
+			render(editor);
+		} else {
+			vi.mocked(saveDiagram).mockResolvedValueOnce(true);
+			await act(() => exportActiveDiagram("svg"));
+		}
+		await act(async () => {
+			fail();
+			await pending;
+		});
+		expect(screen.queryByRole("alert")).not.toBeInTheDocument();
+	});
+
 	it("shows a failed export started elsewhere, and closes everything on leaving the editor", async () => {
 		useDocumentRegistry.getState().createDocument({
 			model: createTestModel("Draft"),
 			filePath: null,
 			pendingLayout: null,
 		});
-		const editor = (
-			<>
-				<TopMenuBar />
-				<ActionErrorBar />
-			</>
-		);
 		const { unmount } = render(editor);
 
 		await act(() => exportActiveDiagram("svg"));

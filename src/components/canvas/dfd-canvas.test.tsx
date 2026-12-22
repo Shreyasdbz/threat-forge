@@ -1,4 +1,5 @@
-import { act, render } from "@testing-library/react";
+import { act, render, renderHook } from "@testing-library/react";
+import { Position } from "@xyflow/react";
 import { StrictMode } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
@@ -87,6 +88,7 @@ vi.mock("@xyflow/react", () => ({
 	}),
 }));
 
+import { elementToNode, relationshipEdges } from "@/lib/canvas-projection";
 import { useCanvasStore } from "@/stores/canvas-store";
 import { useDocumentRegistry } from "@/stores/document-registry";
 import { createDocumentStores, setActiveStores } from "@/stores/document-stores";
@@ -94,6 +96,8 @@ import { useModelStore } from "@/stores/model-store";
 import { useSettingsStore } from "@/stores/settings-store";
 import type { Element, ThreatModel } from "@/types/threat-model";
 import { DfdCanvas } from "./dfd-canvas";
+import { useBoundsOfLabels } from "./edges/edge-label";
+import { RelationshipEdge } from "./edges/relationship-edge";
 
 function makeModel(title: string, elements: Element[] = []): ThreatModel {
 	return {
@@ -146,6 +150,58 @@ afterEach(() => {
 	vi.unstubAllGlobals();
 	vi.restoreAllMocks();
 	useSettingsStore.getState().resetToDefaults();
+});
+
+it("measures the label when a blank relationship gains a name under the same ID", () => {
+	vi.stubGlobal(
+		"ResizeObserver",
+		class {
+			observe: (label: HTMLElement) => void;
+			constructor(report: (entries: { borderBoxSize: ResizeObserverSize[] }[]) => void) {
+				this.observe = (label) => {
+					const inlineSize = label.textContent === "Schema" ? 60 : 100;
+					report([{ borderBoxSize: [{ inlineSize, blockSize: 20 }] }]);
+				};
+			}
+			disconnect() {}
+		},
+	);
+	useCanvasStore.setState({
+		nodes: [
+			elementToNode(elementFixture, { x: 0, y: 0 }),
+			elementToNode({ ...elementFixture, id: "comp-2" }, { x: 300, y: 0 }),
+		],
+	});
+	const edge = (name: string) => {
+		const [relationship] = relationshipEdges({
+			data_flows: [],
+			relationships: [{ id: "r1", type: "depends_on", from: "comp-1", to: "comp-2", name }],
+		});
+		return (
+			<RelationshipEdge
+				id={relationship.id}
+				source={relationship.source}
+				target={relationship.target}
+				data={relationship.data}
+				sourceX={0}
+				sourceY={0}
+				targetX={300}
+				targetY={0}
+				sourcePosition={Position.Right}
+				targetPosition={Position.Left}
+			/>
+		);
+	};
+
+	const { result: bounds } = renderHook(() => useBoundsOfLabels(["r1"]));
+	const { container, rerender } = render(edge(""));
+	expect(container.textContent).toBe("");
+	rerender(edge("Schema"));
+	expect(bounds.current).toMatchObject([{ width: 60, height: 20 }]);
+	rerender(edge(""));
+	expect(bounds.current).toEqual([]);
+	rerender(edge("Updated schema"));
+	expect(bounds.current).toMatchObject([{ width: 100, height: 20 }]);
 });
 
 it("applies live grid snapping preferences to node dragging", () => {
