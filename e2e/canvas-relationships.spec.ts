@@ -1,4 +1,5 @@
 import { readFile } from "node:fs/promises";
+import type { Page } from "@playwright/test";
 import { parseThreatModelYaml as parse } from "../src/lib/thf-yaml";
 import { expect, test, waitForCanvasSettled } from "./fixtures";
 import { saveDocument } from "./support/interactions";
@@ -76,23 +77,135 @@ test("deleting a component removes its relationship, and undo restores it", asyn
 	await expect(edge).toHaveCount(1);
 });
 
-test("a relationship to a text note is drawn", async ({ page }) => {
-	const file = (await readFile(starter, "utf8")).replace(
-		"    to: destination\n    name: Database schema",
-		"    to: note\n    name: Database schema",
-	);
+async function openStarter(page: Page, name: string, edit: (file: string) => string) {
 	const chooser = page.waitForEvent("filechooser");
 	await page.getByTestId("btn-open").click();
 	await (await chooser).setFiles({
-		name: "note.thf",
+		name: `${name}.thf`,
 		mimeType: "application/yaml",
-		buffer: Buffer.from(file),
+		buffer: Buffer.from(edit(await readFile(starter, "utf8"))),
 	});
-	await expect(page.getByRole("tab", { name: "note" })).toBeVisible();
+	await expect(page.getByRole("tab", { name })).toBeVisible();
+}
+
+function addRelationships(yaml: string) {
+	return (file: string) => file.replace("diagrams:\n", `${yaml}diagrams:\n`);
+}
+
+/** Where a label's centre sits in flow coordinates, read from its transform. */
+async function labelCentre(page: Page, text: string) {
+	const style = await page
+		.locator(".react-flow__edgelabel-renderer > *")
+		.getByText(text, { exact: true })
+		.getAttribute("style");
+	const [x, y] = [...(style ?? "").matchAll(/translate\((-?[\d.]+)px,\s*(-?[\d.]+)px\)/g)][0]
+		.slice(1)
+		.map(Number);
+	return { x, y };
+}
+
+test("a relationship to a text note is drawn", async ({ page }) => {
+	await openStarter(page, "note", (file) =>
+		file.replace(
+			"    to: destination\n    name: Database schema",
+			"    to: note\n    name: Database schema",
+		),
+	);
 	await expect(page.locator('.react-flow__edge[data-id="dependency"]')).toHaveCount(1);
 	await expect(
 		page.locator(".react-flow").getByText("Database schema", { exact: true }),
 	).toBeVisible();
+});
+
+async function overlappingLabels(page: Page) {
+	return page.locator(".react-flow__edgelabel-renderer > *").evaluateAll((elements) => {
+		const boxes = elements.map((element) => element.getBoundingClientRect());
+		return boxes.flatMap((a, i) =>
+			boxes
+				.slice(i + 1)
+				.filter(
+					(b) => a.left < b.right && b.left < a.right && a.top < b.bottom && b.top < a.bottom,
+				),
+		).length;
+	});
+}
+
+test("labels stay clear when relationships share ends with a data flow and each other", async ({
+	page,
+}) => {
+	await openStarter(
+		page,
+		"crowded",
+		addRelationships(`  - id: pool
+    type: depends_on
+    from: processor
+    to: destination
+    name: Connection pool
+  - id: feed
+    type: depends_on
+    from: destination
+    to: processor
+    name: Change feed
+`),
+	);
+	await expect(page.locator(".react-flow__edgelabel-renderer > *")).toHaveCount(5);
+	await expect.poll(() => overlappingLabels(page)).toBe(0);
+});
+
+test("a file with 80 relationships between two components opens", async ({ page }) => {
+	const many = Array.from(
+		{ length: 80 },
+		(_, i) => `  - id: link-${i}\n    type: depends_on\n    from: entrypoint\n    to: processor\n`,
+	).join("");
+	await openStarter(page, "many", addRelationships(many));
+	await expect(page.locator('.react-flow__edge[data-id^="link-"]')).toHaveCount(80);
+});
+
+test("a relationship with an empty name has no label", async ({ page }) => {
+	await openStarter(page, "unnamed", (file) => file.replace("name: Database schema", 'name: ""'));
+	await expect(page.locator('.react-flow__edge[data-id="dependency"]')).toHaveCount(1);
+	await expect(page.locator(".react-flow__edgelabel-renderer > *")).toHaveCount(2);
+});
+
+test("a relationship from a component to itself loops above it", async ({ page }) => {
+	await openStarter(
+		page,
+		"loop",
+		addRelationships(`  - id: retries
+    type: depends_on
+    from: processor
+    to: processor
+    name: Retries
+`),
+	);
+	const path = await page
+		.locator('.react-flow__edge[data-id="retries"] path')
+		.first()
+		.getAttribute("d");
+	expect(path).toMatch(/^M[\d.]+ 120 C/);
+	expect((await labelCentre(page, "Retries")).y).toBeLessThan(120);
+});
+
+test("a relationship label keeps the place it was moved to", async ({ page }) => {
+	await openStarter(
+		page,
+		"placed",
+		addRelationships(`  - id: placed
+    type: depends_on
+    from: processor
+    to: note
+    name: Placed label
+    label_offset: { x: 200, y: 0 }
+`),
+	);
+	const path = await page
+		.locator('.react-flow__edge[data-id="placed"] path')
+		.first()
+		.getAttribute("d");
+	const [startX, startY, , , endX, endY] = (path?.match(/-?[\d.]+/g) ?? []).map(Number);
+	const label = await labelCentre(page, "Placed label");
+	expect(label.x - (startX + endX) / 2).toBeCloseTo(200, 0);
+	expect(label.y - (startY + endY) / 2).toBeCloseTo(0, 0);
 });
 
 for (const id of [
@@ -108,19 +221,6 @@ for (const id of [
 		await waitForCanvasSettled(page, 5);
 		const labels = page.locator(".react-flow__edgelabel-renderer > *");
 		await expect(labels).toHaveCount(3);
-		await expect
-			.poll(() =>
-				labels.evaluateAll((elements) => {
-					const boxes = elements.map((element) => element.getBoundingClientRect());
-					return boxes.flatMap((a, i) =>
-						boxes
-							.slice(i + 1)
-							.filter(
-								(b) => a.left < b.right && b.left < a.right && a.top < b.bottom && b.top < a.bottom,
-							),
-					).length;
-				}),
-			)
-			.toBe(0);
+		await expect.poll(() => overlappingLabels(page)).toBe(0);
 	});
 }

@@ -31,6 +31,15 @@ it("counts connectors in the same direction so parallel ones do not overlap", ()
 	expect(lanes).toEqual([1, 2, 0]);
 });
 
+it("stops yielding past 32 labels so a crowded pair cannot chain too many updates", () => {
+	const edges = relationshipEdges({
+		data_flows: [],
+		relationships: Array.from({ length: 80 }, (_, i) => relationship(`r${i}`, "a", "b")),
+	});
+	expect(edges[32].data?.yieldsTo).toHaveLength(32);
+	expect(edges.slice(33).every(({ data }) => data?.yieldsTo?.length === 0)).toBe(true);
+});
+
 it("keeps placed labels still and moves the others clear of them", () => {
 	const placed = { ...relationship("placed", "b", "a"), label_offset: { x: 0, y: -56 } };
 	const edges = relationshipEdges({
