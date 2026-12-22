@@ -153,7 +153,7 @@ test("keeps the canvas primary and panels reachable in the compact editor", asyn
 	await expect(page.getByTestId("right-panel")).toBeHidden();
 	await expect(page.getByRole("main")).toBeInViewport();
 	await add.click();
-	const results = page.getByRole("region", { name: "Library components" });
+	const results = page.getByRole("toolbar", { name: "Library components" });
 	await results.hover();
 	await page.mouse.wheel(0, 300);
 	await expect.poll(() => results.evaluate((element) => element.scrollTop)).toBeGreaterThan(0);
