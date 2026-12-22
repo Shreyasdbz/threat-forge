@@ -173,6 +173,13 @@ export const KEYBOARD_SHORTCUTS: KeyboardShortcut[] = [
 		category: "canvas",
 	},
 	{
+		id: "menu",
+		label: "Open menu",
+		macKeys: "⇧F10",
+		winKeys: "Shift+F10",
+		category: "canvas",
+	},
+	{
 		id: "delete",
 		label: "Delete selection",
 		macKeys: "⌫",
