@@ -24,7 +24,7 @@ In presentation, SVG and PNG, connector labels stay clear of components and text
 
 ### 1. Place labels as the canvas does
 
-- **Behavior:** A label sits on its connector if it fits. Otherwise it moves to the nearest free side of what it covers. Labels the user moved are placed first and avoid only components. Automatic labels also avoid labels already placed.
+- **Behavior:** A label sits on its connector if it fits. Otherwise it moves to the nearest free side of what it covers. Labels the user moved are placed first and avoid only components. Automatic labels also avoid labels already placed, but only while they stay within 48 px of their own connector; past that, an overlap reads better than a label beside the wrong line.
 - **Files:** `src-tauri/src/scene.rs`
 - **Implementation:** Port `clearLabelPosition` from `data-flow-edge.tsx`. Measure text from the bundled Inter Medium metrics. Give labels the canvas's light background, so lines behind them stay legible.
 - **Targeted verification:** Render all five starters and the canonical fixture, then check every label against components and other labels.
@@ -68,3 +68,4 @@ Present and export Cloud Service and one of your own crowded diagrams. Check tha
 | 2026-12-22 | Initial plan | Baseline captures of presentation mode |
 | 2026-12-22 | Place user-moved labels first | Side-by-side renders showed "Queue subscription" covering an automatic label |
 | 2026-12-22 | Refresh the landing diagram and test it against the renderer | The committed image came from an older renderer and cut off three labels |
+| 2026-12-22 | Keep automatic labels within 48 px of their connector | Review found that in a crowded diagram a label could move 470 px, next to the wrong connector |
