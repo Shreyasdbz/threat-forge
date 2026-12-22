@@ -268,7 +268,6 @@ describe("DfdCanvas viewport on activation (#54 step 7)", () => {
 		});
 		render(<DfdCanvas />);
 		await act(async () => {});
-		vi.spyOn(HTMLElement.prototype, "clientWidth", "get").mockReturnValue(600);
 		rf.fitView.mockImplementationOnce(() => rf.setLive({ x: 5, y: 6, zoom: 0.5 }));
 		await act(async () => resizeCanvas());
 
