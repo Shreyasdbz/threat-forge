@@ -6,6 +6,7 @@ import {
 	textResponse,
 } from "../anthropic-sse";
 import { expect, waitForCanvasSettled } from "../fixtures";
+import { waitForLocalSave } from "../support/interactions";
 import { checkpoint, test } from "./checkpoint";
 
 test("review, approve, and undo an AI-authored change", async ({ page }) => {
@@ -26,6 +27,7 @@ test("review, approve, and undo an AI-authored change", async ({ page }) => {
 
 	await test.step("Approve the proposal and review the edit", async () => {
 		await approve.press("Enter");
+		await waitForLocalSave(page);
 		await waitForCanvasSettled(page, 1);
 		await expect(nodes.first()).toContainText("Cache");
 		await expect(inspector.getByText("Done.", { exact: true })).toBeVisible();
