@@ -28,6 +28,7 @@ import {
 	useState,
 } from "react";
 import { Button } from "@/components/ui/button";
+import { relationshipEdges } from "@/lib/canvas-projection";
 import { isTauri } from "@/lib/platform";
 import { requestGraphDeletion } from "@/lib/request-graph-deletion";
 import { useCanvasInstanceStore } from "@/stores/canvas-instance-store";
@@ -41,6 +42,7 @@ import { useSettingsStore } from "@/stores/settings-store";
 import { useUiStore } from "@/stores/ui-store";
 import { buildEdgeMenuItems, buildNodeMenuItems, CanvasContextMenu } from "./canvas-context-menu";
 import { DataFlowEdge } from "./edges/data-flow-edge";
+import { RelationshipEdge } from "./edges/relationship-edge";
 import { ArchitectureGroupNode } from "./nodes/architecture-group-node";
 import { DfdElementNode } from "./nodes/dfd-element-node";
 import { TextAnnotationNode } from "./nodes/text-annotation-node";
@@ -58,6 +60,7 @@ const nodeTypes = {
 
 const edgeTypes = {
 	dataFlow: DataFlowEdge,
+	relationship: RelationshipEdge,
 };
 
 const defaultEdgeOptions = {
@@ -112,6 +115,10 @@ export function DfdCanvas() {
 	const reconnectEdge = useCanvasStore((s) => s.reconnectEdge);
 	const syncFromModel = useCanvasStore((s) => s.syncFromModel);
 	const model = useModelStore((s) => s.model);
+	const canvasEdges = useMemo(
+		() => [...edges, ...(model?.relationships?.length ? relationshipEdges(model) : [])],
+		[edges, model],
+	);
 	const groups = model?.groups ?? [];
 	const layerCount = model?.layers?.length ?? 0;
 	// Which document is active. A change is a tab switch (or a New/Open/Import/template, which now
@@ -606,7 +613,7 @@ export function DfdCanvas() {
 			)}
 			<ReactFlow<DfdNode, DfdEdge>
 				nodes={nodes}
-				edges={edges}
+				edges={canvasEdges}
 				onNodesChange={handleNodesChange}
 				onKeyDownCapture={(event) => {
 					keyboardEvent.current = event;
