@@ -192,8 +192,8 @@ export function AppLayout() {
 					    the tablist controls. The role/labelling go on the wrapper, not on <main>, so the
 					    main landmark survives (`#54` D4). */}
 						<main className="flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden">
-							<div className="flex shrink-0 bg-editor-surface">
-								<div className="min-w-0 flex-1">
+							<div className="flex shrink-0 bg-editor-surface max-md:flex-wrap">
+								<div className="min-w-0 flex-1 max-md:basis-full">
 									<DocumentTabStrip />
 								</div>
 								<DiagramViewControl />
