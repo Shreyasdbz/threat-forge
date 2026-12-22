@@ -14,6 +14,15 @@ export async function renderDiagramSvg(model: ThreatModel, diagramId?: string): 
 	return renderer.render_svg(JSON.stringify(validateThreatModel(model)), diagramId);
 }
 
+const TOO_LARGE = "The diagram is too large to render.";
+
+/** Why a diagram wasn't drawn, when the renderer's reason is one the user can act on. */
+export function diagramFailureReason(error: unknown): string | undefined {
+	// The browser renderer throws an `Error`; the desktop command rejects with its text.
+	const message = error instanceof Error ? error.message : error;
+	return message === TOO_LARGE ? "This diagram is too large to draw." : undefined;
+}
+
 /** Resolves to whether the diagram was saved; closing the desktop save dialog saves nothing. */
 export async function saveDiagram(
 	model: ThreatModel,

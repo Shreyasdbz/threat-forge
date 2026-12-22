@@ -14,10 +14,10 @@ export function DiagramPresentation({
 	onClose: () => void;
 }) {
 	const dialog = useRef<HTMLDialogElement>(null);
-	const { image, failed } = useDiagramImage(model, diagramId);
+	const { image, error: renderError } = useDiagramImage(model, diagramId);
 	const [pending, setPending] = useState<DiagramFormat>();
 	const [exportError, setExportError] = useState<string>();
-	const error = exportError ?? (failed ? "The diagram could not be rendered." : undefined);
+	const error = exportError ?? renderError;
 	const title = model.diagrams.find(({ id }) => id === diagramId)?.name ?? model.metadata.title;
 
 	useEffect(() => {

@@ -3,7 +3,7 @@ import { sequenceDiagrams } from "@/lib/sequence-views";
 import { useCanvasStore } from "@/stores/canvas-store";
 import { useModelStore } from "@/stores/model-store";
 import { useUiStore } from "@/stores/ui-store";
-import { type DiagramFormat, saveDiagram } from "./diagram-export";
+import { type DiagramFormat, diagramFailureReason, saveDiagram } from "./diagram-export";
 
 /** The diagram on screen, including canvas changes not yet written to the model. */
 function activeDiagram() {
@@ -27,7 +27,7 @@ export async function exportActiveDiagram(format: DiagramFormat) {
 	const action = format === "png" ? "PNG export" : "SVG export";
 	try {
 		if (await saveDiagram(diagram.model, format, diagram.diagramId)) resolveActionError(action);
-	} catch {
-		reportActionError(action);
+	} catch (error) {
+		reportActionError(action, diagramFailureReason(error));
 	}
 }

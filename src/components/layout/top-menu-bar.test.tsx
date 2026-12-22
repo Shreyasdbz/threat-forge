@@ -10,7 +10,8 @@ import type { ThreatModel } from "@/types/threat-model";
 import { ActionErrorBar } from "./action-error-bar";
 import { TopMenuBar } from "./top-menu-bar";
 
-vi.mock("@/lib/export/diagram-export", () => ({
+vi.mock("@/lib/export/diagram-export", async (importOriginal) => ({
+	...(await importOriginal<typeof import("@/lib/export/diagram-export")>()),
 	saveDiagram: vi.fn().mockRejectedValue(new Error("disk full")),
 	renderDiagramSvg: vi.fn(() => new Promise(() => {})),
 }));

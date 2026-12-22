@@ -1,5 +1,6 @@
-import { readFile } from "node:fs/promises";
+import { readFile, writeFile } from "node:fs/promises";
 import { expect, test } from "./fixtures";
+import { scaleFixture } from "./fixtures/gen-scale-workspace.mjs";
 import { openDocument } from "./support/interactions";
 
 test("warns when the browser cannot read a legacy layout sidecar", async ({ page }) => {
@@ -99,4 +100,24 @@ test("browses architecture memberships, then presents and exports the shared dia
 	await page.keyboard.press("Escape");
 	await expect(presentation).toBeHidden();
 	await expect(page.getByTestId("btn-present")).toBeFocused();
+});
+
+test("says when a diagram is too large to present or export", async ({ page }) => {
+	const { thf } = scaleFixture(1000, "sparse");
+	const path = test.info().outputPath("large.thf");
+	await writeFile(path, thf);
+	await page.goto("/app");
+	await openDocument(page, path);
+	await expect(page.getByTestId("rf__node-bulk-0000")).toBeAttached();
+
+	await page.getByTestId("btn-present").click();
+	const presentation = page.getByRole("dialog");
+	await expect(presentation.getByRole("alert")).toHaveText("This diagram is too large to draw.");
+	await presentation.getByRole("button", { name: "Exit presentation" }).click();
+
+	await page.getByRole("button", { name: "Export", exact: true }).click();
+	await page.getByRole("menuitem", { name: "PNG", exact: true }).click();
+	await expect(page.getByRole("alert")).toHaveText(
+		"PNG export failed: This diagram is too large to draw.",
+	);
 });

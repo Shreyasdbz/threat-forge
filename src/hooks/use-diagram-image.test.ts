@@ -4,7 +4,10 @@ import { renderDiagramSvg } from "@/lib/export/diagram-export";
 import type { ThreatModel } from "@/types/threat-model";
 import { useDiagramImage } from "./use-diagram-image";
 
-vi.mock("@/lib/export/diagram-export", () => ({ renderDiagramSvg: vi.fn() }));
+vi.mock("@/lib/export/diagram-export", async (importOriginal) => ({
+	...(await importOriginal<typeof import("@/lib/export/diagram-export")>()),
+	renderDiagramSvg: vi.fn(),
+}));
 
 const svg = (width: number) => `<svg viewBox="0.00 0.00 ${width}.00 10.00"></svg>`;
 
@@ -34,4 +37,20 @@ it("ignores a render that finishes after a newer one, and releases every drawing
 	expect(result.current.image?.width).toBe(2);
 	unmount();
 	expect(live.size).toBe(0);
+});
+
+it("says when a diagram is too large, and never shows another renderer error", async () => {
+	const { result, rerender } = renderHook(({ model }) => useDiagramImage(model), {
+		initialProps: { model: {} as ThreatModel },
+	});
+	const fail = async (cause: unknown) => {
+		vi.mocked(renderDiagramSvg).mockRejectedValueOnce(cause);
+		rerender({ model: {} as ThreatModel });
+		await act(async () => {});
+		return result.current.error;
+	};
+	const tooLarge = "This diagram is too large to draw.";
+	expect(await fail(new Error("The diagram is too large to render."))).toBe(tooLarge);
+	expect(await fail("The diagram is too large to render.")).toBe(tooLarge);
+	expect(await fail(new Error("secret"))).toBe("The diagram could not be rendered.");
 });
