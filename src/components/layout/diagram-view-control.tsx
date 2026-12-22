@@ -1,13 +1,13 @@
 import { Button } from "@/components/ui/button";
 import { NativeSelect } from "@/components/ui/native-select";
-import { nextSequenceId, sequenceDiagrams } from "@/lib/sequence-views";
+import { addSequence } from "@/lib/new-sequence";
+import { sequenceDiagrams } from "@/lib/sequence-views";
 import { useModelStore } from "@/stores/model-store";
 
 export function DiagramViewControl() {
 	const model = useModelStore((state) => state.model);
 	const selectedId = useModelStore((state) => state.selectedSequenceId);
 	const selectSequence = useModelStore((state) => state.selectSequence);
-	const editDiagrams = useModelStore((state) => state.editSequenceDiagrams);
 	if (!model) return null;
 	const sequences = sequenceDiagrams(model);
 	const activeId = sequences.some(({ id }) => id === selectedId) ? (selectedId ?? "") : "";
@@ -28,25 +28,7 @@ export function DiagramViewControl() {
 					))}
 				</NativeSelect>
 			)}
-			<Button
-				variant="outline"
-				size="sm"
-				onClick={() => {
-					const id = nextSequenceId("sequence", model.diagrams);
-					if (
-						editDiagrams([
-							...model.diagrams,
-							{
-								id,
-								name: "New sequence",
-								kind: "sequence",
-								sequence: { participants: [], messages: [] },
-							},
-						])
-					)
-						selectSequence(id);
-				}}
-			>
+			<Button variant="outline" size="sm" onClick={addSequence}>
 				New sequence
 			</Button>
 		</div>

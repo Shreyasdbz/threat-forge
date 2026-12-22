@@ -37,6 +37,9 @@ describe("command-registry", () => {
 			importModel: vi.fn(),
 			saveModel: vi.fn(),
 			saveModelAs: vi.fn(),
+			exportAsHtml: vi.fn(),
+			exportAsMarkdown: vi.fn(),
+			getComponentPosition: vi.fn(() => ({ x: 0, y: 0 })),
 			hasModel: false,
 			closeDocument: vi.fn(),
 			nextDocument: vi.fn(),
@@ -44,6 +47,24 @@ describe("command-registry", () => {
 			switchToDocument: vi.fn(),
 			openDocuments: [],
 		};
+
+		it("lists actions on the open model only when there is one", () => {
+			const labels = (hasModel: boolean) =>
+				buildCommands({ ...mockDeps, hasModel }).map(({ label }) => label);
+			const needModel = [
+				"Export SVG",
+				"Export PNG",
+				"Export HTML",
+				"Export Markdown",
+				"Present",
+				"Run STRIDE",
+				"New sequence",
+				"Guided interview",
+			];
+			expect(labels(true)).toEqual(expect.arrayContaining(needModel));
+			expect(labels(false).filter((label) => needModel.includes(label))).toEqual([]);
+			expect(labels(false)).toEqual(expect.arrayContaining(["Tours", "Keyboard shortcuts"]));
+		});
 
 		it("returns non-empty command list", () => {
 			const commands = buildCommands(mockDeps);
@@ -171,6 +192,9 @@ describe("command-registry", () => {
 			importModel: vi.fn(),
 			saveModel: vi.fn(),
 			saveModelAs: vi.fn(),
+			exportAsHtml: vi.fn(),
+			exportAsMarkdown: vi.fn(),
+			getComponentPosition: vi.fn(() => ({ x: 0, y: 0 })),
 			hasModel: false,
 			closeDocument: vi.fn(),
 			nextDocument: vi.fn(),
