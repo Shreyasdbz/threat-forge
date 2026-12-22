@@ -205,3 +205,41 @@ test("a missing name on one document isn't reported on another", async ({ page }
 	await expect(interview.getByRole("textbox", { name: "Name" })).toBeVisible();
 	await expect(error).toHaveCount(0);
 });
+
+test("the interview keeps keyboard focus as its steps and buttons change", async ({ page }) => {
+	await page.goto("/app");
+	await openDocument(page, "tests/fixtures/thf/v1.1-sequence.thf");
+	const start = page.getByRole("button", { name: /^(Guided|Resume) interview$/ });
+	const interview = page.getByRole("region", { name: "Guided interview" });
+	const press = (name: string) =>
+		interview.getByRole("button", { name, exact: true }).press("Enter");
+
+	await start.press("Enter");
+	await press("Close");
+	await expect(start).toBeFocused();
+
+	await start.press("Enter");
+	for (let step = 0; step < 4; step++) await press("Skip");
+	await press("Review");
+	await expect(interview.getByRole("heading", { name: "Proposal", exact: true })).toBeFocused();
+	await page.keyboard.press("ControlOrMeta+k");
+	await page.getByTestId("command-palette").getByRole("textbox").fill("interview");
+	await page.keyboard.press("Enter");
+	await expect(interview).toBeHidden();
+	await expect(start).toBeFocused();
+
+	await start.press("Enter");
+	await press("Discard");
+	await expect(start).toBeFocused();
+
+	for (const [action, target] of [
+		["Done", start],
+		["View threats", page.getByTestId("tab-threats")],
+	] as const) {
+		await buildOfflineInterview(page);
+		await press("Apply");
+		await expect(page.getByRole("heading", { name: "Interview additions applied" })).toBeFocused();
+		await page.getByRole("button", { name: action, exact: true }).press("Enter");
+		await expect(target).toBeFocused();
+	}
+});
