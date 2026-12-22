@@ -23,7 +23,7 @@ test.describe("Canvas Elements", () => {
 		await expect(add).toBeHidden();
 		await nodes.first().click();
 		await expect(
-			page.getByTestId("right-panel").getByText("Generic", { exact: true }),
+			page.getByTestId("right-panel").getByText("Generic", { exact: true }).first(),
 		).toBeVisible();
 	});
 
