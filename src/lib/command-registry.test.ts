@@ -53,6 +53,10 @@ describe("command-registry", () => {
 			const labels = (hasModel: boolean) =>
 				buildCommands({ ...mockDeps, hasModel }).map(({ label }) => label);
 			const needModel = [
+				"Fit view",
+				"Zoom in",
+				"Zoom out",
+				"Select all",
 				"Save",
 				"Save as…",
 				"Export SVG",

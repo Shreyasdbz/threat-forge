@@ -160,29 +160,29 @@ export function buildCommands(deps: {
 			shortcut: fmt("\u2318I", "Ctrl+I"),
 			action: () => useUiStore.getState().toggleRightPanel(),
 		},
-		{
-			id: "view:fit-view",
-			label: "Fit view",
-			category: "view",
-			shortcut: fmt("\u23180", "Ctrl+0"),
-			action: () => useCanvasInstanceStore.getState().rfFitView?.(),
-		},
-		{
-			id: "view:zoom-in",
-			label: "Zoom in",
-			category: "view",
-			shortcut: "+",
-			action: () => useCanvasInstanceStore.getState().rfZoomIn?.(),
-		},
-		{
-			id: "view:zoom-out",
-			label: "Zoom out",
-			category: "view",
-			shortcut: "\u2212",
-			action: () => useCanvasInstanceStore.getState().rfZoomOut?.(),
-		},
 		...(deps.hasModel
 			? [
+					{
+						id: "view:fit-view",
+						label: "Fit view",
+						category: "view" as const,
+						shortcut: fmt("\u23180", "Ctrl+0"),
+						action: () => useCanvasInstanceStore.getState().rfFitView?.(),
+					},
+					{
+						id: "view:zoom-in",
+						label: "Zoom in",
+						category: "view" as const,
+						shortcut: "+",
+						action: () => useCanvasInstanceStore.getState().rfZoomIn?.(),
+					},
+					{
+						id: "view:zoom-out",
+						label: "Zoom out",
+						category: "view" as const,
+						shortcut: "\u2212",
+						action: () => useCanvasInstanceStore.getState().rfZoomOut?.(),
+					},
 					{
 						id: "view:present",
 						label: "Present",
@@ -231,6 +231,13 @@ export function buildCommands(deps: {
 						},
 					},
 					{
+						id: "canvas:select-all",
+						label: "Select all",
+						category: "canvas" as const,
+						shortcut: fmt("\u2318A", "Ctrl+A"),
+						action: () => useClipboardStore.getState().selectAll(),
+					},
+					{
 						id: "canvas:new-sequence",
 						label: "New sequence",
 						category: "canvas" as const,
@@ -244,13 +251,6 @@ export function buildCommands(deps: {
 					},
 				]
 			: []),
-		{
-			id: "canvas:select-all",
-			label: "Select all",
-			category: "canvas",
-			shortcut: fmt("\u2318A", "Ctrl+A"),
-			action: () => useClipboardStore.getState().selectAll(),
-		},
 		{
 			id: "canvas:lock-unlock",
 			label: "Toggle canvas lock",
