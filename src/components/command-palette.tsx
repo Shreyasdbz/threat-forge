@@ -1,5 +1,5 @@
 import { useReactFlow } from "@xyflow/react";
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { useStore } from "zustand";
 import { useFileOperations } from "@/hooks/use-file-operations";
 import { buildCommands, type Command, searchCommands } from "@/lib/command-registry";
@@ -120,8 +120,8 @@ export function CommandPalette({ open, onClose, onRecoverWorkspace }: CommandPal
 
 	const filtered = useMemo(() => searchCommands(allCommands, query), [allCommands, query]);
 
-	// Reset state when opened
-	useEffect(() => {
+	// Reset before the palette can take input, or it would drop the first keys typed.
+	useLayoutEffect(() => {
 		if (open) {
 			setQuery("");
 			setSelectedIndex(0);
