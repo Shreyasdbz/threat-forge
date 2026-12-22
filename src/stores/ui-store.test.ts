@@ -56,6 +56,14 @@ describe("useUiStore", () => {
 		});
 		useUiStore.getState().toggleRightPanel();
 		expect(useUiStore.getState()).toMatchObject({ leftPanelOpen: true, rightPanelOpen: false });
+
+		useUiStore.setState({ rightPanelOpen: true, preferredPanel: "inspector" });
+		useUiStore.getState().toggleLeftPanel();
+		expect(useUiStore.getState()).toMatchObject({
+			leftPanelOpen: true,
+			rightPanelOpen: true,
+			preferredPanel: "library",
+		});
 		vi.unstubAllGlobals();
 	});
 
