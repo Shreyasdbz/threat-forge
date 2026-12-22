@@ -144,7 +144,7 @@ export function SequenceEditor({
 									/>
 									<RowActions
 										// Level with the first row of fields, below their labels.
-										className="@min-[42rem]/sequence:mt-5"
+										className="@min-[42rem]/sequence:mt-5.5"
 										label={`message ${index + 1}`}
 										index={index}
 										size={messages.length}
