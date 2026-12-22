@@ -12,10 +12,10 @@ import {
 	isInterviewElementAnswer,
 } from "@/lib/interview-proposal";
 import { reviewInterview } from "@/lib/interview-review";
+import { showInspector } from "@/lib/show-inspector";
 import { useDocumentRegistry } from "@/stores/document-registry";
 import { useActiveStores } from "@/stores/document-stores";
 import { type InterviewDraft, isResumable } from "@/stores/interview-store";
-import { useUiStore } from "@/stores/ui-store";
 import type { ThreatModel } from "@/types/threat-model";
 import { InterviewReviewPanel } from "./interview-review-panel";
 
@@ -122,10 +122,7 @@ export function InterviewWorkspace({ children }: { children: ReactNode }) {
 							onClick={() => {
 								discard();
 								modelStore.getState().selectSequence(null);
-								useUiStore.getState().openRightPanel("threats");
-								requestAnimationFrame(() =>
-									document.querySelector<HTMLButtonElement>('[data-testid="tab-threats"]')?.focus(),
-								);
+								showInspector("threats");
 							}}
 						>
 							View threats

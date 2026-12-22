@@ -16,6 +16,7 @@ import {
 	useReactFlowStoreApi,
 	type Viewport,
 } from "@xyflow/react";
+import { showInspector } from "@/lib/show-inspector";
 import "@xyflow/react/dist/style.css";
 import { Layers3, Lock, LockOpen, Map as MapIcon } from "lucide-react";
 import {
@@ -96,13 +97,6 @@ function hasMenu(node: DfdNode) {
 }
 
 /** Opens the inspector and moves focus to it, since a compact drawer covers the canvas. */
-function showInspector(tab: "properties" | "threats") {
-	useUiStore.getState().openRightPanel(tab);
-	requestAnimationFrame(() =>
-		document.querySelector<HTMLButtonElement>(`[data-testid="tab-${tab}"]`)?.focus(),
-	);
-}
-
 export function DfdCanvas() {
 	const nodes = useCanvasStore((s) => s.nodes);
 	const edges = useCanvasStore((s) => s.edges);
