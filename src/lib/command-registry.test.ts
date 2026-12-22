@@ -53,6 +53,12 @@ describe("command-registry", () => {
 			const labels = (hasModel: boolean) =>
 				buildCommands({ ...mockDeps, hasModel }).map(({ label }) => label);
 			const needModel = [
+				"Fit view",
+				"Zoom in",
+				"Zoom out",
+				"Select all",
+				"Save",
+				"Save as…",
 				"Export SVG",
 				"Export PNG",
 				"Export HTML",
@@ -220,7 +226,7 @@ describe("command-registry", () => {
 		});
 
 		it("filters by label text", () => {
-			const commands = buildCommands(mockDeps);
+			const commands = buildCommands({ ...mockDeps, hasModel: true });
 			const result = searchCommands(commands, "save");
 			expect(result.length).toBeGreaterThanOrEqual(2); // "Save" and "Save As"
 			expect(result.every((c) => fuzzyMatch("save", c.label) || fuzzyMatch("save", c.id))).toBe(

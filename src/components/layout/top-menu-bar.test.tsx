@@ -1,6 +1,7 @@
 import { act, render, screen } from "@testing-library/react";
 import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import { exportActiveDiagram, presentActiveDiagram } from "@/lib/export/active-diagram";
+import { saveDiagram } from "@/lib/export/diagram-export";
 import { useDocumentRegistry } from "@/stores/document-registry";
 import { createDocumentStores, setActiveStores } from "@/stores/document-stores";
 import { useModelStore } from "@/stores/model-store";
@@ -175,6 +176,35 @@ describe("TopMenuBar shared dialogs", () => {
 
 	afterAll(() => {
 		Reflect.deleteProperty(HTMLDialogElement.prototype, "showModal");
+	});
+
+	it.each(["exit", "retry"])("ignores a late export failure after %s", async (action) => {
+		useDocumentRegistry.getState().createDocument({
+			model: createTestModel("Draft"),
+			filePath: null,
+			pendingLayout: null,
+		});
+		const { unmount } = render(<TopMenuBar />);
+		let fail = () => {};
+		vi.mocked(saveDiagram).mockImplementationOnce(
+			() =>
+				new Promise((_, reject) => {
+					fail = () => reject(new Error("late failure"));
+				}),
+		);
+		const pending = exportActiveDiagram("svg");
+		if (action === "exit") {
+			unmount();
+			render(<TopMenuBar />);
+		} else {
+			vi.mocked(saveDiagram).mockResolvedValueOnce(undefined);
+			await act(() => exportActiveDiagram("png"));
+		}
+		await act(async () => {
+			fail();
+			await pending;
+		});
+		expect(screen.queryByRole("alert")).not.toBeInTheDocument();
 	});
 
 	it("shows a failed export started elsewhere, and closes everything on leaving the editor", async () => {
