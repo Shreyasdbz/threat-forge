@@ -157,6 +157,33 @@ describe("useFileOperations lifecycle through the document registry", () => {
 		expect(adapter.saveThreatModel).toHaveBeenCalledOnce();
 	});
 
+	it("ignores a late failure after close while preserving the other tab's error", async () => {
+		const { result } = renderHook(() => useFileOperations());
+		adapter.createNewModel.mockResolvedValueOnce(makeModel("Open"));
+		await act(() => result.current.newModel());
+		adapter.saveThreatModel.mockRejectedValueOnce(new Error("disk full"));
+		await act(() => result.current.saveModel());
+		adapter.createNewModel.mockResolvedValueOnce(makeModel("Closing"));
+		await act(() => result.current.newModel());
+		let fail = () => {};
+		adapter.saveThreatModel.mockImplementationOnce(
+			() =>
+				new Promise((_, reject) => {
+					fail = () => reject(new Error("late failure"));
+				}),
+		);
+		await act(async () => {
+			const pending = result.current.saveModel();
+			await vi.waitFor(() => expect(adapter.saveThreatModel).toHaveBeenCalledTimes(2));
+			await result.current.closeModel();
+			fail();
+			expect(await pending).toBe(false);
+		});
+		expect(useUiStore.getState().actionErrors.map((error) => error.message)).toEqual([
+			"Save failed for Open: disk full",
+		]);
+	});
+
 	it("keeps a document unsaved when a component moves during the save", async () => {
 		adapter.createNewModel.mockResolvedValue(makeModel("Doc"));
 		const { result } = renderHook(() => useFileOperations());

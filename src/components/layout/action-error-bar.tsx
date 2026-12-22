@@ -4,8 +4,8 @@ import { useDocumentRegistry } from "@/stores/document-registry";
 import { useUiStore } from "@/stores/ui-store";
 
 /**
- * Reports failed file and copy actions, newest first. Each stays until it is dismissed or the same
- * action on the same document succeeds.
+ * Errors clear on dismissal or a successful retry. Save errors belong to one document
+ * and also clear when that document closes.
  */
 export function ActionErrorBar() {
 	const error = useUiStore((s) => s.actionErrors[0]);
