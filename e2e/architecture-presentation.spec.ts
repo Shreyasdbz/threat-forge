@@ -102,6 +102,36 @@ test("browses architecture memberships, then presents and exports the shared dia
 	await expect(page.getByTestId("btn-present")).toBeFocused();
 });
 
+for (const width of [390, 320]) {
+	test(`keeps presentation actions beside the title at ${width}px`, async ({ page }) => {
+		await page.setViewportSize({ width, height: 844 });
+		await page.goto("/app");
+		if (width === 390) await page.getByTestId("template-cloud-service").click();
+		else await openDocument(page, "tests/fixtures/thf/architecture-canonical-full.thf");
+		await page.getByTestId("btn-present").click();
+		const dialog = page.getByRole("dialog");
+		const title = dialog.getByRole("heading", {
+			name: width === 390 ? "Cloud Service" : "Order Fulfillment Platform",
+		});
+		await expect(dialog.getByRole("img")).toBeVisible();
+		await page.evaluate(() => document.fonts.ready);
+		await expect(title).toBeVisible();
+		expect(await title.evaluate((el) => el.scrollWidth > el.clientWidth)).toBe(width === 320);
+
+		const center = await title.evaluate((el) => {
+			const rect = el.getBoundingClientRect();
+			return rect.y + rect.height / 2;
+		});
+		for (const name of ["Export SVG", "Export PNG", "Exit presentation"]) {
+			const action = dialog.getByRole("button", { name });
+			await expect(action).toBeInViewport({ ratio: 1 });
+			const box = await action.boundingBox();
+			if (!box) throw new Error(name);
+			expect(Math.abs(box.y + box.height / 2 - center)).toBeLessThan(1);
+		}
+	});
+}
+
 test("says when a diagram is too large to present or export", async ({ page }) => {
 	const { thf } = scaleFixture(1000, "sparse");
 	const path = test.info().outputPath("large.thf");
