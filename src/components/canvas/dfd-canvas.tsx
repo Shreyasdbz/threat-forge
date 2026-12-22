@@ -256,19 +256,18 @@ export function DfdCanvas() {
 			const activation = ++viewportActivation.current;
 			requestAnimationFrame(() => {
 				if (activation !== viewportActivation.current) return;
-				const { nodes, viewport, viewportShown } = useCanvasStore.getState();
+				const { nodes, viewport } = useCanvasStore.getState();
 				const isDefaultViewport = viewport.x === 0 && viewport.y === 0 && viewport.zoom === 1;
 				const hasSavedViewport = useModelStore.getState().model?.diagrams[0]?.viewport;
 				initializingViewport.current = true;
 				const initialMove =
 					(hadPendingLayout && hasSavedViewport) ||
-					(nodes.length > 0 && (viewportShown || !isDefaultViewport))
+					(nodes.length > 0 && (hasSavedViewport || !isDefaultViewport))
 						? setReactFlowViewport(viewport)
 						: fitDiagram();
 				void Promise.resolve(initialMove).finally(() => {
 					if (activation !== viewportActivation.current) return;
 					initializingViewport.current = false;
-					useCanvasStore.setState({ viewportShown: true });
 					// React Flow measures this document's pane after the current frame's callbacks.
 					requestAnimationFrame(() => {
 						if (activation === viewportActivation.current) void refitDiagram();
