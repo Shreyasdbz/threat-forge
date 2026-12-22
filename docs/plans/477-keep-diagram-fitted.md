@@ -20,6 +20,10 @@ A diagram that was fitted stays fitted when a side panel or the window changes t
 - **Track pan and zoom events.** Rejected: buttons, shortcuts and document switches move the view without a pointer event, so each would need its own flag.
 - **Compare viewports.** Chosen: remember the viewport and canvas size of the last fit, per document and for the session only. The view counts as fitted while its viewport still matches, and it refits only when the size differs.
 
+## Accepted limit
+
+A refit is not saved, so reloading in a narrower window restores the last view the user chose, as it did before this change. Fit View recovers it.
+
 ## Implementation steps
 
 ### 1. Refit when the canvas resizes and the view still matches the last fit
