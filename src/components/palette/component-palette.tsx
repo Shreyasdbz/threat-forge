@@ -143,7 +143,7 @@ export function ComponentPalette() {
 			{/* Component list */}
 			<section
 				aria-label="Library components"
-				className="min-h-0 flex-1 overflow-y-auto px-3 pb-4"
+				className="min-h-0 flex-1 overflow-y-auto px-2 pb-4"
 				tabIndex={searchQuery ? undefined : 0}
 				onKeyDown={(event) => {
 					if (
@@ -297,7 +297,7 @@ function GenericPaletteItem({
 				}
 			}}
 		>
-			<span className="grid size-6 shrink-0 place-items-center">
+			<span className="grid size-4 shrink-0 place-items-center">
 				{icon ? (
 					<IconRenderer icon={icon} className="h-4 w-4 text-muted-foreground" />
 				) : (
@@ -357,7 +357,7 @@ function LibraryPaletteItem({ component }: { component: ComponentEntry }) {
 					.addElement(draggedType, position, { icon: component.iconId, name: component.label });
 			}}
 		>
-			<span className="grid size-6 shrink-0 place-items-center">
+			<span className="grid size-4 shrink-0 place-items-center">
 				<IconRenderer icon={icon} className="size-4 text-muted-foreground" />
 			</span>
 			<span className="min-w-0 truncate text-editor-body">{component.label}</span>

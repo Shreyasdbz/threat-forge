@@ -70,7 +70,7 @@ export function RightPanel() {
 				<TabsContent
 					key={id}
 					value={id}
-					className="min-h-0 flex-1 overflow-y-auto p-3 text-editor-body focus-visible:-outline-offset-2"
+					className="min-h-0 flex-1 overflow-y-auto p-4 text-editor-body focus-visible:-outline-offset-2"
 				>
 					{id === selected && <Panel />}
 				</TabsContent>

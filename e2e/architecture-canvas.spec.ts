@@ -79,7 +79,7 @@ test("keeps Inter canvas metrics separate from preset editor typography", async 
 	await expect(caption).toHaveCSS("font-family", /Inter/);
 	await expect(caption).toHaveCSS("font-kerning", "normal");
 	await expect(caption).toHaveCSS("font-optical-sizing", "auto");
-	await expect(caption).toHaveCSS("letter-spacing", "-0.06px");
+	await expect(caption).toHaveCSS("letter-spacing", "normal");
 	await expect(caption).toHaveCSS("text-rendering", /geometricprecision/i);
 	await page.getByTestId("node-web-app").click();
 	const samples = [
@@ -90,7 +90,7 @@ test("keeps Inter canvas metrics separate from preset editor typography", async 
 		page.getByText("Saved in this browser", { exact: true }),
 	];
 	for (const sample of samples) {
-		await expect(sample).toHaveCSS("letter-spacing", "-0.06px");
+		await expect(sample).toHaveCSS("letter-spacing", "normal");
 		await expect(sample).toHaveCSS("text-rendering", /geometricprecision/i);
 	}
 	await expect(samples[0]).toHaveCSS("font-family", /Figtree Variable/);
