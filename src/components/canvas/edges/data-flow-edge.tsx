@@ -7,44 +7,24 @@ import {
 } from "@xyflow/react";
 import { Lock, Plus } from "lucide-react";
 import { useCallback, useEffect, useRef, useState } from "react";
+import { useShallow } from "zustand/react/shallow";
 import { useCanvasDraft } from "@/hooks/use-canvas-draft";
+import { hasPlacedLabel, sharesEnds } from "@/lib/canvas-projection";
 import { cn } from "@/lib/utils";
 import { type DfdEdgeData, useCanvasStore } from "@/stores/canvas-store";
 import { useHistoryStore } from "@/stores/history-store";
 import { useModelStore } from "@/stores/model-store";
 import { useUiStore } from "@/stores/ui-store";
 import type { ThreatModel } from "@/types/threat-model";
-import { getLabelObstacles, type NodeRect } from "./label-obstacles";
+import {
+	clearLabelPosition,
+	useBoundsOfLabels,
+	useLabelSize,
+	usePublishLabelBounds,
+} from "./edge-label";
+import { getLabelObstacles } from "./label-obstacles";
 
-function clearLabelPosition(
-	x: number,
-	y: number,
-	width: number,
-	height: number,
-	nodes: readonly NodeRect[],
-	fallback?: { x: number; y: number },
-) {
-	const overlaps = (cx: number, cy: number, node: NodeRect) =>
-		cx + width / 2 + 6 > node.x &&
-		cx - width / 2 - 6 < node.x + node.width &&
-		cy + height / 2 + 6 > node.y &&
-		cy - height / 2 - 6 < node.y + node.height;
-	const blocking = nodes.filter((node) => overlaps(x, y, node));
-	if (!blocking.length) return { x, y };
-	if (fallback && !nodes.some((node) => overlaps(fallback.x, fallback.y, node))) return fallback;
-
-	const outside = (rects: typeof nodes) => [
-		{ x: Math.min(...rects.map((node) => node.x)) - width / 2 - 7, y },
-		{ x: Math.max(...rects.map((node) => node.x + node.width)) + width / 2 + 7, y },
-		{ x, y: Math.min(...rects.map((node) => node.y)) - height / 2 - 7 },
-		{ x, y: Math.max(...rects.map((node) => node.y + node.height)) + height / 2 + 7 },
-	];
-	return (
-		[...outside(blocking), ...outside(nodes)]
-			.sort((a, b) => Math.hypot(a.x - x, a.y - y) - Math.hypot(b.x - x, b.y - y))
-			.find((point) => !nodes.some((node) => overlaps(point.x, point.y, node))) ?? { x, y }
-	);
-}
+const none: string[] = [];
 
 /**
  * Build a quadratic bezier from source to target that passes through the waypoint.
@@ -124,15 +104,32 @@ export function DataFlowEdge({
 	const offsetY = (edgeData?.labelOffsetY as number) ?? 0;
 	const hasCustomPosition = offsetX !== 0 || offsetY !== 0;
 
-	const [labelSize, setLabelSize] = useState({ width: 0, height: 0 });
-	const { x: labelX, y: labelY } = clearLabelPosition(
+	const [isHovered, setIsHovered] = useState(false);
+	const [isEditing, setIsEditing] = useState(false);
+	const showLabel = hasLabel && !isEditing;
+
+	const labelRef = useRef<HTMLButtonElement>(null);
+	const labelSize = useLabelSize(labelRef, showLabel);
+	const relationships = useModelStore(
+		useShallow((state) =>
+			(state.model?.relationships ?? []).filter((other) =>
+				sharesEnds(other, { from: source, to: target }),
+			),
+		),
+	);
+	const placedLabels = useBoundsOfLabels(
+		hasCustomPosition ? none : relationships.filter(hasPlacedLabel).map((other) => other.id),
+	);
+	const label = clearLabelPosition(
 		defaultLabelX + offsetX,
 		defaultLabelY + offsetY,
 		labelSize.width,
 		labelSize.height,
-		obstacles,
+		placedLabels.length ? [...obstacles, ...placedLabels] : obstacles,
 		hasCustomPosition ? undefined : midpoint,
 	);
+	const { x: labelX, y: labelY } = label;
+	usePublishLabelBounds(id, label, labelSize, showLabel && relationships.length > 0);
 
 	// When a label exists and has been dragged, route edge through the label as a waypoint
 	const edgePath =
@@ -144,38 +141,11 @@ export function DataFlowEdge({
 	const customStrokeOpacity = (edgeData?.strokeOpacity as number) ?? 1;
 	const hasCustomColor = !!customStrokeColor;
 
-	const [isHovered, setIsHovered] = useState(false);
-	const [isEditing, setIsEditing] = useState(false);
-	const showLabel = hasLabel && !isEditing;
-
 	// --- Draggable label via native pointer events ---
 	// React synthetic stopPropagation doesn't prevent ReactFlow's native
 	// pointer event listeners from firing. Using a native listener on the
 	// DOM element stops propagation before it reaches ReactFlow's container,
 	// preventing pane-click deselection and pan/drag interference.
-	const labelRef = useRef<HTMLButtonElement>(null);
-	useEffect(() => {
-		if (!showLabel) return;
-		const label = labelRef.current;
-		if (!label) return;
-		let frame = 0;
-		const observer = new ResizeObserver(([entry]) => {
-			const { inlineSize, blockSize } = entry.borderBoxSize[0];
-			const width = Math.round(inlineSize);
-			const height = Math.round(blockSize);
-			cancelAnimationFrame(frame);
-			frame = requestAnimationFrame(() => {
-				setLabelSize((size) =>
-					size.width === width && size.height === height ? size : { width, height },
-				);
-			});
-		});
-		observer.observe(label, { box: "border-box" });
-		return () => {
-			observer.disconnect();
-			cancelAnimationFrame(frame);
-		};
-	}, [showLabel]);
 	const isDragging = useRef(false);
 	const didDrag = useRef(false);
 	const dragStartPos = useRef({ x: 0, y: 0 });
