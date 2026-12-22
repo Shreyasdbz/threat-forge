@@ -104,6 +104,19 @@ describe("ThreatsTab empty results", () => {
 		expect(screen.getByText(threatWithMitigation.title)).toBeVisible();
 	});
 
+	it("can clear the filter after deleting the only finding", () => {
+		useModelStore.getState().setModel(makeModel([threatWithMitigation]), null);
+		useModelStore.getState().setSelectedElement("api-gateway");
+		render(<ThreatsTab />);
+		fireEvent.click(screen.getByRole("button", { name: "Filter by selected element" }));
+		fireEvent.click(screen.getByText(threatWithMitigation.title));
+		fireEvent.click(screen.getByRole("button", { name: "Delete threat" }));
+		expect(screen.getByRole("heading", { name: "Threats 0 of 0" })).toBeVisible();
+		fireEvent.click(screen.getByRole("button", { name: "Show all" }));
+		expect(screen.getByText("No current STRIDE results.")).toBeVisible();
+		expect(screen.getByRole("button", { name: "Run STRIDE" })).toHaveFocus();
+	});
+
 	it("counts matches for an unnamed flow and keeps the filter control focused", () => {
 		const model = makeModel([
 			threatWithMitigation,

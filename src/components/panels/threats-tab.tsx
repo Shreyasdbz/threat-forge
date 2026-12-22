@@ -51,6 +51,7 @@ export function ThreatsTab() {
 	const analyzeThreats = useModelStore((s) => s.analyzeThreats);
 	const [filterByElement, setFilterByElement] = useState(false);
 	const filterNameId = useId();
+	const analyzeButton = useRef<HTMLButtonElement>(null);
 
 	if (!model) {
 		return <p className="text-editor-caption text-muted-foreground">No model open.</p>;
@@ -71,6 +72,7 @@ export function ThreatsTab() {
 		: null;
 	const selectedFlow = model.data_flows.find((flow) => flow.id === selectedEdgeId);
 	const filtered = filterByElement && (selectedElement || selectedFlow);
+	const showCount = model.threats.length > 0 || Boolean(filtered);
 	const currentResult = strideEmptyResult?.model === model ? strideEmptyResult.status : null;
 
 	return (
@@ -78,13 +80,14 @@ export function ThreatsTab() {
 			<div className="flex flex-wrap items-center justify-between gap-2">
 				<h2 className="flex items-baseline gap-2 text-editor-title3">
 					Threats{" "}
-					{model.threats.length > 0 && (
+					{showCount && (
 						<span className="text-editor-caption text-muted-foreground">
 							{filtered ? `${threats.length} of ${model.threats.length}` : model.threats.length}
 						</span>
 					)}
 				</h2>
 				<Button
+					ref={analyzeButton}
 					type="button"
 					data-testid="btn-stride-analyze"
 					variant="secondary"
@@ -105,7 +108,7 @@ export function ThreatsTab() {
 			</div>
 
 			{/* Filter toggle when element is selected */}
-			{(selectedElement || selectedFlow) && model.threats.length > 0 && (
+			{(selectedElement || selectedFlow) && showCount && (
 				<div className="flex items-center justify-between gap-2 text-editor-caption">
 					{filtered && (
 						<span
@@ -119,7 +122,11 @@ export function ThreatsTab() {
 					<button
 						type="button"
 						aria-describedby={filtered ? filterNameId : undefined}
-						onClick={() => setFilterByElement(!filterByElement)}
+						onClick={() => {
+							// With no findings left, clearing the filter removes this button.
+							if (model.threats.length === 0) analyzeButton.current?.focus();
+							setFilterByElement(!filterByElement);
+						}}
 						className="flex min-h-editor-icon shrink-0 items-center gap-1.5 text-editor-accent hover:underline"
 					>
 						{filtered ? (
