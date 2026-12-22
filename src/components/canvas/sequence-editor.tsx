@@ -194,9 +194,10 @@ function SequenceDrawing({ diagram, model }: { diagram: SequenceDiagram; model: 
 		>
 			{image && !empty ? (
 				<img
-					src={image}
+					src={image.url}
+					width={image.width}
 					alt={`Diagram of ${diagram.name}`}
-					className="m-auto max-w-none dark:hue-rotate-180 dark:invert-90"
+					className="m-auto max-w-none shrink-0 dark:hue-rotate-180 dark:invert-90"
 				/>
 			) : (
 				<p
