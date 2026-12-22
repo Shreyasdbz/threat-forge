@@ -62,6 +62,11 @@ function mergedCloseNeighbor(id: DocumentId): DocumentId | null {
 	return nextActiveDocumentId(merged, id);
 }
 
+function hasSameLayout(a: ThreatModel, b: ThreatModel): boolean {
+	const layout = (m: ThreatModel) => JSON.stringify([m.elements, m.trust_boundaries, m.data_flows]);
+	return layout(a) === layout(b);
+}
+
 export function useFileOperations() {
 	const model = useModelStore((s) => s.model);
 
@@ -126,7 +131,9 @@ export function useFileOperations() {
 		}
 		const registry = useDocumentRegistry.getState();
 		const id = registry.activeDocumentId;
-		const target = (id && registry.getDocumentStores(id)?.model) || useModelStore;
+		const stores = id ? registry.getDocumentStores(id) : null;
+		const target = stores?.model ?? useModelStore;
+		const canvas = stores?.canvas ?? useCanvasStore;
 		const { model, filePath, fileRevision: expectedRevision, sourceYaml } = target.getState();
 		if (!model) return false;
 		const saving = { id, title: documentDisplayTitle(model, filePath) };
@@ -157,7 +164,9 @@ export function useFileOperations() {
 			const revision = typeof saved === "string" ? undefined : saved.revision;
 			const savedYaml = typeof saved === "string" ? undefined : saved.sourceYaml;
 			const current = target.getState();
-			if (current.model === model) {
+			// A move, drag or color change lives on the canvas first, so it also counts as a later edit.
+			const now = captureCanvasIntoModel(model, canvas.getState());
+			if (current.model === model && hasSameLayout(now, captured)) {
 				const { selectedElementId, selectedEdgeId, selectedBoundaryId, selectedThreatId } = current;
 				current.setModel(captured, path, revision, savedYaml);
 				// Same document, so whatever is being edited stays open.
