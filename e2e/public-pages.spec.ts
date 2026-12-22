@@ -36,12 +36,12 @@ for (const width of [1440, 900, 390]) {
 	});
 }
 
-for (const { width, fontSize } of [
-	{ width: 320, fontSize: 16 },
-	{ width: 360, fontSize: 16 },
-	{ width: 384, fontSize: 16 },
-	{ width: 375, fontSize: 18 },
-	{ width: 390, fontSize: 18 },
+for (const { width, fontSize, about } of [
+	{ width: 320, fontSize: 16, about: false },
+	{ width: 360, fontSize: 16, about: false },
+	{ width: 384, fontSize: 16, about: true },
+	{ width: 375, fontSize: 18, about: false },
+	{ width: 390, fontSize: 18, about: false },
 ]) {
 	test(`the header keeps its links apart at ${width}px with ${fontSize}px text`, async ({
 		page,
@@ -53,6 +53,7 @@ for (const { width, fontSize } of [
 		});
 		const nav = page.getByRole("navigation", { name: "Main" });
 		await expect(nav.getByRole("link", { name: "Open editor" })).toBeVisible();
+		await expect(nav.getByRole("link", { name: "About" })).toBeVisible({ visible: about });
 		const boxes = await nav.locator("a:visible").evaluateAll((links) =>
 			links.map((link) => {
 				const { left, right, top } = link.getBoundingClientRect();
