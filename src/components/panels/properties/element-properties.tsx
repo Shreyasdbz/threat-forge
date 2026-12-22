@@ -181,7 +181,7 @@ export function ElementProperties({ elementId }: { elementId: string }) {
 					/>
 					<button
 						type="button"
-						className="min-h-11 w-full rounded-b-editor-panel px-3 text-left text-editor-footnote text-editor-accent hover:bg-editor-hover"
+						className="-mx-2 min-h-11 w-[calc(100%+1rem)] rounded-editor-control px-2 text-left text-editor-footnote text-editor-accent hover:bg-editor-hover"
 						onClick={() => openTab("architecture")}
 					>
 						Browse layers and groups
@@ -289,7 +289,7 @@ export function ElementProperties({ elementId }: { elementId: string }) {
 					<p className="mb-1.5 text-editor-caption2 text-muted-foreground">
 						Related Threats ({relatedThreats.length})
 					</p>
-					<div className="flex flex-col gap-1">
+					<div className="-mx-1.5 flex flex-col gap-1">
 						{relatedThreats.map((threat) => (
 							<ThreatLink
 								key={threat.id}
