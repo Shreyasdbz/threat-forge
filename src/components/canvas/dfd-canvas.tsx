@@ -80,6 +80,14 @@ function shouldKeepNativeContextMenu(target: EventTarget) {
 	);
 }
 
+/** Opens the inspector and moves focus to it, since a compact drawer covers the canvas. */
+function showInspector(tab: "properties" | "threats") {
+	useUiStore.getState().openRightPanel(tab);
+	requestAnimationFrame(() =>
+		document.querySelector<HTMLButtonElement>(`[data-testid="tab-${tab}"]`)?.focus(),
+	);
+}
+
 export function DfdCanvas() {
 	const nodes = useCanvasStore((s) => s.nodes);
 	const edges = useCanvasStore((s) => s.edges);
@@ -524,7 +532,7 @@ export function DfdCanvas() {
 			return buildNodeMenuItems({
 				onEditProperties: () => {
 					useModelStore.getState().setSelectedElement(contextMenu.nodeId ?? null);
-					useUiStore.getState().openRightPanel("properties");
+					showInspector("properties");
 				},
 				onDelete: () => {
 					if (contextMenu.nodeId) void requestGraphDeletion({ nodeId: contextMenu.nodeId });
@@ -534,7 +542,7 @@ export function DfdCanvas() {
 				},
 				onViewThreats: () => {
 					useModelStore.getState().setSelectedElement(contextMenu.nodeId ?? null);
-					useUiStore.getState().openRightPanel("threats");
+					showInspector("threats");
 				},
 				isTextAnnotation: node?.type === "textAnnotation",
 			});
@@ -543,7 +551,7 @@ export function DfdCanvas() {
 			return buildEdgeMenuItems({
 				onEditProperties: () => {
 					useModelStore.getState().setSelectedEdge(contextMenu.edgeId ?? null);
-					useUiStore.getState().openRightPanel("properties");
+					showInspector("properties");
 				},
 				onDelete: () => {
 					if (contextMenu.edgeId) void requestGraphDeletion({ edgeId: contextMenu.edgeId });
