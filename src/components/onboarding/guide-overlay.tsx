@@ -15,9 +15,11 @@ const PADDING = 8;
  */
 export function GuideOverlay({
 	targetSelector,
+	targetReady = true,
 	onClickOutside,
 }: {
 	targetSelector: string;
+	targetReady?: boolean;
 	onClickOutside: () => void;
 }) {
 	const maskId = useId().replace(/:/g, "");
@@ -39,6 +41,7 @@ export function GuideOverlay({
 	}, [targetSelector]);
 
 	useEffect(() => {
+		if (!targetReady) return;
 		measure();
 		window.addEventListener("resize", measure);
 		window.addEventListener("scroll", measure, true);
@@ -46,7 +49,7 @@ export function GuideOverlay({
 			window.removeEventListener("resize", measure);
 			window.removeEventListener("scroll", measure, true);
 		};
-	}, [measure]);
+	}, [measure, targetReady]);
 
 	if (!rect) {
 		return (
@@ -91,6 +94,7 @@ export function GuideOverlay({
 			</svg>
 			{/* Highlight border around target */}
 			<div
+				data-testid="guide-highlight"
 				className="pointer-events-none absolute rounded-lg ring-2 ring-primary ring-offset-2 ring-offset-transparent"
 				style={{
 					top: rect.top,

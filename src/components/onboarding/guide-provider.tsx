@@ -1,5 +1,5 @@
 import { Dialog } from "@base-ui/react/dialog";
-import { useLayoutEffect } from "react";
+import { useLayoutEffect, useState } from "react";
 import { useOnboardingStore } from "@/stores/onboarding-store";
 import { useUiStore } from "@/stores/ui-store";
 import { GuideOverlay } from "./guide-overlay";
@@ -28,9 +28,13 @@ export function GuideProvider() {
 	const step = activeGuide?.steps[activeStepIndex];
 	const targetSelector = step?.targetSelector;
 
+	// The overlay and tooltip measure the target, so they wait until its panel has rendered.
+	const [revealedTarget, setRevealedTarget] = useState<string>();
 	useLayoutEffect(() => {
 		if (targetSelector) revealPanel(targetSelector);
+		setRevealedTarget(targetSelector);
 	}, [targetSelector]);
+	const targetReady = revealedTarget === targetSelector;
 
 	if (!activeGuide || !step) return null;
 
@@ -42,9 +46,14 @@ export function GuideProvider() {
 			}}
 		>
 			<Dialog.Portal>
-				<GuideOverlay targetSelector={step.targetSelector} onClickOutside={dismissGuide} />
+				<GuideOverlay
+					targetSelector={step.targetSelector}
+					targetReady={targetReady}
+					onClickOutside={dismissGuide}
+				/>
 				<GuideTooltip
 					step={step}
+					targetReady={targetReady}
 					stepIndex={activeStepIndex}
 					totalSteps={activeGuide.steps.length}
 					onNext={nextStep}
