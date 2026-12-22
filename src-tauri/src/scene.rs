@@ -423,7 +423,14 @@ impl<'a> Scene<'a> {
                     },
                 ),
                 stroke: color(element.stroke_color.as_deref(), "#a3a5a3"),
-                fill_opacity: opacity(element.fill_opacity),
+                // The canvas applies an annotation's opacity only to a color the user chose.
+                fill_opacity: if kind == "annotation"
+                    && color(element.fill_color.as_deref(), "").is_empty()
+                {
+                    1.0
+                } else {
+                    opacity(element.fill_opacity)
+                },
                 stroke_opacity: opacity(element.stroke_opacity),
             });
         }
@@ -1002,6 +1009,26 @@ mod tests {
         let annotation = annotation.split("</g>").next().unwrap();
         assert!(annotation.contains(r##"font-size="20" font-weight="600" fill="#aa2200""##));
         assert!(!annotation.contains("<rect"));
+    }
+
+    #[test]
+    fn annotation_opacity_applies_only_to_a_chosen_color() {
+        let mut model: ThreatModel = serde_yaml::from_str(include_str!(
+            "../../src/lib/architecture-starters/cloud-service.thf"
+        ))
+        .unwrap();
+        model.elements[3].fill_opacity = Some(0.0);
+        let svg = Scene::from_model(&model)
+            .unwrap()
+            .render_svg(false)
+            .unwrap();
+        assert!(svg.contains(r##"fill="#16181c" fill-opacity="1.000">TLS"##));
+        model.elements[3].fill_color = Some("#aa2200".into());
+        let svg = Scene::from_model(&model)
+            .unwrap()
+            .render_svg(false)
+            .unwrap();
+        assert!(svg.contains(r##"fill="#aa2200" fill-opacity="0.000">TLS"##));
     }
 
     #[test]
