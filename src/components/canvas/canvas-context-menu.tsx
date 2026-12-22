@@ -4,8 +4,9 @@ import { createPortal } from "react-dom";
 import { cn } from "@/lib/utils";
 
 interface ContextMenuItem {
-	/** Tells items with the same label apart. */
 	id?: string;
+	/** Keep the ID visible even if a duplicate label is truncated. */
+	showId?: boolean;
 	label: string;
 	icon?: React.ComponentType<{ className?: string }>;
 	onClick: () => void;
@@ -115,6 +116,9 @@ export function CanvasContextMenu({
 				>
 					{item.icon && <item.icon className="h-3.5 w-3.5 shrink-0" />}
 					<span className="truncate">{item.label}</span>
+					{item.showId && (
+						<span className="max-w-2/3 shrink-0 wrap-anywhere text-left">({item.id})</span>
+					)}
 				</button>
 			))}
 		</div>,
