@@ -1,4 +1,5 @@
 import { type ReactNode, useCallback, useEffect, useRef, useState } from "react";
+import { Button } from "@/components/ui/button";
 import { documentDisplayTitle } from "@/lib/document-display-title";
 import { isTauri } from "@/lib/platform";
 import { useDocumentRegistry } from "@/stores/document-registry";
@@ -264,26 +265,24 @@ function CloseSummaryModal({
 					))}
 				</ul>
 				<div className="mt-4 flex justify-end gap-2">
-					<button
-						type="button"
+					<Button
+						variant="outline"
 						onClick={() => {
 							dialog.current?.close();
 							onCancel();
 						}}
-						className="rounded-md border border-border px-3 py-1.5 text-sm hover:bg-accent"
 					>
 						Cancel
-					</button>
-					<button
-						type="button"
+					</Button>
+					<Button
+						variant="destructive"
 						onClick={() => {
 							dialog.current?.close();
 							onConfirm();
 						}}
-						className="rounded-md bg-destructive px-3 py-1.5 text-sm text-destructive-foreground hover:bg-destructive/90"
 					>
 						{confirmLabel}
-					</button>
+					</Button>
 				</div>
 			</div>
 		</dialog>

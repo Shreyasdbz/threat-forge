@@ -505,7 +505,7 @@ function ThreatEditor({ threat }: { threat: Threat }) {
 					deleteThreat(threat.id);
 					setSelectedThreat(null);
 				}}
-				className="flex items-center gap-1 self-start rounded px-2 py-1 text-editor-caption text-destructive hover:bg-destructive/10 transition-colors"
+				className="flex items-center gap-1 self-start rounded px-2 py-1 text-editor-caption text-editor-danger hover:bg-editor-danger hover:text-editor-surface transition-colors"
 			>
 				<Trash2 className="h-3 w-3" />
 				Delete threat

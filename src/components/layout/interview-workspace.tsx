@@ -195,7 +195,7 @@ function Field({
 				"aria-describedby": error && `${id}-error`,
 			})}
 			{error && (
-				<p id={`${id}-error`} className="text-destructive">
+				<p id={`${id}-error`} className="text-editor-danger">
 					{error}
 				</p>
 			)}

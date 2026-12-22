@@ -67,13 +67,13 @@ export function ProposalReviewPanel({
 				{updating ? (
 					<p role="status">Updating review…</p>
 				) : review.blocked ? (
-					<p role="alert" className="text-destructive">
+					<p role="alert" className="text-editor-danger">
 						<strong>{review.blocked.operation}</strong>: {review.blocked.reason}
 					</p>
 				) : (
 					<div className="divide-y divide-editor-line">
 						<h4 className="text-editor-headline">Before and after</h4>
-						<p role="status" className={deletions ? "text-destructive" : "text-muted-foreground"}>
+						<p role="status" className={deletions ? "text-editor-danger" : "text-muted-foreground"}>
 							{deletions > 0
 								? `Applying deletes ${deletions} item${deletions === 1 ? "" : "s"}.`
 								: review.changes.length

@@ -105,7 +105,7 @@ export function CanvasContextMenu({
 					className={cn(
 						"flex w-full items-center gap-2 px-3 py-1.5 text-xs transition-colors focus-visible:bg-editor-hover focus-visible:-outline-offset-2 focus-visible:outline-2 focus-visible:outline-editor-accent",
 						item.variant === "danger"
-							? "text-destructive-foreground hover:bg-editor-hover"
+							? "text-editor-danger hover:bg-editor-danger hover:text-editor-surface focus-visible:bg-editor-danger focus-visible:text-editor-surface"
 							: "text-foreground hover:bg-accent",
 					)}
 					onClick={() => {

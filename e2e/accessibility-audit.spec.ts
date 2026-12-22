@@ -12,7 +12,11 @@ import {
 	seedRealisticWorkspace,
 } from "./support/workspace-fixtures";
 
-async function expectContrastInEveryTheme(page: Page, selector: string) {
+async function expectContrastInEveryTheme(
+	page: Page,
+	selector: string,
+	prepare?: () => Promise<void>,
+) {
 	const settings = page.getByTestId("settings-dialog");
 	for (const preset of Object.values(THEME_PRESETS)) {
 		await test.step(preset.name, async () => {
@@ -25,6 +29,7 @@ async function expectContrastInEveryTheme(page: Page, selector: string) {
 			await page.keyboard.press("Escape");
 			await expect(settings).toBeHidden();
 			await expect(page.locator("html")).toHaveAttribute("data-theme-preset", preset.id);
+			await prepare?.();
 			const scan = await scanAccessibility(page, { include: [selector] });
 			expect(
 				[...scan.violations, ...scan.incomplete].filter(({ id }) => id === "color-contrast"),
@@ -74,6 +79,23 @@ test("a threat's element link passes contrast in every theme", async ({ page }) 
 	await expect(link).toBeVisible();
 	await link.evaluate((element) => element.setAttribute("data-contrast-target", ""));
 	await expectContrastInEveryTheme(page, "[data-contrast-target]");
+});
+
+test("Delete threat passes contrast in every theme, at rest and hovered", async ({ page }) => {
+	await page.goto("/app");
+	await createModel(page);
+	await addPaletteItem(page, "palette-item-web-server");
+	await page.getByTestId("tab-threats").click();
+	await page.getByTestId("btn-stride-analyze").click();
+	const inspector = page.getByTestId("right-panel");
+	await inspector.getByRole("button", { name: /Spoofing of Web Server/ }).click();
+	const remove = inspector.getByRole("button", { name: "Delete threat" });
+	await remove.evaluate((element) => {
+		element.setAttribute("data-contrast-target", "");
+		element.style.transition = "none";
+	});
+	await expectContrastInEveryTheme(page, "[data-contrast-target]", () => page.mouse.move(0, 0));
+	await expectContrastInEveryTheme(page, "[data-contrast-target]", () => remove.hover());
 });
 
 test("a failed open passes contrast in every theme and has no serious violations", async ({

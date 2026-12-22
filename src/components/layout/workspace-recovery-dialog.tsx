@@ -124,14 +124,14 @@ export function WorkspaceRecoveryDialog({ onClose }: { onClose: () => void }) {
 				{status || (!recovery && !error ? "Checking workspace storage…" : "")}
 			</div>
 			{error && (
-				<p role="alert" className="text-editor-footnote text-destructive">
+				<p role="alert" className="text-editor-footnote text-editor-danger">
 					{error}
 				</p>
 			)}
 			{recovery && (
 				<>
 					{recovery.unavailable && (
-						<p role="alert" className="mb-3 text-editor-footnote text-destructive">
+						<p role="alert" className="mb-3 text-editor-footnote text-editor-danger">
 							{recovery.unavailable === "migration-failed"
 								? "The browser workspace could not be upgraded. No stored documents were deleted. Try reopening in an up-to-date copy of Threat Forge before clearing storage."
 								: "Browser workspace storage could not be read. Data that could not be read is not in the recovery bundle."}
@@ -208,7 +208,7 @@ export function WorkspaceRecoveryDialog({ onClose }: { onClose: () => void }) {
 						<Button
 							type="button"
 							variant="ghost"
-							className="text-destructive-foreground hover:text-destructive-foreground"
+							className="text-editor-danger hover:bg-editor-danger hover:text-editor-surface"
 							disabled={busy}
 							onClick={() => void clear()}
 						>

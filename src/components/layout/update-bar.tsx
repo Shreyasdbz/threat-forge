@@ -31,7 +31,7 @@ export function UpdateBar() {
 					Update available: <strong>v{updateAvailable.version}</strong>
 				</span>
 				{installError && (
-					<span className="text-xs text-destructive">Install failed: {installError}</span>
+					<span className="text-xs text-editor-danger">Install failed: {installError}</span>
 				)}
 			</div>
 			<div className="flex items-center gap-1.5">
