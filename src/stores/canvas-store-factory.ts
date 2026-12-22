@@ -909,7 +909,7 @@ export function createCanvasStore(deps: CanvasStoreDeps): StoreApi<CanvasState> 
 				edges,
 				pendingLayout: null,
 				passiveUpdate: state.passiveUpdate + 1,
-				...(layout ? { viewport: layout.viewport, viewportShown: false } : {}),
+				...(layout ? { viewport: layout.viewport } : {}),
 			}));
 		},
 	}));
