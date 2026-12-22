@@ -348,13 +348,12 @@ test("the STRIDE tour reveals its button in a scrolled inspector", async ({ page
 	await page.goto("/app");
 	await openDocument(page, fixture);
 	await page.getByTestId("tab-threats").click();
-	await page.getByTestId("btn-stride-analyze").click();
 	const run = page.getByTestId("btn-stride-analyze");
-	await page
-		.getByRole("list", { name: "Findings" })
-		.getByRole("listitem")
-		.last()
-		.scrollIntoViewIfNeeded();
+	const findings = page.getByRole("list", { name: "Findings" }).getByRole("listitem");
+	await expect(findings).toHaveCount(1);
+	await run.click();
+	await expect(findings.nth(1)).toBeAttached();
+	await findings.last().scrollIntoViewIfNeeded();
 	await expect(run).not.toBeInViewport();
 	await page.getByTestId("btn-guide-picker").click();
 	await page
