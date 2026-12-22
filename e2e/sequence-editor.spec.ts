@@ -100,3 +100,55 @@ test("creates and edits an ordered sequence with keyboard controls, then reopens
 		await context.close();
 	}
 });
+
+test("the diagram is drawn above the form and follows each edit", async ({ page }) => {
+	await page.goto("/app");
+	await openDocument(page, "tests/fixtures/thf/v1.1-sequence.thf");
+	await page.getByRole("button", { name: "New sequence" }).click();
+	const area = page.getByRole("region", { name: "Sequence diagram" });
+	await expect(area).toHaveText("Add a lifeline to start.");
+	const drawing = area.getByRole("img");
+	const lifeline = page.getByRole("combobox", { name: "Add lifeline" });
+	await lifeline.selectOption("customer");
+	await expect(drawing).toBeVisible();
+
+	const views = page.getByRole("combobox", { name: "Diagram view" });
+	await views.selectOption("checkout-sequence");
+	await expect(page.getByRole("img", { name: "Diagram of Checkout sequence" })).toBeVisible();
+	const text = () =>
+		drawing.evaluate(async (image: HTMLImageElement) => (await fetch(image.src)).text());
+	await expect.poll(text).toContain("Submit order");
+	const label = page.getByRole("textbox", { name: "Message 1 label" });
+	await label.fill("Submit payment");
+	await label.press("Enter");
+	await expect.poll(text).toContain("Submit payment");
+	await page.keyboard.press("ControlOrMeta+z");
+	await expect.poll(text).toContain("Submit order");
+	expect(await text()).not.toContain("Submit payment");
+});
+
+test("a diagram wider than its area scrolls by keyboard", async ({ page }) => {
+	await page.setViewportSize({ width: 768, height: 800 });
+	await page.goto("/app");
+	await openDocument(page, "tests/fixtures/thf/v1.1-sequence.thf");
+	await page.getByRole("combobox", { name: "Diagram view" }).selectOption("checkout-sequence");
+	const area = page.getByRole("region", { name: "Sequence diagram" });
+	await expect(area.getByRole("img")).toBeVisible();
+	await area.focus();
+	await page.keyboard.press("ArrowRight");
+	await expect.poll(() => area.evaluate((element) => element.scrollLeft)).toBeGreaterThan(0);
+});
+
+test("a sequence can still be edited when its diagram cannot be drawn", async ({ page }) => {
+	await page.route("**/scene/renderer.js", (route) =>
+		route.fulfill({ contentType: "text/javascript", body: 'throw new Error("No renderer");' }),
+	);
+	await page.goto("/app");
+	await openDocument(page, "tests/fixtures/thf/v1.1-sequence.thf");
+	await page.getByRole("combobox", { name: "Diagram view" }).selectOption("checkout-sequence");
+	await expect(page.getByRole("alert")).toHaveText("The diagram could not be rendered.");
+	const label = page.getByRole("textbox", { name: "Message 1 label" });
+	await label.fill("Submit payment");
+	await label.press("Enter");
+	await expect(label).toHaveValue("Submit payment");
+});
