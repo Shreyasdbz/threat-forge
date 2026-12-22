@@ -1,4 +1,5 @@
 import { nextSequenceId } from "@/lib/sequence-views";
+import { getActiveStores } from "@/stores/document-stores";
 import { useModelStore } from "@/stores/model-store";
 
 /** Add an empty sequence to the open model and show it. */
@@ -10,5 +11,8 @@ export function addSequence() {
 		...model.diagrams,
 		{ id, name: "New sequence", kind: "sequence", sequence: { participants: [], messages: [] } },
 	]);
-	if (added) selectSequence(id);
+	if (!added) return;
+	selectSequence(id);
+	// An open interview would cover the new sequence.
+	getActiveStores().interview.getState().hide();
 }
