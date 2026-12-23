@@ -74,9 +74,10 @@ export function DocumentTabStrip() {
 
 	const scrollTabIntoView = useCallback((id: DocumentId) => {
 		const behavior = useSettingsStore.getState().settings.reduceMotion ? "auto" : "smooth";
+		// The tab's wrapper, which also holds its close button.
 		document
 			.getElementById(`tab-${id}`)
-			?.scrollIntoView?.({ block: "nearest", inline: "nearest", behavior });
+			?.parentElement?.scrollIntoView?.({ block: "nearest", inline: "nearest", behavior });
 	}, []);
 
 	// Keep the roving tabindex on the active document when focus is not being driven by the
