@@ -45,7 +45,7 @@ export function DiagramPresentation({
 			className="fixed inset-0 m-auto h-[calc(100%-2rem)] max-h-none w-[calc(100%-2rem)] max-w-none overflow-hidden rounded-editor-dialog border border-editor-separator bg-editor-raised p-0 text-foreground shadow-editor-dialog backdrop:bg-black/50"
 		>
 			<div className="flex h-full flex-col">
-				<header className="flex shrink-0 flex-wrap items-center gap-4 border-b border-editor-line px-6 py-4">
+				<header className="flex shrink-0 items-center gap-1 border-b border-editor-line px-3 py-2 sm:gap-4 sm:px-6 sm:py-4">
 					<div className="min-w-0 flex-1">
 						<h2 id="presentation-title" className="truncate text-editor-title3">
 							{title}
@@ -57,17 +57,20 @@ export function DiagramPresentation({
 							type="button"
 							disabled={!image || pending != null}
 							onClick={() => void exportAs(format)}
-							className="flex items-center gap-2 rounded-editor-control px-3 py-2 text-editor-body hover:bg-editor-hover disabled:opacity-50"
+							className="flex shrink-0 items-center gap-1 rounded-editor-control px-2 py-3 text-editor-body hover:bg-editor-hover disabled:opacity-50 sm:gap-2 sm:px-3 sm:py-2"
 						>
 							<Download className="size-4" aria-hidden="true" />
-							Export {format.toUpperCase()}
+							<span>
+								<span className="sr-only sm:not-sr-only">Export </span>
+								{format.toUpperCase()}
+							</span>
 						</button>
 					))}
 					<button
 						type="button"
 						aria-label="Exit presentation"
 						title="Exit presentation (Esc)"
-						className="rounded-md p-2 hover:bg-accent"
+						className="shrink-0 rounded-md p-3 hover:bg-accent sm:p-2"
 						onClick={() => dialog.current?.close()}
 					>
 						<X className="size-4" aria-hidden="true" />
