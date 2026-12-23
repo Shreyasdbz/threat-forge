@@ -53,6 +53,7 @@ export function buildCommands(deps: {
 	exportAsHtml: () => void;
 	exportAsMarkdown: () => void;
 	hasModel: boolean;
+	canvasLocked: boolean;
 	/** Whether the interview has answers to pick up */
 	resumableInterview: boolean;
 	/** A free position in the visible canvas for a new component. */
@@ -253,7 +254,7 @@ export function buildCommands(deps: {
 			: []),
 		{
 			id: "canvas:lock-unlock",
-			label: "Toggle canvas lock",
+			label: deps.canvasLocked ? "Unlock canvas" : "Lock canvas",
 			category: "canvas",
 			shortcut: fmt("\u2318\u21e7L", "Ctrl+Shift+L"),
 			action: () => useUiStore.getState().toggleCanvasLock(),

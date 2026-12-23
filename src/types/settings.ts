@@ -265,7 +265,7 @@ export const KEYBOARD_SHORTCUTS: KeyboardShortcut[] = [
 	},
 	{
 		id: "canvas-lock",
-		label: "Toggle canvas lock",
+		label: "Lock canvas",
 		macKeys: "⌘⇧L",
 		winKeys: "Ctrl+Shift+L",
 		category: "canvas",
