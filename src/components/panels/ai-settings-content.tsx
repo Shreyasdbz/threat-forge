@@ -487,7 +487,7 @@ export function AiSettingsContent() {
 			{/* API key input */}
 			<div>
 				<span className="mb-1 block text-[10px] font-medium text-muted-foreground">
-					{keyStatus[provider] === true ? "Replace API Key" : "API Key"}
+					{keyStatus[provider] === true ? "Replace API key" : "API key"}
 				</span>
 				<div className="flex gap-2">
 					<div className="relative flex-1">

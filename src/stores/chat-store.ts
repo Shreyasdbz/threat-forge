@@ -328,7 +328,7 @@ const createChatState: StateCreator<ChatState> = (set, get) => ({
 			// Create a fresh session
 			const newSession: ChatSession = {
 				id: generateSessionId(),
-				title: "New Chat",
+				title: "New chat",
 				messages: [],
 				createdAt: new Date().toISOString(),
 				updatedAt: new Date().toISOString(),
@@ -358,7 +358,7 @@ const createChatState: StateCreator<ChatState> = (set, get) => ({
 
 		const newSession: ChatSession = {
 			id: generateSessionId(),
-			title: "New Chat",
+			title: "New chat",
 			messages: [],
 			createdAt: new Date().toISOString(),
 			updatedAt: new Date().toISOString(),
@@ -406,7 +406,7 @@ const createChatState: StateCreator<ChatState> = (set, get) => ({
 			// Create a new empty session to replace
 			const newSession: ChatSession = {
 				id: generateSessionId(),
-				title: "New Chat",
+				title: "New chat",
 				messages: [],
 				createdAt: new Date().toISOString(),
 				updatedAt: new Date().toISOString(),
@@ -460,14 +460,14 @@ const createChatState: StateCreator<ChatState> = (set, get) => ({
 			: [...messages];
 		const sessions = current.sessions.map((session) => {
 			if (session.id !== sessionId) return session;
-			const firstUser = messages.find((m) => m.role === "user");
+			const shouldName =
+				(session.title === "New chat" || session.title === "New Chat") &&
+				!session.messages.some((message) => message.role === "user");
+			const firstUser = shouldName && messages.find((message) => message.role === "user");
 			return {
 				...session,
 				messages: bounded,
-				title:
-					session.title === "New Chat" && firstUser
-						? generateSessionTitle(flattenText(firstUser))
-						: session.title,
+				title: firstUser ? generateSessionTitle(flattenText(firstUser)) : session.title,
 				updatedAt: settled ? new Date().toISOString() : session.updatedAt,
 			};
 		});

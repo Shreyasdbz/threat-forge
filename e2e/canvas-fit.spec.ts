@@ -12,8 +12,8 @@ test("Fit View contains every element of a 360-node diagram", async ({ page }) =
 	await expect(nodes).toHaveCount(360);
 	await waitForCanvasSettled(page, 360);
 
-	await page.getByRole("button", { name: "Zoom In" }).click();
-	await page.getByRole("button", { name: "Fit View" }).click();
+	await page.getByRole("button", { name: "Zoom in" }).click();
+	await page.getByRole("button", { name: "Fit view" }).click();
 
 	await expect
 		.poll(() =>
@@ -86,7 +86,7 @@ test("a fitted diagram stays fitted when the canvas resizes until the user moves
 	await expect(inspector).toBeVisible();
 	await expect.poll(allInside).toBe(true);
 
-	await page.getByRole("button", { name: "Zoom In" }).click();
+	await page.getByRole("button", { name: "Zoom in" }).click();
 	await waitForCanvasSettled(page, 5);
 	const chosen = await transform();
 	await page.setViewportSize({ width: 1100, height: 720 });
@@ -94,7 +94,7 @@ test("a fitted diagram stays fitted when the canvas resizes until the user moves
 	await waitForCanvasSettled(page, 5);
 	expect(await transform()).toBe(chosen);
 
-	await page.getByRole("button", { name: "Fit View" }).click();
+	await page.getByRole("button", { name: "Fit view" }).click();
 	await expect.poll(transform).not.toBe(chosen);
 	await waitForCanvasSettled(page, 5);
 	await page.setViewportSize({ width: 800, height: 720 });
@@ -136,7 +136,7 @@ test("returning to a fitted document after a resize matches Fit View", async ({ 
 	const viewport = page.locator(".react-flow__viewport");
 	const transform = () => viewport.evaluate((element) => element.style.transform);
 	const returned = await transform();
-	await page.getByRole("button", { name: "Fit View" }).click();
+	await page.getByRole("button", { name: "Fit view" }).click();
 	await waitForCanvasSettled(page, 5);
 	expect(await transform()).toBe(returned);
 });
@@ -220,7 +220,7 @@ test("a lone component opens at its real size", async ({ page }) => {
 	await page.goto("/app");
 	await page.getByTestId("btn-new").click();
 	await page.getByTestId("palette-item-web-server").click();
-	await expect(page.getByRole("button", { name: "Zoom In" })).toBeEnabled();
+	await expect(page.getByRole("button", { name: "Zoom in" })).toBeEnabled();
 	await expect
 		.poll(() =>
 			page
@@ -239,7 +239,7 @@ const shownView = (page: Page) =>
 test("a file with a saved view opens at that view after an empty document", async ({ page }) => {
 	await page.goto("/app");
 	await page.getByTestId("btn-new").click();
-	await expect(page.getByRole("button", { name: "Add a process" })).toBeVisible();
+	await expect(page.getByRole("button", { name: "Add component" })).toBeVisible();
 	await openDocument(page, "tests/fixtures/thf/v1.0-canonical-full.thf");
 	await expect(page.locator(".react-flow__node").first()).toBeVisible();
 	await waitForCanvasSettled(page, await page.locator(".react-flow__node").count());
@@ -249,7 +249,7 @@ test("a file with a saved view opens at that view after an empty document", asyn
 test("the first component in an empty document is centered", async ({ page }) => {
 	await page.goto("/app");
 	await page.getByTestId("btn-new").click();
-	await page.getByRole("button", { name: "Add a process" }).click();
+	await page.getByRole("button", { name: "Add component" }).click();
 	const node = page.locator(".react-flow__node");
 	await waitForCanvasSettled(page, 1);
 	const canvas = await page.locator(".react-flow").boundingBox();
@@ -306,10 +306,10 @@ test("Fit View never enlarges a lone component past 100%", async ({ page }) => {
 	await page.goto("/app");
 	await page.getByTestId("btn-new").click();
 	await page.getByTestId("palette-item-web-server").click();
-	const zoomIn = page.getByRole("button", { name: "Zoom In" });
+	const zoomIn = page.getByRole("button", { name: "Zoom in" });
 	await zoomIn.click();
 	await zoomIn.click();
 	await expect.poll(async () => (await shownView(page)).zoom).toBeGreaterThan(1);
-	await page.getByRole("button", { name: "Fit View" }).click();
+	await page.getByRole("button", { name: "Fit view" }).click();
 	await expect.poll(async () => (await shownView(page)).zoom).toBe(1);
 });

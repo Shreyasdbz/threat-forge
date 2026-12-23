@@ -106,11 +106,11 @@ export function ElementProperties({ elementId }: { elementId: string }) {
 					</InspectorField>
 				)}
 
-				{isTextAnnotation && <ReadOnlyField label="Type" value="Text Annotation" />}
+				{isTextAnnotation && <ReadOnlyField label="Type" value="Text" />}
 
 				{/* Sub-type dropdown (conditional, not for text) */}
 				{!isTextAnnotation && subtypes.length > 0 && (
-					<InspectorField label="Sub Type">
+					<InspectorField label="Subtype">
 						<NativeSelect
 							value={element.subtype ?? ""}
 							onChange={(e) => handleSubtypeChange(e.target.value)}
@@ -137,7 +137,7 @@ export function ElementProperties({ elementId }: { elementId: string }) {
 				{/* Trust Zone — not for text annotations */}
 				{!isTextAnnotation && (
 					<EditableField
-						label="Trust Zone"
+						label="Trust zone"
 						value={element.trust_zone}
 						placeholder="e.g. internal, dmz, external"
 						onChange={(value) => {
@@ -193,7 +193,7 @@ export function ElementProperties({ elementId }: { elementId: string }) {
 			{isTextAnnotation && (
 				<InspectorGroup title="Appearance">
 					<ColorField
-						label="Text Color"
+						label="Text color"
 						color={fillColor}
 						opacity={(node?.data.elementFillOpacity as number) ?? 1.0}
 						onColorChange={(color) => {
@@ -206,7 +206,7 @@ export function ElementProperties({ elementId }: { elementId: string }) {
 						}}
 					/>
 
-					<InspectorField label="Font Size">
+					<InspectorField label="Font size">
 						<NativeSelect
 							value={element.font_size ?? 14}
 							onChange={(e) => {
@@ -225,7 +225,7 @@ export function ElementProperties({ elementId }: { elementId: string }) {
 					</InspectorField>
 
 					<div className={ROW}>
-						<span className={LABEL}>Font Weight</span>
+						<span className={LABEL}>Font weight</span>
 						<div className="flex gap-1">
 							{(["normal", "bold"] as const).map((weight) => (
 								<button
@@ -254,7 +254,7 @@ export function ElementProperties({ elementId }: { elementId: string }) {
 			{!isTextAnnotation && (
 				<InspectorGroup title="Appearance">
 					<ColorField
-						label="Fill Color"
+						label="Fill color"
 						color={fillColor}
 						opacity={fillOpacity}
 						onColorChange={(color) => {
@@ -268,7 +268,7 @@ export function ElementProperties({ elementId }: { elementId: string }) {
 					/>
 
 					<ColorField
-						label="Stroke Color"
+						label="Stroke color"
 						color={strokeColor}
 						opacity={strokeOpacity}
 						onColorChange={(color) => {
@@ -287,7 +287,7 @@ export function ElementProperties({ elementId }: { elementId: string }) {
 			{!isTextAnnotation && relatedThreats.length > 0 && (
 				<div className="border-t border-border pt-3">
 					<p className="mb-1.5 text-editor-caption2 text-muted-foreground">
-						Related Threats ({relatedThreats.length})
+						Related threats ({relatedThreats.length})
 					</p>
 					<div className="-mx-1.5 flex flex-col gap-1">
 						{relatedThreats.map((threat) => (

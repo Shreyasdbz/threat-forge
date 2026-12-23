@@ -469,7 +469,7 @@ function ThreatEditor({ threat }: { threat: Threat }) {
 			)}
 
 			{/* Mitigation */}
-			<FieldGroup label="Mitigation Status">
+			<FieldGroup label="Mitigation status">
 				<NativeSelect
 					value={threat.mitigation?.status ?? "not_started"}
 					onChange={(e) =>
@@ -487,7 +487,7 @@ function ThreatEditor({ threat }: { threat: Threat }) {
 				</NativeSelect>
 			</FieldGroup>
 
-			<FieldGroup label="Mitigation Notes">
+			<FieldGroup label="Mitigation notes">
 				<textarea
 					value={threat.mitigation?.description ?? ""}
 					onChange={(e) => handleMitigationChange({ description: e.target.value })}
@@ -558,8 +558,6 @@ function MitigationBadge({ status }: { status: MitigationStatus }) {
 }
 
 function formatMitigationStatus(status: MitigationStatus): string {
-	return status
-		.split("_")
-		.map((w) => w.charAt(0).toUpperCase() + w.slice(1))
-		.join(" ");
+	const words = status.split("_").join(" ");
+	return words.charAt(0).toUpperCase() + words.slice(1);
 }

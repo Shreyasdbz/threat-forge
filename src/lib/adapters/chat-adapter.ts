@@ -119,6 +119,6 @@ export interface ChatTransport {
 export function missingApiKeyError(provider: AiProvider): ProtocolException {
 	return new ProtocolException({
 		code: "no_api_key",
-		message: `No API key configured for ${provider}. Open AI Settings to add one.`,
+		message: `No API key configured for ${provider}. Open AI settings to add one.`,
 	});
 }

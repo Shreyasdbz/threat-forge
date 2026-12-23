@@ -85,7 +85,7 @@ export function preflightRequest(
 				code: "unsupported_capability",
 				message:
 					`Model "${request.modelId}" is not recognized, so tool use cannot be guaranteed. ` +
-					"Pick a supported model in AI Settings to use tools.",
+					"Pick a supported model in AI settings to use tools.",
 			});
 		}
 		return { capabilityUnknown: true };

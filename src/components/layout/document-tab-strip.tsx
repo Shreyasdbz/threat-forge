@@ -440,8 +440,8 @@ export function DocumentTabStrip() {
 				ref={newDocumentButtonRef}
 				type="button"
 				data-testid="btn-new-document"
-				aria-label="New document"
-				title="New document"
+				aria-label="New model"
+				title="New model"
 				onClick={() => void newModel()}
 				className={cn(
 					"flex shrink-0 items-center justify-center px-2 text-muted-foreground",

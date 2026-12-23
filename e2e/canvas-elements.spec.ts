@@ -15,12 +15,16 @@ test.describe("Canvas Elements", () => {
 	});
 
 	test("starts a blank diagram from the canvas with the keyboard", async ({ page }) => {
-		const add = page.getByRole("button", { name: "Add a process" });
+		const add = page.getByRole("button", { name: "Add component" });
 		await add.press("Enter");
 		const nodes = page.locator(".react-flow__node-dfdElement");
 		await expect(nodes).toHaveCount(1);
 		await expect(nodes.first()).toBeInViewport({ ratio: 1 });
 		await expect(add).toBeHidden();
+		await nodes.first().click();
+		await expect(
+			page.getByTestId("right-panel").getByText("Generic", { exact: true }).first(),
+		).toBeVisible();
 	});
 
 	test("adds a typed component from the library", async ({ page }) => {

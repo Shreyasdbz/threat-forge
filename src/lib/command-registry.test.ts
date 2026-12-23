@@ -243,6 +243,11 @@ describe("command-registry", () => {
 			expect(result[0].id).toBe("file:new");
 		});
 
+		it("finds the AI panel by what it does", () => {
+			const labels = searchCommands(buildCommands(mockDeps), "chat").map(({ label }) => label);
+			expect(labels).toEqual(["View AI"]);
+		});
+
 		it("returns empty array for non-matching query", () => {
 			const commands = buildCommands(mockDeps);
 			expect(searchCommands(commands, "xyznonexistent")).toEqual([]);

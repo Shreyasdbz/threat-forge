@@ -209,8 +209,8 @@ export function buildCommands(deps: {
 			action: () => useUiStore.getState().openRightPanel("threats"),
 		},
 		{
-			id: "navigate:ai",
-			label: "View AI chat",
+			id: "navigate:ai-chat",
+			label: "View AI",
 			category: "navigate",
 			shortcut: fmt("\u2318L", "Ctrl+L"),
 			action: () => useUiStore.getState().openRightPanel("ai"),

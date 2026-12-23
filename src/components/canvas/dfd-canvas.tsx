@@ -84,6 +84,12 @@ function shouldKeepNativeContextMenu(target: EventTarget) {
 	);
 }
 
+const controlLabels = {
+	"controls.zoomIn.ariaLabel": "Zoom in",
+	"controls.zoomOut.ariaLabel": "Zoom out",
+	"controls.fitView.ariaLabel": "Fit view",
+};
+
 /** Trust boundaries and architecture groups have no menu and take no connectors. */
 function hasMenu(node: DfdNode) {
 	return !node.data.isBoundary && node.type !== "architectureGroup";
@@ -642,7 +648,7 @@ export function DfdCanvas() {
 							const bounds = canvasRef.current?.getBoundingClientRect();
 							if (!bounds) return;
 							addElement(
-								"process",
+								"generic",
 								screenToFlowPosition({
 									x: bounds.left + bounds.width / 2,
 									y: bounds.top + bounds.height / 2,
@@ -650,7 +656,7 @@ export function DfdCanvas() {
 							);
 						}}
 					>
-						Add a process
+						Add component
 					</Button>
 				</div>
 			)}
@@ -718,6 +724,7 @@ export function DfdCanvas() {
 						: "bg-editor-canvas"
 				}
 				attributionPosition="bottom-right"
+				ariaLabelConfig={controlLabels}
 			>
 				<Background
 					variant={BackgroundVariant.Dots}

@@ -109,7 +109,7 @@ pub enum RelayError {
     /// `src/lib/adapters/tauri-chat-adapter.ts` matches this exact sentence to
     /// raise the same `no_api_key` protocol code the browser transport raises,
     /// and its test reads this file to catch drift.
-    #[error("no API key is configured for this provider — add one in AI Settings")]
+    #[error("no API key is configured for this provider — add one in AI settings")]
     NoApiKey,
     /// Any other key-storage failure. Deliberately says nothing about the
     /// underlying fault: `ThreatForgeError`'s `Display` names internal state

@@ -76,7 +76,7 @@ const RELAY_START_FAILED = "The desktop AI relay refused to start the request.";
  * `./tauri-chat-adapter.test.ts` reads the Rust source to catch drift.
  */
 const RELAY_NO_API_KEY_REFUSAL =
-	"no API key is configured for this provider — add one in AI Settings";
+	"no API key is configured for this provider — add one in AI settings";
 
 interface Deferred {
 	promise: Promise<void>;

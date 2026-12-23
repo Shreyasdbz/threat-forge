@@ -17,7 +17,7 @@ test.describe("AI Chat", () => {
 		await page.getByTestId("tab-ai").click();
 
 		// Click the settings gear icon in the AI tab header
-		const settingsButton = page.getByTestId("right-panel").locator("button[title='AI Settings']");
+		const settingsButton = page.getByTestId("right-panel").locator("button[title='AI settings']");
 		await settingsButton.click();
 
 		// Settings dialog should be visible with AI section active

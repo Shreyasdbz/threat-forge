@@ -31,7 +31,7 @@ export function TrustBoundaryProperties({ boundaryId }: { boundaryId: string }) 
 		<div className="flex flex-col gap-3">
 			<InspectorGroup title="Boundary">
 				<ReadOnlyField label="ID" value={boundary.id} />
-				<ReadOnlyField label="Type" value="Trust Boundary" />
+				<ReadOnlyField label="Type" value="Trust boundary" />
 
 				<EditableField
 					label="Name"
@@ -57,7 +57,7 @@ export function TrustBoundaryProperties({ boundaryId }: { boundaryId: string }) 
 
 			<InspectorGroup title="Appearance">
 				<ColorField
-					label="Fill Color"
+					label="Fill color"
 					color={fillColor}
 					opacity={fillOpacity}
 					onColorChange={(color) => {
@@ -71,7 +71,7 @@ export function TrustBoundaryProperties({ boundaryId }: { boundaryId: string }) 
 				/>
 
 				<ColorField
-					label="Stroke Color"
+					label="Stroke color"
 					color={strokeColor}
 					opacity={strokeOpacity}
 					onColorChange={(color) => {

@@ -33,7 +33,7 @@ export async function checkpoint(page: Page, name: string, surface: Locator): Pr
 
 export async function canvasCheckpoint(page: Page, name: string, nodeCount: number): Promise<void> {
 	const canvas = page.locator(".react-flow");
-	await canvas.getByRole("button", { name: "Fit View" }).click();
+	await canvas.getByRole("button", { name: "Fit view" }).click();
 	await page.mouse.move(0, 0);
 	await waitForCanvasSettled(page, nodeCount);
 	await checkpoint(page, name, canvas);

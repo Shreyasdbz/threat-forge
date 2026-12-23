@@ -30,6 +30,7 @@ export function KeyboardShortcutsDialog() {
 				shortcut.macKeys,
 				shortcut.winKeys,
 				CATEGORY_LABELS[shortcut.category],
+				shortcut.id,
 			]
 				.join(" ")
 				.toLowerCase();
@@ -68,7 +69,7 @@ export function KeyboardShortcutsDialog() {
 			>
 				<div className="flex items-center justify-between border-b border-editor-line px-6 py-4">
 					<div>
-						<h2 className="text-editor-footnote text-foreground">Keyboard Shortcuts</h2>
+						<h2 className="text-editor-footnote text-foreground">Keyboard shortcuts</h2>
 						<p className="mt-1 text-editor-caption text-muted-foreground">
 							Search by action, key combo, or category. Press Escape to close.
 						</p>

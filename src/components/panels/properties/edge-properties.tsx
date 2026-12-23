@@ -128,7 +128,7 @@ export function EdgeProperties({ flow }: { flow: DataFlow }) {
 
 			<InspectorGroup title="Appearance">
 				<ColorField
-					label="Stroke Color"
+					label="Stroke color"
 					color={strokeColor}
 					opacity={strokeOpacity}
 					onColorChange={(color) => {
@@ -157,7 +157,7 @@ function FlowThreats({ flowId }: { flowId: string }) {
 	return (
 		<div className="border-t border-border pt-3">
 			<p className="mb-1.5 text-editor-caption2 text-muted-foreground">
-				Related Threats ({relatedThreats.length})
+				Related threats ({relatedThreats.length})
 			</p>
 			<div className="-mx-1.5 flex flex-col gap-1">
 				{relatedThreats.map((threat) => (

@@ -157,7 +157,7 @@ mod tests {
         // sentence to raise `no_api_key`; its drift test reads `providers.rs`.
         assert_eq!(
             refusal,
-            "no API key is configured for this provider \u{2014} add one in AI Settings"
+            "no API key is configured for this provider \u{2014} add one in AI settings"
         );
         // The internal text names the storage key for the provider.
         assert!(
