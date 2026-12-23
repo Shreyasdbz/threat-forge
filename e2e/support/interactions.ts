@@ -197,10 +197,10 @@ export async function restoreWorkspace(page: Page): Promise<void> {
 }
 
 /**
- * Wait for the observable local-save state to settle on the just-made edit: "Changes pending"
- * (or an active write) then "Saved in this browser", in that order.
+ * Wait for the observable local-save state to settle on the just-made edit: "Saving…" then
+ * "Saved in this browser", in that order.
  *
- * Every content change synchronously flips the indicator to "Changes pending" (the hook calls
+ * Every content change synchronously flips the indicator to "Saving…" (the hook calls
  * `markInFlight(..., "pending")` inside the store subscription, before the 1s debounce fires), so
  * asserting that state first guarantees the caller is tracking *this* edit's write rather than a
  * stale "Saved in this browser" left by an earlier one. Only then does it wait for the commit. No sleeps.
@@ -216,7 +216,7 @@ export async function restoreWorkspace(page: Page): Promise<void> {
 export async function waitForLocalSave(page: Page): Promise<void> {
 	await test.step("waitForLocalSave: wait for this edit's local save to commit", async () => {
 		const status = page.getByTestId("local-persistence-status");
-		await expect(status).toHaveText(/^(Changes pending|Saving locally\.\.\.)$/);
+		await expect(status).toHaveText("Saving…");
 		await expect(status).toHaveText("Saved in this browser", { timeout: 15000 });
 	});
 }

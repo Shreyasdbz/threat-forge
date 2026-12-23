@@ -158,18 +158,18 @@ describe("StatusBar local persistence indicator", () => {
 		setActiveDocumentPersistence({ status: "writing", lastPersistedAt: null });
 		render(<StatusBar />);
 
-		expect(screen.getByTestId("local-persistence-status")).toHaveTextContent("Saving locally...");
+		expect(screen.getByTestId("local-persistence-status")).toHaveTextContent("Saving…");
 		expect(screen.queryByTestId("file-save-status")).not.toBeInTheDocument();
 	});
 
-	it("distinguishes queued changes from an active write and saved state", () => {
+	it("says Saving until a queued change is written", () => {
 		openDocument();
 		setActiveDocumentPersistence({ status: "pending", lastPersistedAt: null });
 		render(<StatusBar />);
 		const indicator = screen.getByTestId("local-persistence-status");
-		expect(indicator).toHaveTextContent("Changes pending");
+		expect(indicator).toHaveTextContent("Saving…");
 		act(() => setActiveDocumentPersistence({ status: "writing", lastPersistedAt: null }));
-		expect(indicator).toHaveTextContent("Saving locally...");
+		expect(indicator).toHaveTextContent("Saving…");
 		act(() => setActiveDocumentPersistence({ status: "saved", lastPersistedAt: "2026-01-01" }));
 		expect(indicator).toHaveTextContent("Saved in this browser");
 	});
