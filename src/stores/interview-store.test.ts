@@ -3,6 +3,24 @@ import { buildInterviewProposal } from "@/lib/interview-proposal";
 import { readThreatModelText } from "@/lib/thf-validation";
 import fixture from "../../tests/fixtures/thf/v1.1-sequence.thf?raw";
 import { createDocumentStores } from "./document-stores";
+import { createInterviewStore, isResumable } from "./interview-store";
+
+it("resumes unfinished answers but never a completion notice", () => {
+	const interview = createInterviewStore();
+	const { start, update, hide, complete } = interview.getState();
+	start();
+	update((draft) => ({ ...draft, answers: { ...draft.answers, scope: "Checkout" } }));
+	hide();
+	expect(isResumable(interview.getState())).toBe(true);
+	start();
+	expect(interview.getState().draft?.answers.scope).toBe("Checkout");
+	complete();
+	expect(isResumable(interview.getState())).toBe(false);
+	hide();
+	expect(interview.getState().applied).toBe(false);
+	start();
+	expect(interview.getState().draft?.answers.scope).toBe("");
+});
 
 it("maps explicit reuse and new elements deterministically without writing the graph", () => {
 	const { model, interview, history } = createDocumentStores();
@@ -36,11 +54,7 @@ it("maps explicit reuse and new elements deterministically without writing the g
 		},
 		{ kind: "boundary", value: { contains: ["interview-element-2-1"] }, requires: ["element-2"] },
 	]);
-	expect(proposal.gaps).toEqual([
-		"System scope not answered.",
-		"Assets not answered.",
-		"Stores not answered.",
-	]);
+	expect(proposal.gaps).toEqual(["System scope", "Assets", "Data stores"]);
 	expect(model.getState().model).toBe(before);
 	expect(history.getState().past).toEqual([]);
 });

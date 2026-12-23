@@ -119,15 +119,14 @@ export function buildInterviewProposal(
 		reserved.push({ id });
 		return id;
 	};
-	if (!answers.scope.trim()) gaps.push("System scope not answered.");
-	if (!answers.assets.trim()) gaps.push("Assets not answered.");
+	if (!answers.scope.trim()) gaps.push("System scope");
+	if (!answers.assets.trim()) gaps.push("Assets");
 	if (!answeredElements.some(({ role }) => role !== "data_store")) {
-		gaps.push("Actors and services not answered.");
+		gaps.push("Actors and services");
 	}
-	if (!answeredElements.some(({ role }) => role === "data_store"))
-		gaps.push("Stores not answered.");
-	if (!answers.flows.length) gaps.push("Directional flows not answered.");
-	if (!answers.boundaries.length) gaps.push("Trust boundaries not answered.");
+	if (!answeredElements.some(({ role }) => role === "data_store")) gaps.push("Data stores");
+	if (!answers.flows.length) gaps.push("Directional flows");
+	if (!answers.boundaries.length) gaps.push("Trust boundaries");
 
 	for (const answer of elementAnswers) {
 		if (answer.reuse) {

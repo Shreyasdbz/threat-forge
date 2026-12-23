@@ -23,7 +23,7 @@ export function InterviewReviewPanel({
 		update((state) => ({ ...state, review: reviewInterview(stores, state.answers) }));
 		setError(null);
 	}
-	if (!review) return <Button onClick={rebuild}>Build proposal</Button>;
+	if (!review) return <Button onClick={rebuild}>Build</Button>;
 	const names = new Map(review.expected.elements.map(({ id, name }) => [id, name]));
 	for (const change of review.changes) {
 		if (change.kind === "element") names.set(change.value.id, change.value.name);
@@ -108,7 +108,7 @@ export function InterviewReviewPanel({
 			/>
 			<div className="flex flex-wrap gap-2">
 				<Button variant="outline" onClick={rebuild}>
-					Rebuild proposal
+					Rebuild
 				</Button>
 				<Button
 					disabled={!review.selected.size}
@@ -118,7 +118,7 @@ export function InterviewReviewPanel({
 						else complete();
 					}}
 				>
-					Apply selected changes
+					Apply
 				</Button>
 			</div>
 		</div>

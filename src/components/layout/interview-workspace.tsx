@@ -1,4 +1,4 @@
-import { type ReactNode, useId } from "react";
+import { type ReactNode, useId, useState } from "react";
 import { useStore } from "zustand";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -12,6 +12,7 @@ import {
 	isInterviewElementAnswer,
 } from "@/lib/interview-proposal";
 import { reviewInterview } from "@/lib/interview-review";
+import { useDocumentRegistry } from "@/stores/document-registry";
 import { useActiveStores } from "@/stores/document-stores";
 import { type InterviewDraft, isResumable } from "@/stores/interview-store";
 import { useUiStore } from "@/stores/ui-store";
@@ -29,11 +30,19 @@ const STEPS = [
 
 export function InterviewControl() {
 	const { interview } = useActiveStores();
+	const visible = useStore(interview, (state) => state.visible);
 	const resumable = useStore(interview, isResumable);
+	const { start, hide } = interview.getState();
 	return (
 		<div className="flex h-10 shrink-0 items-center border-b border-editor-line pr-2 @max-xl/main:grow @max-xl/main:pl-2">
-			<Button variant="outline" size="sm" onClick={interview.getState().start}>
-				{resumable ? "Resume interview" : "Guided interview"}
+			<Button
+				variant="outline"
+				size="sm"
+				className="aria-pressed:bg-muted dark:aria-pressed:bg-muted"
+				aria-pressed={visible}
+				onClick={visible ? hide : start}
+			>
+				{resumable && !visible ? "Resume interview" : "Guided interview"}
 			</Button>
 		</div>
 	);
@@ -46,6 +55,8 @@ export function InterviewWorkspace({ children }: { children: ReactNode }) {
 	const applied = useStore(interview, (state) => state.visible && state.applied);
 	const model = useStore(modelStore, (state) => state.model);
 	const { update, hide, discard } = interview.getState();
+	const formId = useId();
+	const documentId = useDocumentRegistry((state) => state.activeDocumentId);
 	const showing = (!!draft || applied) && !!model;
 	const advance = () =>
 		update((state) => ({
@@ -67,7 +78,7 @@ export function InterviewWorkspace({ children }: { children: ReactNode }) {
 					<p className="text-editor-body">One undo removes them all.</p>
 					<div className="flex flex-wrap gap-2">
 						<Button variant="outline" onClick={discard}>
-							Return to diagram
+							Done
 						</Button>
 						<Button
 							onClick={() => {
@@ -95,21 +106,35 @@ export function InterviewWorkspace({ children }: { children: ReactNode }) {
 								<h2 className="text-editor-title3">{STEPS[draft.step]}</h2>
 							</div>
 							<Button size="sm" variant="outline" onClick={hide}>
-								Return to diagram
+								Close
 							</Button>
 						</div>
-						<p className="text-editor-caption text-muted-foreground">
-							Answers stay in this tab and are discarded when you cancel, close, or reload. They are
-							not saved to the file.
-						</p>
+						{draft.step === 0 && (
+							<p className="text-editor-caption text-muted-foreground">
+								Answers stay in this tab and aren't saved to the file. They're lost if you discard
+								them, reload or close the tab.
+							</p>
+						)}
 						{draft.step === STEPS.length - 1 ? (
 							<InterviewReviewPanel key={draft.review?.documentId} stores={stores} draft={draft} />
 						) : (
-							<Questions model={model} draft={draft} update={update} />
+							<form
+								key={documentId}
+								id={formId}
+								noValidate
+								onSubmit={(event) => {
+									event.preventDefault();
+									const form = event.currentTarget;
+									if (form.checkValidity()) advance();
+									else form.querySelector<HTMLElement>("input:invalid, select:invalid")?.focus();
+								}}
+							>
+								<Questions model={model} draft={draft} update={update} />
+							</form>
 						)}
 						<div className="flex flex-wrap items-center gap-2 border-t border-editor-line pt-3">
 							<Button variant="ghost" onClick={discard}>
-								Cancel interview
+								Discard
 							</Button>
 							<div className="flex-1" />
 							<Button
@@ -126,8 +151,8 @@ export function InterviewWorkspace({ children }: { children: ReactNode }) {
 									<Button variant="ghost" onClick={advance}>
 										Skip
 									</Button>
-									<Button onClick={advance}>
-										{draft.step === STEPS.length - 2 ? "Review changes" : "Continue"}
+									<Button type="submit" form={formId}>
+										{draft.step === STEPS.length - 2 ? "Review" : "Continue"}
 									</Button>
 								</>
 							)}
@@ -139,13 +164,57 @@ export function InterviewWorkspace({ children }: { children: ReactNode }) {
 	);
 }
 
-function Field({ label, children }: { label: string; children: (id: string) => ReactNode }) {
+/** `missing` says what an unfilled field needs. It shows once the form has been checked. */
+function Field({
+	label,
+	missing,
+	children,
+}: {
+	label: string;
+	missing?: string;
+	children: (
+		id: string,
+		check: {
+			ref: (field: HTMLInputElement | HTMLSelectElement | null) => void;
+			required: true;
+			"aria-invalid": boolean;
+			"aria-describedby"?: string;
+		},
+	) => ReactNode;
+}) {
 	const id = useId();
+	const [checked, setChecked] = useState(false);
+	const error = checked ? missing : undefined;
 	return (
-		<label htmlFor={id} className="grid gap-1 text-editor-caption">
-			{label}
-			{children(id)}
-		</label>
+		<div className="grid gap-1 text-editor-caption" onInvalidCapture={() => setChecked(true)}>
+			<label htmlFor={id}>{label}</label>
+			{children(id, {
+				ref: (field) => field?.setCustomValidity(missing ?? ""),
+				required: true,
+				"aria-invalid": !!error,
+				"aria-describedby": error && `${id}-error`,
+			})}
+			{error && (
+				<p id={`${id}-error`} className="text-destructive">
+					{error}
+				</p>
+			)}
+		</div>
+	);
+}
+
+function NameField({ value, onChange }: { value: string; onChange: (value: string) => void }) {
+	return (
+		<Field label="Name" missing={value.trim() ? undefined : "Enter a name."}>
+			{(id, check) => (
+				<Input
+					id={id}
+					{...check}
+					value={value}
+					onChange={(event) => onChange(event.target.value)}
+				/>
+			)}
+		</Field>
 	);
 }
 
@@ -284,15 +353,7 @@ function Questions({
 							</Field>
 							{!row.reuse && (
 								<>
-									<Field label={`${label} name`}>
-										{(id) => (
-											<Input
-												id={id}
-												value={row.name}
-												onChange={(event) => change({ name: event.target.value })}
-											/>
-										)}
-									</Field>
+									<NameField value={row.name} onChange={(name) => change({ name })} />
 									{!stores && (
 										<Field label="Role">
 											{(id) => (
@@ -317,13 +378,14 @@ function Questions({
 							<Button
 								className="justify-self-start"
 								variant="ghost"
+								aria-label={`Remove ${label.toLowerCase()}`}
 								onClick={() =>
 									edit("elements", (items) =>
 										items.filter((item) => !isInterviewElementAnswer(item) || item.key !== row.key),
 									)
 								}
 							>
-								Remove {label.toLowerCase()}
+								Remove
 							</Button>
 						</fieldset>
 					);
@@ -356,20 +418,19 @@ function Questions({
 					return (
 						<fieldset key={row.key} className="grid gap-2 border-t border-editor-line pt-2">
 							<legend className="pr-2 text-editor-headline">Flow {index + 1}</legend>
-							<Field label="Flow name">
-								{(id) => (
-									<Input
-										id={id}
-										value={row.name}
-										onChange={(event) => change({ name: event.target.value })}
-									/>
-								)}
-							</Field>
+							<NameField value={row.name} onChange={(name) => change({ name })} />
 							{(["from", "to"] as const).map((end) => (
-								<Field key={end} label={end === "from" ? "Source" : "Destination"}>
-									{(id) => (
+								<Field
+									key={end}
+									label={end === "from" ? "Source" : "Destination"}
+									missing={
+										endpoints.some(({ ref }) => ref === row[end]) ? undefined : "Choose an element."
+									}
+								>
+									{(id, check) => (
 										<NativeSelect
 											id={id}
+											{...check}
 											value={row[end]}
 											onChange={(event) => change({ [end]: event.target.value })}
 										>
@@ -395,9 +456,10 @@ function Questions({
 							<Button
 								className="justify-self-start"
 								variant="ghost"
+								aria-label={`Remove flow ${index + 1}`}
 								onClick={() => edit("flows", (items) => items.filter(({ key }) => key !== row.key))}
 							>
-								Remove flow {index + 1}
+								Remove
 							</Button>
 						</fieldset>
 					);
@@ -422,26 +484,21 @@ function Questions({
 					return (
 						<fieldset key={row.key} className="grid gap-2 border-t border-editor-line pt-2">
 							<legend className="pr-2 text-editor-headline">Boundary {index + 1}</legend>
-							<Field label="Boundary name">
-								{(id) => (
-									<Input
-										id={id}
-										value={row.name}
-										onChange={(event) => {
-											const name = event.target.value;
-											edit("boundaries", (items) =>
-												items.map((item) => (item.key === row.key ? { ...item, name } : item)),
-											);
-										}}
-									/>
-								)}
-							</Field>
+							<NameField
+								value={row.name}
+								onChange={(name) =>
+									edit("boundaries", (items) =>
+										items.map((item) => (item.key === row.key ? { ...item, name } : item)),
+									)
+								}
+							/>
 							<Button
 								className="justify-self-start"
 								variant="ghost"
+								aria-label={`Remove boundary ${index + 1}`}
 								onClick={() => removeBoundary(row.key)}
 							>
-								Remove boundary {index + 1}
+								Remove
 							</Button>
 						</fieldset>
 					);
