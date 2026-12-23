@@ -57,6 +57,7 @@ beforeEach(() => {
 	setActiveStores(createDocumentStores());
 	adapter.confirmDiscard.mockResolvedValue(true);
 	adapter.openLayout.mockResolvedValue(null);
+	useUiStore.setState({ actionErrors: [] });
 });
 
 describe("useFileOperations lifecycle through the document registry", () => {
@@ -154,6 +155,33 @@ describe("useFileOperations lifecycle through the document registry", () => {
 			await Promise.all([first, waiting]);
 		});
 		expect(adapter.saveThreatModel).toHaveBeenCalledOnce();
+	});
+
+	it("ignores a late failure after close while preserving the other tab's error", async () => {
+		const { result } = renderHook(() => useFileOperations());
+		adapter.createNewModel.mockResolvedValueOnce(makeModel("Open"));
+		await act(() => result.current.newModel());
+		adapter.saveThreatModel.mockRejectedValueOnce(new Error("disk full"));
+		await act(() => result.current.saveModel());
+		adapter.createNewModel.mockResolvedValueOnce(makeModel("Closing"));
+		await act(() => result.current.newModel());
+		let fail = () => {};
+		adapter.saveThreatModel.mockImplementationOnce(
+			() =>
+				new Promise((_, reject) => {
+					fail = () => reject(new Error("late failure"));
+				}),
+		);
+		await act(async () => {
+			const pending = result.current.saveModel();
+			await vi.waitFor(() => expect(adapter.saveThreatModel).toHaveBeenCalledTimes(2));
+			await result.current.closeModel();
+			fail();
+			expect(await pending).toBe(false);
+		});
+		expect(useUiStore.getState().actionErrors.map((error) => error.message)).toEqual([
+			"Save failed for Open: disk full",
+		]);
 	});
 
 	it("keeps a document unsaved when a component moves during the save", async () => {
@@ -380,7 +408,7 @@ describe("useFileOperations lifecycle through the document registry", () => {
 			"revision-1",
 		);
 		expect(useModelStore.getState().isDirty).toBe(true);
-		expect(useUiStore.getState().actionError?.message).toBe(
+		expect(useUiStore.getState().actionErrors[0]?.message).toBe(
 			"Save failed for opened: The document changed on disk.",
 		);
 	});
@@ -512,7 +540,7 @@ describe("useFileOperations surfaces open rejections without partial loads", () 
 			await result.current.openModel();
 		});
 
-		expect(useUiStore.getState().actionError?.message).toBe(
+		expect(useUiStore.getState().actionErrors[0]?.message).toBe(
 			"Open failed: Duplicate ID 'app' in section 'elements'",
 		);
 		// Discriminating against a partial-load regression: the previously-open document survives.
@@ -535,7 +563,7 @@ describe("useFileOperations surfaces open rejections without partial loads", () 
 			adapter[method].mockImplementationOnce(outcome);
 			return act(() => result.current[method]());
 		};
-		const failure = () => useUiStore.getState().actionError?.message;
+		const failure = () => useUiStore.getState().actionErrors[0]?.message;
 
 		await run(() => Promise.reject(new Error("disk full")));
 		expect(failure()).toBe(`${action} failed.`);
@@ -559,7 +587,7 @@ describe("useFileOperations surfaces open rejections without partial loads", () 
 			adapter.saveThreatModel.mockImplementationOnce(outcome);
 			await act(() => result.current.saveModel());
 		};
-		const failure = () => useUiStore.getState().actionError?.message;
+		const failure = () => useUiStore.getState().actionErrors[0]?.message;
 		const fail = () => Promise.reject(new Error("disk full"));
 
 		await save(alpha, fail);
@@ -580,10 +608,12 @@ describe("useFileOperations surfaces open rejections without partial loads", () 
 		const { result } = renderHook(() => useFileOperations());
 		adapter.importThreatModel.mockRejectedValueOnce(new Error("Choose a .tm7 file."));
 		await act(() => result.current.importModel());
-		expect(useUiStore.getState().actionError?.message).toBe("Import failed: Choose a .tm7 file.");
+		expect(useUiStore.getState().actionErrors[0]?.message).toBe(
+			"Import failed: Choose a .tm7 file.",
+		);
 		adapter.importThreatModel.mockResolvedValue({ model: makeModel("Imported") });
 		await act(() => result.current.importModel());
-		expect(useUiStore.getState().actionError).toBeNull();
+		expect(useUiStore.getState().actionErrors).toEqual([]);
 	});
 
 	it("announces a repeated failure again unless Autosave repeats it", async () => {
@@ -591,7 +621,7 @@ describe("useFileOperations surfaces open rejections without partial loads", () 
 		const { result } = renderHook(() => useFileOperations());
 		await act(() => result.current.newModel());
 		adapter.saveThreatModel.mockRejectedValue(new Error("disk full"));
-		const attempt = () => useUiStore.getState().actionError?.attempt;
+		const attempt = () => useUiStore.getState().actionErrors[0]?.attempt;
 
 		await act(() => result.current.autosaveModel());
 		expect(attempt()).toBe(1);
@@ -604,6 +634,38 @@ describe("useFileOperations surfaces open rejections without partial loads", () 
 		expect(attempt()).toBe(3);
 	});
 
+	it("keeps an earlier failure when a later one is resolved or dismissed", () => {
+		const { reportActionError, resolveActionError, dismissActionError } = useUiStore.getState();
+		const alpha = { id: createDocumentId(), title: "Alpha" };
+		const beta = { id: createDocumentId(), title: "Beta" };
+		const shown = () => useUiStore.getState().actionErrors[0]?.message;
+
+		reportActionError("Save", "disk full", alpha);
+		reportActionError("Save", "disk full", beta);
+		reportActionError("Copy");
+		expect(shown()).toBe("Copy failed.");
+		resolveActionError("Save", beta.id);
+		expect(shown()).toBe("Copy failed.");
+		dismissActionError();
+		expect(shown()).toBe("Save failed for Alpha: disk full");
+
+		reportActionError("Open", "Duplicate ID");
+		reportActionError("Save", "file changed", alpha);
+		expect(useUiStore.getState().actionErrors.map((e) => e.message)).toEqual([
+			"Save failed for Alpha: file changed",
+			"Open failed: Duplicate ID",
+		]);
+	});
+
+	it("doesn't bring back an Autosave failure that is already listed", () => {
+		const { reportActionError } = useUiStore.getState();
+		const alpha = { id: createDocumentId(), title: "Alpha" };
+		reportActionError("Save", "disk full", alpha, true);
+		reportActionError("Copy");
+		reportActionError("Save", "disk full", alpha, true);
+		expect(useUiStore.getState().actionErrors.map((e) => e.action)).toEqual(["Copy", "Save"]);
+	});
+
 	it("reports an Autosave failure for another document with the same title", () => {
 		const { reportActionError, resolveActionError } = useUiStore.getState();
 		const first = { id: createDocumentId(), title: "Untitled" };
@@ -611,7 +673,7 @@ describe("useFileOperations surfaces open rejections without partial loads", () 
 		reportActionError("Save", "disk full", first, true);
 		reportActionError("Save", "disk full", second, true);
 		resolveActionError("Save", first.id);
-		expect(useUiStore.getState().actionError?.documentId).toBe(second.id);
+		expect(useUiStore.getState().actionErrors[0]?.documentId).toBe(second.id);
 	});
 
 	it("clears a failed open once one succeeds", async () => {
@@ -626,11 +688,11 @@ describe("useFileOperations surfaces open rejections without partial loads", () 
 		await act(async () => {
 			await result.current.saveModel();
 		});
-		expect(useUiStore.getState().actionError?.action).toBe("Open");
+		expect(useUiStore.getState().actionErrors[0]?.action).toBe("Open");
 		await act(async () => {
 			await result.current.exportAsHtml();
 		});
-		expect(useUiStore.getState().actionError?.action).toBe("Open");
+		expect(useUiStore.getState().actionErrors[0]?.action).toBe("Open");
 
 		adapter.openThreatModel.mockResolvedValue({ model: makeModel("Second"), path: "/second.thf" });
 
@@ -638,7 +700,7 @@ describe("useFileOperations surfaces open rejections without partial loads", () 
 			await result.current.openModel();
 		});
 
-		expect(useUiStore.getState().actionError).toBeNull();
+		expect(useUiStore.getState().actionErrors).toEqual([]);
 		expect(useModelStore.getState().model?.metadata.title).toBe("Second");
 	});
 });

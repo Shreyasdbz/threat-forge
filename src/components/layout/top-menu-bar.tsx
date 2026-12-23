@@ -77,7 +77,7 @@ export function TopMenuBar() {
 	useEffect(
 		() => () => {
 			retireDiagramExports();
-			useUiStore.setState({ toursOpen: false, presentation: null, actionError: null });
+			useUiStore.setState({ toursOpen: false, presentation: null, actionErrors: [] });
 		},
 		[],
 	);

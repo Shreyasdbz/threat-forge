@@ -114,7 +114,7 @@ it("clears a deleted document's failed save", async () => {
 	await runDebounce();
 	act(() => useUiStore.getState().reportActionError("Save", "disk full", { id, title: "Model" }));
 	await act(async () => clearStoredWorkspace(id, () => {}));
-	expect(useUiStore.getState().actionError).toBeNull();
+	expect(useUiStore.getState().actionErrors).toEqual([]);
 });
 
 // One IndexedDB factory serves the whole file: the storage factory caches its instance and that

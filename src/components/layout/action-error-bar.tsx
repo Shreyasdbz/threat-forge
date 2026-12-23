@@ -3,21 +3,19 @@ import { Button } from "@/components/ui/button";
 import { useDocumentRegistry } from "@/stores/document-registry";
 import { useUiStore } from "@/stores/ui-store";
 
-/** Reports a failed file or copy action until it is dismissed or the same action succeeds. */
+/**
+ * Errors clear on dismissal or a successful retry. Save errors belong to one document
+ * and also clear when that document closes.
+ */
 export function ActionErrorBar() {
-	const error = useUiStore((s) => s.actionError);
+	const error = useUiStore((s) => s.actionErrors[0]);
+
 	if (!error) return null;
-	const dismiss = () => {
-		// This button is about to go, so leave focus somewhere that stays.
-		const { activeDocumentId } = useDocumentRegistry.getState();
-		(
-			document.getElementById(`tab-${activeDocumentId}`) ??
-			document.querySelector<HTMLElement>('[data-testid="btn-open"]')
-		)?.focus();
-		useUiStore.getState().dismissActionError();
-	};
 	return (
-		<div className="flex shrink-0 items-start gap-2 border-b border-editor-line bg-editor-surface py-1 pr-2 pl-4">
+		<div
+			ref={keepFocus}
+			className="flex shrink-0 items-start gap-2 border-b border-editor-line bg-editor-surface py-1 pr-2 pl-4"
+		>
 			<AlertCircle aria-hidden="true" className="mt-1.5 shrink-0 text-editor-danger" />
 			<p
 				role="alert"
@@ -28,9 +26,38 @@ export function ActionErrorBar() {
 				{/* A new node, so a repeat is announced; the alert keeps any focus. */}
 				<span key={error.attempt}>{error.message}</span>
 			</p>
-			<Button variant="ghost" size="icon-sm" aria-label="Dismiss" title="Dismiss" onClick={dismiss}>
+			<Button
+				variant="ghost"
+				size="icon-sm"
+				aria-label="Dismiss"
+				title="Dismiss"
+				onClick={(event) => {
+					// Safari doesn't focus a clicked button.
+					event.currentTarget.focus();
+					useUiStore.getState().dismissActionError();
+				}}
+			>
 				<X aria-hidden="true" />
 			</Button>
 		</div>
 	);
+}
+
+/** React calls this before it removes the bar, while the bar still has focus. */
+function keepFocus(bar: HTMLDivElement | null) {
+	return () => {
+		// Wait for the rest of the update, since a file that just opened has no tab yet.
+		if (bar?.contains(document.activeElement)) queueMicrotask(focusStableControl);
+	};
+}
+
+/** On phones an open panel covers the tabs, so its toggle comes first; it's hidden once wider. */
+function focusStableControl() {
+	const { activeDocumentId } = useDocumentRegistry.getState();
+	const candidates = [
+		document.querySelector<HTMLElement>('[aria-controls^="editor-"][aria-expanded="true"]'),
+		document.getElementById(`tab-${activeDocumentId}`),
+		document.querySelector<HTMLElement>('[data-testid="btn-open"]'),
+	];
+	candidates.find((control) => control && control.getClientRects().length > 0)?.focus();
 }
