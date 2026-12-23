@@ -3,6 +3,7 @@ import { useLayoutEffect, useState } from "react";
 import { useDocumentRegistry } from "@/stores/document-registry";
 import { useOnboardingStore } from "@/stores/onboarding-store";
 import { useUiStore } from "@/stores/ui-store";
+import type { OnboardingStep } from "@/types/onboarding";
 import { GuideOverlay } from "./guide-overlay";
 import { GuideTooltip } from "./guide-tooltip";
 
@@ -10,14 +11,15 @@ import { GuideTooltip } from "./guide-tooltip";
  * Shows the side panel holding a tour target, so a step never points at a hidden panel. Compact
  * windows show panels as drawers over a document, so without one there is nothing to reveal.
  */
-function revealPanel(targetSelector: string) {
+function revealPanel({ targetSelector, inspectorTab }: OnboardingStep) {
 	const compact = window.matchMedia?.("(width < 48rem)").matches ?? false;
 	if (compact && !useDocumentRegistry.getState().activeDocumentId) return;
 	const target = document.querySelector(targetSelector);
-	if (!target || target.getClientRects().length > 0) return;
+	if (target && target.getClientRects().length > 0) return;
 	const { openRightPanel, rightPanelTab, toggleLeftPanel } = useUiStore.getState();
-	if (target.closest("#editor-inspector")) openRightPanel(rightPanelTab);
-	else if (target.closest("#editor-library")) toggleLeftPanel();
+	if (inspectorTab) openRightPanel(inspectorTab);
+	else if (target?.closest("#editor-inspector")) openRightPanel(rightPanelTab);
+	else if (target?.closest("#editor-library")) toggleLeftPanel();
 }
 
 /**
@@ -37,10 +39,19 @@ export function GuideProvider() {
 	// The overlay and tooltip measure the target, so they wait until its panel has rendered.
 	const [revealedTarget, setRevealedTarget] = useState<string>();
 	useLayoutEffect(() => {
-		if (targetSelector) revealPanel(targetSelector);
-		setRevealedTarget(targetSelector);
-	}, [targetSelector]);
+		if (step) revealPanel(step);
+		setRevealedTarget(step?.targetSelector);
+	}, [step]);
 	const targetReady = revealedTarget === targetSelector;
+
+	useLayoutEffect(() => {
+		if (!targetReady || !targetSelector) return;
+		document.querySelector(targetSelector)?.scrollIntoView?.({
+			block: "nearest",
+			inline: "nearest",
+			behavior: "instant",
+		});
+	}, [targetReady, targetSelector]);
 
 	if (!activeGuide || !step) return null;
 

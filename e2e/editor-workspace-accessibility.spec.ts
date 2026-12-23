@@ -286,7 +286,9 @@ for (const width of [900, 390]) {
 				.poll(async () => {
 					const hole = await spotlight.boundingBox();
 					const box = await page.getByTestId(target).boundingBox();
-					return !!hole && !!box && Math.abs(hole.x + 8 - box.x) < 1;
+					return (
+						!!hole && !!box && Math.abs(hole.x + 8 - box.x) < 1 && Math.abs(hole.y + 8 - box.y) < 1
+					);
 				})
 				.toBe(true);
 			await tooltip.getByRole("button", { name: /Next|Done/ }).click();
@@ -294,6 +296,69 @@ for (const width of [900, 390]) {
 		await expect(tooltip).toBeHidden();
 	});
 }
+
+for (const width of [1440, 900, 390]) {
+	test(`every step of the STRIDE tour points at its target from Properties at ${width}px`, async ({
+		page,
+	}) => {
+		await page.setViewportSize({ width, height: 700 });
+		await page.goto("/app");
+		await openDocument(page, fixture);
+		if (width > 390)
+			await expect(page.getByTestId("tab-properties")).toHaveAttribute("aria-selected", "true");
+		await page.getByTestId("btn-guide-picker").click();
+		await page
+			.getByRole("dialog", { name: "Tours" })
+			.getByRole("button", { name: /STRIDE Analysis/ })
+			.click();
+		const tooltip = page.getByTestId("guide-tooltip");
+		const spotlight = page.getByTestId("guide-highlight");
+		for (const target of ["tab-threats", "btn-stride-analyze", "right-panel"]) {
+			await expect(page.getByTestId(target)).toBeInViewport();
+			await expect
+				.poll(async () => {
+					const hole = await spotlight.boundingBox();
+					const box = await page.getByTestId(target).boundingBox();
+					return (
+						!!hole && !!box && Math.abs(hole.x + 8 - box.x) < 1 && Math.abs(hole.y + 8 - box.y) < 1
+					);
+				})
+				.toBe(true);
+			await tooltip.getByRole("button", { name: /Next|Done/ }).click();
+		}
+		await expect(tooltip).toBeHidden();
+	});
+}
+
+test("the STRIDE tour reveals its button in a scrolled inspector", async ({ page }) => {
+	await page.setViewportSize({ width: 1280, height: 600 });
+	await page.goto("/app");
+	await openDocument(page, fixture);
+	await page.getByTestId("tab-threats").click();
+	const run = page.getByTestId("btn-stride-analyze");
+	const findings = page.getByRole("list", { name: "Findings" }).getByRole("listitem");
+	await expect(findings).toHaveCount(1);
+	await run.click();
+	await expect(findings.nth(1)).toBeAttached();
+	await findings.last().scrollIntoViewIfNeeded();
+	await expect(run).not.toBeInViewport();
+	await page.getByTestId("btn-guide-picker").click();
+	await page
+		.getByRole("dialog", { name: "Tours" })
+		.getByRole("button", { name: /STRIDE/ })
+		.click();
+	await page.getByTestId("guide-tooltip").getByRole("button", { name: "Next" }).click();
+	await expect(run).toBeInViewport({ ratio: 1 });
+	await expect
+		.poll(async () => {
+			const hole = await page.getByTestId("guide-highlight").boundingBox();
+			const box = await run.boundingBox();
+			return (
+				!!hole && !!box && Math.abs(hole.x + 8 - box.x) < 1 && Math.abs(hole.y + 8 - box.y) < 1
+			);
+		})
+		.toBe(true);
+});
 
 test("following an inspector link keeps the inspector docked after narrowing", async ({ page }) => {
 	await page.setViewportSize({ width: 1280, height: 700 });
@@ -379,7 +444,9 @@ test("a tour started with no document shows the inspector in a medium window", a
 		.poll(async () => {
 			const hole = await highlight.boundingBox();
 			const box = await inspector.boundingBox();
-			return !!hole && !!box && Math.abs(hole.x + 8 - box.x) < 1;
+			return (
+				!!hole && !!box && Math.abs(hole.x + 8 - box.x) < 1 && Math.abs(hole.y + 8 - box.y) < 1
+			);
 		})
 		.toBe(true);
 	await tooltip.getByRole("button", { name: "Next" }).click();
