@@ -37,13 +37,49 @@ describe("command-registry", () => {
 			importModel: vi.fn(),
 			saveModel: vi.fn(),
 			saveModelAs: vi.fn(),
+			exportAsHtml: vi.fn(),
+			exportAsMarkdown: vi.fn(),
+			getComponentPosition: vi.fn(() => ({ x: 0, y: 0 })),
 			hasModel: false,
+			resumableInterview: false,
 			closeDocument: vi.fn(),
 			nextDocument: vi.fn(),
 			previousDocument: vi.fn(),
 			switchToDocument: vi.fn(),
 			openDocuments: [],
 		};
+
+		it("lists actions on the open model only when there is one", () => {
+			const labels = (hasModel: boolean) =>
+				buildCommands({ ...mockDeps, hasModel }).map(({ label }) => label);
+			const needModel = [
+				"Fit view",
+				"Zoom in",
+				"Zoom out",
+				"Select all",
+				"Save",
+				"Save as…",
+				"Export SVG",
+				"Export PNG",
+				"Export HTML",
+				"Export Markdown",
+				"Present",
+				"Run STRIDE",
+				"New sequence",
+				"Guided interview",
+			];
+			expect(labels(true)).toEqual(expect.arrayContaining(needModel));
+			expect(labels(false).filter((label) => needModel.includes(label))).toEqual([]);
+			expect(labels(false)).toEqual(expect.arrayContaining(["Tours", "Keyboard shortcuts"]));
+		});
+
+		it("names the interview as its button does once it has answers", () => {
+			const labels = buildCommands({ ...mockDeps, hasModel: true, resumableInterview: true }).map(
+				({ label }) => label,
+			);
+			expect(labels).toContain("Resume interview");
+			expect(labels).not.toContain("Guided interview");
+		});
 
 		it("returns non-empty command list", () => {
 			const commands = buildCommands(mockDeps);
@@ -171,7 +207,11 @@ describe("command-registry", () => {
 			importModel: vi.fn(),
 			saveModel: vi.fn(),
 			saveModelAs: vi.fn(),
+			exportAsHtml: vi.fn(),
+			exportAsMarkdown: vi.fn(),
+			getComponentPosition: vi.fn(() => ({ x: 0, y: 0 })),
 			hasModel: false,
+			resumableInterview: false,
 			closeDocument: vi.fn(),
 			nextDocument: vi.fn(),
 			previousDocument: vi.fn(),
@@ -186,7 +226,7 @@ describe("command-registry", () => {
 		});
 
 		it("filters by label text", () => {
-			const commands = buildCommands(mockDeps);
+			const commands = buildCommands({ ...mockDeps, hasModel: true });
 			const result = searchCommands(commands, "save");
 			expect(result.length).toBeGreaterThanOrEqual(2); // "Save" and "Save As"
 			expect(result.every((c) => fuzzyMatch("save", c.label) || fuzzyMatch("save", c.id))).toBe(

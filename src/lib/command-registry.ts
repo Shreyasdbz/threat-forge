@@ -3,11 +3,16 @@
  * Each command has an id, label, category, optional shortcut, and action callback.
  */
 
+import { insertOnGraph } from "@/lib/component-position";
+import { exportActiveDiagram, presentActiveDiagram } from "@/lib/export/active-diagram";
 import { newModelShortcutKeys } from "@/lib/new-model-shortcut";
+import { addSequence } from "@/lib/new-sequence";
 import { listComponents } from "@/lib/registry/registry";
 import { useCanvasInstanceStore } from "@/stores/canvas-instance-store";
 import { useCanvasStore } from "@/stores/canvas-store";
 import { useClipboardStore } from "@/stores/clipboard-store";
+import { getActiveStores } from "@/stores/document-stores";
+import { useModelStore } from "@/stores/model-store";
 import { useSettingsStore } from "@/stores/settings-store";
 import { useUiStore } from "@/stores/ui-store";
 import type { DocumentId } from "@/types/document";
@@ -35,17 +40,6 @@ function fmt(mac: string, win: string): string {
 	return isMac ? mac : win;
 }
 
-/** Compute the center of the visible canvas area in flow coordinates. */
-function getViewportCenter(): { x: number; y: number } {
-	const vp = useCanvasStore.getState().viewport;
-	const w = window.innerWidth;
-	const h = window.innerHeight;
-	return {
-		x: (-vp.x + w / 2) / vp.zoom,
-		y: (-vp.y + h / 2) / vp.zoom,
-	};
-}
-
 /**
  * Build the full command list.
  * Each call returns a fresh array since actions close over current store state.
@@ -56,7 +50,13 @@ export function buildCommands(deps: {
 	importModel: () => void;
 	saveModel: () => void;
 	saveModelAs: () => void;
+	exportAsHtml: () => void;
+	exportAsMarkdown: () => void;
 	hasModel: boolean;
+	/** Whether the interview has answers to pick up */
+	resumableInterview: boolean;
+	/** A free position in the visible canvas for a new component. */
+	getComponentPosition: () => { x: number; y: number };
 	recoverWorkspace?: () => void;
 	/** Close the active document (through its dirty guard). */
 	closeDocument: () => void;
@@ -101,20 +101,49 @@ export function buildCommands(deps: {
 			category: "file",
 			action: deps.importModel,
 		},
-		{
-			id: "file:save",
-			label: "Save",
-			category: "file",
-			shortcut: fmt("\u2318S", "Ctrl+S"),
-			action: deps.saveModel,
-		},
-		{
-			id: "file:save-as",
-			label: "Save as\u2026",
-			category: "file",
-			shortcut: fmt("\u2318\u21e7S", "Ctrl+Shift+S"),
-			action: deps.saveModelAs,
-		},
+		...(deps.hasModel
+			? [
+					{
+						id: "file:save",
+						label: "Save",
+						category: "file" as const,
+						shortcut: fmt("\u2318S", "Ctrl+S"),
+						action: deps.saveModel,
+					},
+					{
+						id: "file:save-as",
+						label: "Save as\u2026",
+						category: "file" as const,
+						shortcut: fmt("\u2318\u21e7S", "Ctrl+Shift+S"),
+						action: deps.saveModelAs,
+					},
+					{
+						id: "file:export-svg",
+						label: "Export SVG",
+						category: "file" as const,
+						action: () => void exportActiveDiagram("svg"),
+					},
+					{
+						id: "file:export-png",
+						label: "Export PNG",
+						category: "file" as const,
+						action: () => void exportActiveDiagram("png"),
+					},
+					{
+						id: "file:export-html",
+						label: "Export HTML",
+						category: "file" as const,
+						shortcut: fmt("\u2318\u21e7E", "Ctrl+Shift+E"),
+						action: deps.exportAsHtml,
+					},
+					{
+						id: "file:export-markdown",
+						label: "Export Markdown",
+						category: "file" as const,
+						action: deps.exportAsMarkdown,
+					},
+				]
+			: []),
 
 		// View commands
 		{
@@ -131,27 +160,37 @@ export function buildCommands(deps: {
 			shortcut: fmt("\u2318I", "Ctrl+I"),
 			action: () => useUiStore.getState().toggleRightPanel(),
 		},
-		{
-			id: "view:fit-view",
-			label: "Fit view",
-			category: "view",
-			shortcut: fmt("\u23180", "Ctrl+0"),
-			action: () => useCanvasInstanceStore.getState().rfFitView?.(),
-		},
-		{
-			id: "view:zoom-in",
-			label: "Zoom in",
-			category: "view",
-			shortcut: "+",
-			action: () => useCanvasInstanceStore.getState().rfZoomIn?.(),
-		},
-		{
-			id: "view:zoom-out",
-			label: "Zoom out",
-			category: "view",
-			shortcut: "\u2212",
-			action: () => useCanvasInstanceStore.getState().rfZoomOut?.(),
-		},
+		...(deps.hasModel
+			? [
+					{
+						id: "view:fit-view",
+						label: "Fit view",
+						category: "view" as const,
+						shortcut: fmt("\u23180", "Ctrl+0"),
+						action: () => useCanvasInstanceStore.getState().rfFitView?.(),
+					},
+					{
+						id: "view:zoom-in",
+						label: "Zoom in",
+						category: "view" as const,
+						shortcut: "+",
+						action: () => useCanvasInstanceStore.getState().rfZoomIn?.(),
+					},
+					{
+						id: "view:zoom-out",
+						label: "Zoom out",
+						category: "view" as const,
+						shortcut: "\u2212",
+						action: () => useCanvasInstanceStore.getState().rfZoomOut?.(),
+					},
+					{
+						id: "view:present",
+						label: "Present",
+						category: "view" as const,
+						action: presentActiveDiagram,
+					},
+				]
+			: []),
 
 		// Navigate commands
 		{
@@ -177,13 +216,41 @@ export function buildCommands(deps: {
 		},
 
 		// Canvas commands
-		{
-			id: "canvas:select-all",
-			label: "Select all",
-			category: "canvas",
-			shortcut: fmt("\u2318A", "Ctrl+A"),
-			action: () => useClipboardStore.getState().selectAll(),
-		},
+		...(deps.hasModel
+			? [
+					{
+						id: "canvas:run-stride",
+						label: "Run STRIDE",
+						category: "canvas" as const,
+						action: () => {
+							// The interview covers the inspector, where the results appear.
+							getActiveStores().interview.getState().hide();
+							useUiStore.getState().openRightPanel("threats");
+							const { model, analyzeThreats } = useModelStore.getState();
+							if (model?.elements.length) void analyzeThreats();
+						},
+					},
+					{
+						id: "canvas:select-all",
+						label: "Select all",
+						category: "canvas" as const,
+						shortcut: fmt("\u2318A", "Ctrl+A"),
+						action: () => useClipboardStore.getState().selectAll(),
+					},
+					{
+						id: "canvas:new-sequence",
+						label: "New sequence",
+						category: "canvas" as const,
+						action: addSequence,
+					},
+					{
+						id: "canvas:interview",
+						label: deps.resumableInterview ? "Resume interview" : "Guided interview",
+						category: "canvas" as const,
+						action: () => getActiveStores().interview.getState().start(),
+					},
+				]
+			: []),
 		{
 			id: "canvas:lock-unlock",
 			label: "Toggle canvas lock",
@@ -199,6 +266,19 @@ export function buildCommands(deps: {
 			category: "settings",
 			shortcut: fmt("\u2318,", "Ctrl+,"),
 			action: () => useSettingsStore.getState().openSettingsDialog(),
+		},
+		{
+			id: "settings:shortcuts",
+			label: "Keyboard shortcuts",
+			category: "settings",
+			shortcut: "?",
+			action: () => useUiStore.getState().openKeyboardShortcutsDialog(),
+		},
+		{
+			id: "settings:tours",
+			label: "Tours",
+			category: "settings",
+			action: () => useUiStore.getState().setToursOpen(true),
 		},
 	];
 
@@ -253,13 +333,13 @@ export function buildCommands(deps: {
 				id: `component:${comp.id}`,
 				label: `Add ${comp.label}`,
 				category: "component",
-				action: () => {
-					const position = getViewportCenter();
-					useCanvasStore.getState().addElement(comp.id, position, {
-						icon: comp.iconId,
-						name: comp.label,
-					});
-				},
+				action: () =>
+					insertOnGraph(() => {
+						useCanvasStore.getState().addElement(comp.id, deps.getComponentPosition(), {
+							icon: comp.iconId,
+							name: comp.label,
+						});
+					}),
 			});
 		}
 	}

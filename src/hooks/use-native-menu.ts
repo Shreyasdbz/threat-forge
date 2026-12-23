@@ -171,8 +171,7 @@ export function useNativeMenu() {
 						useUiStore.getState().openKeyboardShortcutsDialog();
 						break;
 					case "help-guides":
-						// Handled via a frontend event — guide picker is a React component
-						window.dispatchEvent(new CustomEvent("open-guide-picker"));
+						useUiStore.getState().setToursOpen(true);
 						break;
 					case "help-about":
 						// Simple alert for now

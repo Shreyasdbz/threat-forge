@@ -2,6 +2,7 @@ import { create } from "zustand";
 import { applyTheme, getSystemThemeMode, onSystemThemeChange } from "@/lib/themes/apply-theme";
 import { DEFAULT_DARK_PRESET, DEFAULT_LIGHT_PRESET, THEME_PRESETS } from "@/lib/themes/presets";
 import type { ThemeMode } from "@/types/theme";
+import type { ThreatModel } from "@/types/threat-model";
 
 export type RightPanelTab = "properties" | "architecture" | "threats" | "ai";
 
@@ -68,8 +69,14 @@ interface UiState extends ThemeState {
 	commandPaletteOpen: boolean;
 	/** Whether the keyboard shortcuts dialog is open */
 	keyboardShortcutsDialogOpen: boolean;
+	/** Whether the Tours dialog is open */
+	toursOpen: boolean;
+	/** The diagram being presented, captured when the presentation opened */
+	presentation: { model: ThreatModel; diagramId?: string } | null;
+	diagramExportError: string | null;
 
 	// Actions
+	closeCompactPanel: () => void;
 	toggleLeftPanel: () => void;
 	toggleRightPanel: () => void;
 	openRightPanel: (tab: RightPanelTab) => void;
@@ -84,6 +91,10 @@ interface UiState extends ThemeState {
 	closeCommandPalette: () => void;
 	openKeyboardShortcutsDialog: () => void;
 	closeKeyboardShortcutsDialog: () => void;
+	setToursOpen: (open: boolean) => void;
+	openPresentation: (presentation: NonNullable<UiState["presentation"]>) => void;
+	closePresentation: () => void;
+	setDiagramExportError: (message: string | null) => void;
 }
 
 function loadPersistedTheme(): ThemeState {
@@ -180,10 +191,14 @@ export const useUiStore = create<UiState>((set, get) => ({
 	canvasLocked: false,
 	commandPaletteOpen: false,
 	keyboardShortcutsDialogOpen: false,
+	toursOpen: false,
+	presentation: null,
+	diagramExportError: null,
 	themeMode: initialTheme.themeMode,
 	lightPresetId: initialTheme.lightPresetId,
 	darkPresetId: initialTheme.darkPresetId,
 
+	closeCompactPanel: () => set({ compactPanel: null }),
 	toggleLeftPanel: () =>
 		set((state) => {
 			if (isCompactEditor())
@@ -223,6 +238,10 @@ export const useUiStore = create<UiState>((set, get) => ({
 	closeCommandPalette: () => set({ commandPaletteOpen: false }),
 	openKeyboardShortcutsDialog: () => set({ keyboardShortcutsDialogOpen: true }),
 	closeKeyboardShortcutsDialog: () => set({ keyboardShortcutsDialogOpen: false }),
+	setToursOpen: (toursOpen) => set({ toursOpen }),
+	openPresentation: (presentation) => set({ presentation }),
+	closePresentation: () => set({ presentation: null }),
+	setDiagramExportError: (diagramExportError) => set({ diagramExportError }),
 
 	setTheme: (mode, presetId) => {
 		const current = get();

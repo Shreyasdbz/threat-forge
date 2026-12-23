@@ -1,10 +1,18 @@
 import { act, render, screen } from "@testing-library/react";
-import { beforeEach, describe, expect, it } from "vitest";
+import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
+import { exportActiveDiagram, presentActiveDiagram } from "@/lib/export/active-diagram";
+import { saveDiagram } from "@/lib/export/diagram-export";
 import { useDocumentRegistry } from "@/stores/document-registry";
 import { createDocumentStores, setActiveStores } from "@/stores/document-stores";
 import { useModelStore } from "@/stores/model-store";
+import { useUiStore } from "@/stores/ui-store";
 import type { ThreatModel } from "@/types/threat-model";
 import { TopMenuBar } from "./top-menu-bar";
+
+vi.mock("@/lib/export/diagram-export", () => ({
+	saveDiagram: vi.fn().mockRejectedValue(new Error("disk full")),
+	renderDiagramSvg: vi.fn(() => new Promise(() => {})),
+}));
 
 function createTestModel(title: string, overrides: Partial<ThreatModel> = {}): ThreatModel {
 	return {
@@ -153,5 +161,70 @@ describe("TopMenuBar canvas count badge", () => {
 		expect(screen.getByTestId("canvas-count-badge")).toHaveTextContent(
 			"Components 2Data flows 1Threats 3 / 1",
 		);
+	});
+});
+
+describe("TopMenuBar shared dialogs", () => {
+	beforeAll(() => {
+		Object.defineProperty(HTMLDialogElement.prototype, "showModal", {
+			configurable: true,
+			value(this: HTMLDialogElement) {
+				this.open = true;
+			},
+		});
+	});
+
+	afterAll(() => {
+		Reflect.deleteProperty(HTMLDialogElement.prototype, "showModal");
+	});
+
+	it.each(["exit", "retry"])("ignores a late export failure after %s", async (action) => {
+		useDocumentRegistry.getState().createDocument({
+			model: createTestModel("Draft"),
+			filePath: null,
+			pendingLayout: null,
+		});
+		const { unmount } = render(<TopMenuBar />);
+		let fail = () => {};
+		vi.mocked(saveDiagram).mockImplementationOnce(
+			() =>
+				new Promise((_, reject) => {
+					fail = () => reject(new Error("late failure"));
+				}),
+		);
+		const pending = exportActiveDiagram("svg");
+		if (action === "exit") {
+			unmount();
+			render(<TopMenuBar />);
+		} else {
+			vi.mocked(saveDiagram).mockResolvedValueOnce(undefined);
+			await act(() => exportActiveDiagram("png"));
+		}
+		await act(async () => {
+			fail();
+			await pending;
+		});
+		expect(screen.queryByRole("alert")).not.toBeInTheDocument();
+	});
+
+	it("shows a failed export started elsewhere, and closes everything on leaving the editor", async () => {
+		useDocumentRegistry.getState().createDocument({
+			model: createTestModel("Draft"),
+			filePath: null,
+			pendingLayout: null,
+		});
+		const { unmount } = render(<TopMenuBar />);
+
+		await act(() => exportActiveDiagram("svg"));
+		expect(screen.getByRole("alert")).toHaveTextContent("The SVG export could not be saved.");
+		act(() => {
+			presentActiveDiagram();
+			useUiStore.getState().setToursOpen(true);
+		});
+
+		unmount();
+		render(<TopMenuBar />);
+		expect(screen.queryByRole("alert")).not.toBeInTheDocument();
+		expect(useUiStore.getState()).toMatchObject({ toursOpen: false, presentation: null });
 	});
 });

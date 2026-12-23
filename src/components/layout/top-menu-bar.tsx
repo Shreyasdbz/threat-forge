@@ -14,22 +14,24 @@ import {
 	IconSettings,
 	IconTrash,
 } from "@tabler/icons-react";
-import { useCallback, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { useStore } from "zustand";
 import { Button } from "@/components/ui/button";
 import { useFileOperations } from "@/hooks/use-file-operations";
 import { documentDisplayTitle } from "@/lib/document-display-title";
-import { type DiagramFormat, saveDiagram } from "@/lib/export/diagram-export";
-import { captureCanvasIntoModel } from "@/lib/model-capture";
+import {
+	clearDiagramExportError,
+	exportActiveDiagram,
+	presentActiveDiagram,
+} from "@/lib/export/active-diagram";
 import { newModelShortcutKeys } from "@/lib/new-model-shortcut";
 import { requestGraphDeletion } from "@/lib/request-graph-deletion";
-import { sequenceDiagrams, showingSequence } from "@/lib/sequence-views";
+import { showingSequence } from "@/lib/sequence-views";
 import { useCanvasStore } from "@/stores/canvas-store";
 import { useActiveStores } from "@/stores/document-stores";
 import { useModelStore } from "@/stores/model-store";
 import { useSettingsStore } from "@/stores/settings-store";
 import { useUiStore } from "@/stores/ui-store";
-import type { ThreatModel } from "@/types/threat-model";
 import { GuidePicker } from "../onboarding/guide-picker";
 import { WhatsNewOverlay } from "../onboarding/whats-new-overlay";
 import { DiagramPresentation } from "./diagram-presentation";
@@ -63,31 +65,22 @@ export function TopMenuBar() {
 		exportAsHtml,
 		exportAsMarkdown,
 	} = useFileOperations();
-	const [guidePickerOpen, setGuidePickerOpen] = useState(false);
+	const toursOpen = useUiStore((s) => s.toursOpen);
+	const setToursOpen = useUiStore((s) => s.setToursOpen);
 	const [editingTitle, setEditingTitle] = useState(false);
-	const [presentation, setPresentation] = useState<{ model: ThreatModel; diagramId?: string }>();
-	const [diagramExportError, setDiagramExportError] = useState<string>();
+	const presentation = useUiStore((s) => s.presentation);
+	const closePresentation = useUiStore((s) => s.closePresentation);
+	const diagramExportError = useUiStore((s) => s.diagramExportError);
 	const titleInputRef = useRef<HTMLInputElement>(null);
 
-	function diagramSnapshot() {
-		if (!model) return;
-		const { selectedSequenceId } = useModelStore.getState();
-		return {
-			model: isDirty ? captureCanvasIntoModel(model, useCanvasStore.getState()) : model,
-			diagramId: sequenceDiagrams(model).find(({ id }) => id === selectedSequenceId)?.id,
-		};
-	}
-
-	async function exportDiagram(format: DiagramFormat) {
-		const snapshot = diagramSnapshot();
-		if (!snapshot) return;
-		setDiagramExportError(undefined);
-		try {
-			await saveDiagram(snapshot.model, format, snapshot.diagramId);
-		} catch {
-			setDiagramExportError(`The ${format.toUpperCase()} export could not be saved.`);
-		}
-	}
+	// Leaving the editor closes these, so they are not waiting when the user returns.
+	useEffect(
+		() => () => {
+			clearDiagramExportError();
+			useUiStore.setState({ toursOpen: false, presentation: null });
+		},
+		[],
+	);
 
 	// Show file basename when saved, otherwise model title — from the shared helper so the tab,
 	// window title, and this menu-bar title cannot drift, and a Windows path resolves correctly.
@@ -193,7 +186,7 @@ export function TopMenuBar() {
 									<Menu.Item
 										key={format}
 										className="cursor-default rounded px-2 py-1.5 text-editor-body outline-none data-[highlighted]:bg-editor-hover"
-										onClick={() => void exportDiagram(format)}
+										onClick={() => void exportActiveDiagram(format)}
 									>
 										{format.toUpperCase()}
 									</Menu.Item>
@@ -220,7 +213,7 @@ export function TopMenuBar() {
 					testId="btn-present"
 					icon={IconPresentation}
 					tooltip="Present"
-					onClick={() => setPresentation(diagramSnapshot())}
+					onClick={presentActiveDiagram}
 					disabled={!model}
 				/>
 				<MenuButton
@@ -229,9 +222,7 @@ export function TopMenuBar() {
 					tooltip="Import Microsoft .tm7"
 					onClick={() => void importModel()}
 				/>
-				{presentation && (
-					<DiagramPresentation {...presentation} onClose={() => setPresentation(undefined)} />
-				)}
+				{presentation && <DiagramPresentation {...presentation} onClose={closePresentation} />}
 			</div>
 
 			{/* Spacer */}
@@ -277,7 +268,7 @@ export function TopMenuBar() {
 			{/* Settings + Help */}
 			<div className="flex shrink-0 items-center gap-0.5">
 				<WhatsNewOverlay />
-				<Dialog.Root open={guidePickerOpen} onOpenChange={setGuidePickerOpen}>
+				<Dialog.Root open={toursOpen} onOpenChange={setToursOpen}>
 					<Dialog.Trigger
 						render={<Button type="button" variant="ghost" size="icon" />}
 						data-testid="btn-guide-picker"
@@ -287,7 +278,7 @@ export function TopMenuBar() {
 					>
 						<IconBook size={16} stroke={1.75} aria-hidden="true" />
 					</Dialog.Trigger>
-					{guidePickerOpen && <GuidePicker onClose={() => setGuidePickerOpen(false)} />}
+					{toursOpen && <GuidePicker onClose={() => setToursOpen(false)} />}
 				</Dialog.Root>
 				<MenuButton
 					testId="btn-settings-dialog"

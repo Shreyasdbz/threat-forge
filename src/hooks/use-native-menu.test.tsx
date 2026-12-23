@@ -2,6 +2,7 @@ import { act, renderHook, waitFor } from "@testing-library/react";
 import { beforeEach, expect, it, vi } from "vitest";
 import { createDocumentStores, setActiveStores } from "@/stores/document-stores";
 import { useSettingsStore } from "@/stores/settings-store";
+import { useUiStore } from "@/stores/ui-store";
 import { useNativeMenu } from "./use-native-menu";
 
 const { confirm, listen } = vi.hoisted(() => ({
@@ -88,3 +89,12 @@ it.each([
 		expect(stores.history.getState().past).toHaveLength(Number(deletes));
 	},
 );
+
+it("opens Tours from Help > Tours", async () => {
+	renderHook(() => useNativeMenu());
+	await waitFor(() => expect(listen).toHaveBeenCalledWith("menu-action", expect.any(Function)));
+	const menuAction = listen.mock.calls.find(([event]) => event === "menu-action")?.[1];
+	act(() => menuAction?.({ payload: "help-guides" }));
+	expect(useUiStore.getState().toursOpen).toBe(true);
+	useUiStore.getState().setToursOpen(false);
+});
