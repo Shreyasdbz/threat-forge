@@ -94,7 +94,7 @@ function Section({
 							</p>
 						)}
 						{members.length > 0 ? (
-							<ul className="mt-2 space-y-1">
+							<ul className="-mx-2 mt-2 space-y-1">
 								{members.map((element) => (
 									<li key={element.id}>
 										<button

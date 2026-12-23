@@ -62,7 +62,7 @@ export function EdgeProperties({ flow }: { flow: DataFlow }) {
 				<button
 					type="button"
 					onClick={() => reverseEdge(flow.id)}
-					className="flex min-h-11 w-full items-center gap-2 rounded-editor-panel px-3 text-editor-footnote text-editor-accent hover:bg-editor-hover"
+					className="-mx-2 flex min-h-11 w-[calc(100%+1rem)] items-center gap-2 rounded-editor-control px-2 text-editor-footnote text-editor-accent hover:bg-editor-hover"
 				>
 					<ArrowLeftRight className="h-3 w-3" />
 					Reverse
@@ -159,7 +159,7 @@ function FlowThreats({ flowId }: { flowId: string }) {
 			<p className="mb-1.5 text-editor-caption2 text-muted-foreground">
 				Related Threats ({relatedThreats.length})
 			</p>
-			<div className="flex flex-col gap-1">
+			<div className="-mx-1.5 flex flex-col gap-1">
 				{relatedThreats.map((threat) => (
 					<ThreatLink
 						key={threat.id}
