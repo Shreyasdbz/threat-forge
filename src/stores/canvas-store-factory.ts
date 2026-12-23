@@ -275,6 +275,7 @@ export function createCanvasStore(deps: CanvasStoreDeps): StoreApi<CanvasState> 
 
 	let elementCounter = 0;
 	let flowCounter = 0;
+	const edgeIds = new Set<string>();
 	let boundaryCounter = 0;
 
 	return createStore<CanvasState>((set, get) => ({
@@ -291,7 +292,10 @@ export function createCanvasStore(deps: CanvasStoreDeps): StoreApi<CanvasState> 
 		},
 
 		nextFlowId: () => {
-			flowCounter++;
+			// A file can already use the last safe integer. Wrap and skip occupied IDs.
+			do {
+				flowCounter = flowCounter === Number.MAX_SAFE_INTEGER ? 1 : flowCounter + 1;
+			} while (edgeIds.has(`flow-${flowCounter}`));
 			return `flow-${flowCounter}`;
 		},
 
@@ -880,16 +884,19 @@ export function createCanvasStore(deps: CanvasStoreDeps): StoreApi<CanvasState> 
 				const match = e.id.match(/-(\d+)$/);
 				return match ? Math.max(max, Number.parseInt(match[1], 10)) : max;
 			}, 0);
-			const maxFlowNum = model.data_flows.reduce((max, f) => {
-				const match = f.id.match(/-(\d+)$/);
-				return match ? Math.max(max, Number.parseInt(match[1], 10)) : max;
-			}, 0);
+			// Relationships share the edge ID space with data flows.
+			edgeIds.clear();
+			flowCounter = 0;
+			for (const { id } of [...model.data_flows, ...(model.relationships ?? [])]) {
+				edgeIds.add(id);
+				const suffix = Number(id.match(/-(\d+)$/)?.[1]);
+				if (Number.isSafeInteger(suffix)) flowCounter = Math.max(flowCounter, suffix);
+			}
 			const maxBoundaryNum = model.trust_boundaries.reduce((max, b) => {
 				const match = b.id.match(/-(\d+)$/);
 				return match ? Math.max(max, Number.parseInt(match[1], 10)) : max;
 			}, 0);
 			elementCounter = maxElementNum;
-			flowCounter = maxFlowNum;
 			boundaryCounter = maxBoundaryNum;
 
 			const { nodes, edges } = projectCanvas(model, get(), layout);

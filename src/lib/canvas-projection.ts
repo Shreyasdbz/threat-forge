@@ -4,6 +4,7 @@ import type {
 	DiagramLayout,
 	Element,
 	Group,
+	Relationship,
 	ThreatModel,
 	TrustBoundary,
 } from "@/types/threat-model";
@@ -57,6 +58,10 @@ export type DfdEdgeData = {
 	protocol: string;
 	data: string[];
 	authenticated: boolean;
+	/** For a relationship: how many connectors already join the same elements in the same direction */
+	lane?: number;
+	/** For a relationship: edges whose labels its own label stays clear of */
+	yieldsTo?: string[];
 	/** User-facing flow number displayed on the edge */
 	flowNumber?: number;
 	/** Dragged label X offset from default position */
@@ -202,6 +207,66 @@ export function flowToEdge(flow: DataFlow): DfdEdge {
 			strokeOpacity: flow.stroke_opacity,
 		},
 	};
+}
+
+/** Whether the user placed this label, which then holds its position. */
+export function hasPlacedLabel({ label_offset }: Pick<DataFlow, "label_offset">) {
+	return Boolean(label_offset?.x || label_offset?.y);
+}
+
+/** Whether two connectors join the same elements, in either direction. */
+export function sharesEnds(a: Pick<DataFlow, "from" | "to">, b: Pick<DataFlow, "from" | "to">) {
+	return (a.from === b.from && a.to === b.to) || (a.from === b.to && a.to === b.from);
+}
+
+/** Each yielding label waits for the one before it, and React stops a chain of 50 nested updates. */
+const MAX_LABELS_YIELDED_TO = 32;
+
+/** Read-only edges for the model's relationships, which the canvas store does not hold. */
+export function relationshipEdges(
+	model: Pick<ThreatModel, "data_flows" | "relationships">,
+): DfdEdge[] {
+	const lanes = new Map<string, number>();
+	const nextLane = (from: string, to: string) => {
+		const key = JSON.stringify([from, to]);
+		const lane = lanes.get(key) ?? 0;
+		lanes.set(key, lane + 1);
+		return lane;
+	};
+	for (const { from, to } of model.data_flows) nextLane(from, to);
+	const relationships = model.relationships ?? [];
+	// Placed labels hold still. The rest are drawn after data flows, each clear of those before it.
+	const yieldsTo = (relationship: Relationship, index: number) => {
+		if (hasPlacedLabel(relationship)) return [];
+		const others = [
+			...model.data_flows,
+			...relationships.filter((other, i) => i < index || hasPlacedLabel(other)),
+		].filter((other) => other !== relationship && sharesEnds(other, relationship));
+		return others.length > MAX_LABELS_YIELDED_TO ? [] : others.map(({ id }) => id);
+	};
+	return relationships.map((relationship, index) => {
+		const { id, type, from, to, name, label_offset } = relationship;
+		return {
+			id,
+			source: from,
+			target: to,
+			type: "relationship",
+			className: "pointer-events-none!",
+			selectable: false,
+			focusable: false,
+			reconnectable: false,
+			data: {
+				name: name ?? type,
+				protocol: "",
+				data: [],
+				authenticated: false,
+				labelOffsetX: label_offset?.x,
+				labelOffsetY: label_offset?.y,
+				lane: nextLane(from, to),
+				yieldsTo: yieldsTo(relationship, index),
+			},
+		};
+	});
 }
 
 export function projectCanvas(

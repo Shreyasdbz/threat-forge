@@ -60,6 +60,9 @@ for (const [id, component, relationship] of starters) {
 		await page.goto("/app");
 		await page.getByTestId(`template-${id}`).click();
 		await expect(page.getByTestId("node-processor")).toContainText(component);
+		await expect(
+			page.locator(".react-flow").getByText(relationship, { exact: true }),
+		).toBeVisible();
 		await page.getByTestId("tab-architecture").click();
 		await expect(
 			page.getByRole("region", { name: "Groups" }).getByRole("button", { name: component }),
