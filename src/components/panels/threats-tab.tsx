@@ -460,7 +460,7 @@ function ThreatEditor({ threat }: { threat: Threat }) {
 							setSelectedElement(linkedElement.id);
 							openRightPanel("properties");
 						}}
-						className="text-editor-caption text-primary hover:underline"
+						className="text-editor-caption text-editor-accent hover:underline"
 					>
 						{linkedElement.name} (
 						{getComponent(linkedElement.type)?.label ?? linkedElement.type.replace("_", " ")})

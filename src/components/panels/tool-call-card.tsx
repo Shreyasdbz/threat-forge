@@ -32,22 +32,26 @@ function assertNever(value: never): never {
 }
 
 /** Render untrusted model text as plain text, length-capped with an expander. */
-function ExpandableText({ text }: { text: string }) {
+function ExpandableText({ text, className }: { text: string; className?: string }) {
 	const [expanded, setExpanded] = useState(false);
-	if (text.length <= TEXT_PREVIEW_LIMIT) {
-		return <span className="whitespace-pre-wrap break-words">{text}</span>;
-	}
-	const shown = expanded ? text : `${text.slice(0, TEXT_PREVIEW_LIMIT)}…`;
+	const long = text.length > TEXT_PREVIEW_LIMIT;
 	return (
 		<span className="whitespace-pre-wrap break-words">
-			{shown}{" "}
-			<button
-				type="button"
-				onClick={() => setExpanded((prev) => !prev)}
-				className="text-primary underline"
-			>
-				{expanded ? "Show less" : "Show more"}
-			</button>
+			<span className={className}>
+				{long && !expanded ? `${text.slice(0, TEXT_PREVIEW_LIMIT)}…` : text}
+			</span>
+			{long && (
+				<>
+					{" "}
+					<button
+						type="button"
+						onClick={() => setExpanded((prev) => !prev)}
+						className="text-editor-accent underline"
+					>
+						{expanded ? "Show less" : "Show more"}
+					</button>
+				</>
+			)}
 		</span>
 	);
 }
@@ -82,6 +86,8 @@ export function ToolCallCard({ call }: ToolCallCardProps) {
 	// Creation IDs are provider feedback; the readable summary and chip show the outcome here.
 	const creationApplied =
 		CREATION_TOOLS.has(call.toolName) && (call.status === "succeeded" || call.status === "undone");
+	// The toggle stays out of the fade so it keeps its contrast.
+	const undone = call.status === "undone" ? "line-through opacity-70" : undefined;
 	return (
 		<div
 			data-testid={`tool-call-${call.id}`}
@@ -95,11 +101,11 @@ export function ToolCallCard({ call }: ToolCallCardProps) {
 		>
 			<CallIcon status={call.status} />
 			<div className="min-w-0 flex-1">
-				<div className={cn(call.status === "undone" && "line-through opacity-70")}>
+				<div>
 					{call.destructive ? (
-						<span className="whitespace-pre-wrap break-words">{call.summary}</span>
+						<span className={cn("whitespace-pre-wrap break-words", undone)}>{call.summary}</span>
 					) : (
-						<ExpandableText text={call.summary} />
+						<ExpandableText text={call.summary} className={undone} />
 					)}
 				</div>
 				{call.result !== null &&
