@@ -400,6 +400,20 @@ describe("useCloseGuard desktop quit guard", () => {
 		expect(tauriCore.invoke).not.toHaveBeenCalled();
 	});
 
+	it("lists a saved document that still has an unfinished field", async () => {
+		requireStores(open("Alpha")).pendingDrafts.add("field");
+		render(<Harness />);
+		await waitFor(() => expect(tauriEvent.getQuitHandler()).toBeTruthy());
+
+		await act(async () => {
+			tauriEvent.getQuitHandler()?.();
+		});
+
+		const modal = await screen.findByTestId("close-guard-modal");
+		expect(within(modal).getByText("Alpha")).toBeInTheDocument();
+		expect(tauriCore.invoke).not.toHaveBeenCalled();
+	});
+
 	it("quits immediately with no summary when nothing is dirty", async () => {
 		open("Clean");
 		render(<Harness />);

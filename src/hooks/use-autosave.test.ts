@@ -4,8 +4,9 @@ import { createDocumentId } from "@/lib/document-id";
 import { useDocumentRegistry } from "@/stores/document-registry";
 import { useModelStore } from "@/stores/model-store";
 import { useSettingsStore } from "@/stores/settings-store";
+import type { ThreatModel } from "@/types/threat-model";
 
-const mockSaveModel = vi.fn(() => Promise.resolve());
+const mockSaveModel = vi.fn(() => Promise.resolve(true));
 
 vi.mock("@/hooks/use-file-operations", () => ({
 	useFileOperations: () => ({
@@ -136,7 +137,7 @@ describe("useAutosave", () => {
 		expect(mockSaveModel).not.toHaveBeenCalled();
 	});
 
-	it("restarts the debounce when switching dirty tabs with the same file path", async () => {
+	it("restarts the delay when switching dirty tabs with the same file path", async () => {
 		useSettingsStore.setState({
 			settings: {
 				...useSettingsStore.getState().settings,
@@ -173,5 +174,88 @@ describe("useAutosave", () => {
 		});
 
 		expect(mockSaveModel).toHaveBeenCalledOnce();
+	});
+
+	describe("after an edit", () => {
+		beforeEach(() => {
+			useSettingsStore.setState({
+				settings: {
+					...useSettingsStore.getState().settings,
+					autosaveEnabled: true,
+					autosaveIntervalSeconds: 10,
+				},
+			});
+			useModelStore.setState({ isDirty: true, filePath: "/tmp/test.thf" });
+		});
+		const edit = () =>
+			act(() =>
+				useModelStore.setState({
+					model: {
+						version: "1.1",
+						metadata: {
+							title: "T",
+							author: "A",
+							created: "2026-01-04",
+							modified: "2026-01-04",
+							description: "",
+						},
+						elements: [],
+						data_flows: [],
+						trust_boundaries: [],
+						threats: [],
+						diagrams: [],
+					} satisfies ThreatModel,
+				}),
+			);
+
+		it("tries again when the last save failed", async () => {
+			mockSaveModel.mockResolvedValueOnce(false);
+			renderHook(() => useAutosave());
+			await act(async () => vi.advanceTimersByTime(10_000));
+			expect(mockSaveModel).toHaveBeenCalledOnce();
+
+			edit();
+			await act(async () => vi.advanceTimersByTime(10_000));
+			expect(mockSaveModel).toHaveBeenCalledTimes(2);
+		});
+
+		it("saves on time while edits keep coming", async () => {
+			renderHook(() => useAutosave());
+			for (let second = 0; second < 30; second += 1) {
+				edit();
+				await act(async () => vi.advanceTimersByTime(1_000));
+			}
+			expect(mockSaveModel.mock.calls.length).toBeGreaterThanOrEqual(2);
+		});
+
+		it("saves another document while the first one's save hangs", async () => {
+			useDocumentRegistry.setState({ activeDocumentId: createDocumentId() });
+			mockSaveModel.mockReturnValueOnce(new Promise<boolean>(() => {}));
+			renderHook(() => useAutosave());
+			await act(async () => vi.advanceTimersByTime(10_000));
+			expect(mockSaveModel).toHaveBeenCalledOnce();
+
+			act(() => useDocumentRegistry.setState({ activeDocumentId: createDocumentId() }));
+			await act(async () => vi.advanceTimersByTime(10_000));
+			expect(mockSaveModel).toHaveBeenCalledTimes(2);
+		});
+
+		it("doesn't start a save while one is running", async () => {
+			let finish = (_saved: boolean) => {};
+			mockSaveModel.mockImplementationOnce(
+				() =>
+					new Promise<boolean>((resolve) => {
+						finish = resolve;
+					}),
+			);
+			renderHook(() => useAutosave());
+			await act(async () => vi.advanceTimersByTime(10_000));
+			edit();
+			await act(async () => vi.advanceTimersByTime(15_000));
+			expect(mockSaveModel).toHaveBeenCalledOnce();
+			await act(async () => finish(true));
+			await act(async () => vi.advanceTimersByTime(10_000));
+			expect(mockSaveModel).toHaveBeenCalledTimes(2);
+		});
 	});
 });

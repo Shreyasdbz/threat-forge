@@ -3,12 +3,15 @@ import { useFileOperations } from "@/hooks/use-file-operations";
 import { hasUnloadedLegacyLayout } from "@/lib/model-layout-utils";
 import { isTauri } from "@/lib/platform";
 import { useDocumentRegistry } from "@/stores/document-registry";
+import { useActiveStores } from "@/stores/document-stores";
 import { useModelStore } from "@/stores/model-store";
 import { useSettingsStore } from "@/stores/settings-store";
+import type { DocumentId } from "@/types/document";
 
 /**
- * Autosave hook — watches model dirty state and auto-saves after a debounce.
- * Only saves if the model has a previously-saved filePath (won't trigger Save As).
+ * Autosave hook — saves a dirty document a fixed delay after its first unsaved edit, so steady
+ * editing can't put the save off. After a failed save, the next change starts the delay again. Only
+ * saves if the model has a previously-saved filePath (won't trigger Save As).
  *
  * Reports status via the returned object for status bar display.
  */
@@ -21,9 +24,10 @@ export function useAutosave(): AutosaveStatus {
 	const enabled = useSettingsStore((s) => s.settings.autosaveEnabled);
 	const intervalSeconds = useSettingsStore((s) => s.settings.autosaveIntervalSeconds);
 	const { autosaveModel } = useFileOperations();
+	const stores = useActiveStores();
 
 	const timerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
-	const statusRef = useRef<"idle" | "saving" | "saved">("idle");
+	const savingRef = useRef(new Set<DocumentId | null>());
 	const lastSavedRef = useRef<string | null>(null);
 
 	const clearTimer = useCallback(() => {
@@ -47,23 +51,38 @@ export function useAutosave(): AutosaveStatus {
 			return;
 		}
 
-		clearTimer();
-		timerRef.current = setTimeout(() => {
+		const save = () => {
+			timerRef.current = null;
 			if (useDocumentRegistry.getState().activeDocumentId !== activeDocumentId) return;
-			statusRef.current = "saving";
-			void autosaveModel().then((saved) => {
-				if (!saved) {
-					statusRef.current = "idle";
-					return;
-				}
-				statusRef.current = "saved";
-				const now = new Date();
-				lastSavedRef.current = `${now.getHours().toString().padStart(2, "0")}:${now.getMinutes().toString().padStart(2, "0")}`;
-			});
-		}, intervalSeconds * 1000);
+			// One at a time, so a slow save doesn't leave a queue of them behind it.
+			if (savingRef.current.has(activeDocumentId)) {
+				schedule();
+				return;
+			}
+			savingRef.current.add(activeDocumentId);
+			void autosaveModel()
+				.then((saved) => {
+					if (!saved) return;
+					const now = new Date();
+					lastSavedRef.current = `${now.getHours().toString().padStart(2, "0")}:${now.getMinutes().toString().padStart(2, "0")}`;
+				})
+				.finally(() => {
+					savingRef.current.delete(activeDocumentId);
+				});
+		};
+		const schedule = () => {
+			timerRef.current ??= setTimeout(save, intervalSeconds * 1000);
+		};
+		schedule();
+		// After a failed save, the next change, even a new selection, starts the delay again.
+		const unsubscribe = stores.model.subscribe(schedule);
 
-		return clearTimer;
+		return () => {
+			unsubscribe();
+			clearTimer();
+		};
 	}, [
+		stores,
 		activeDocumentId,
 		enabled,
 		isDirty,
@@ -74,13 +93,6 @@ export function useAutosave(): AutosaveStatus {
 		autosaveModel,
 		clearTimer,
 	]);
-
-	// Reset status when dirty changes (user edits after an autosave)
-	useEffect(() => {
-		if (isDirty) {
-			statusRef.current = "idle";
-		}
-	}, [isDirty]);
 
 	return {
 		enabled,

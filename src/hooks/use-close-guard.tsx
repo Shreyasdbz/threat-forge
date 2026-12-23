@@ -19,7 +19,7 @@ interface PendingClose {
 }
 
 /**
- * Every open document that currently has unsaved changes, read from each document's own model
+ * Every open document that currently has unsaved changes or an unfinished field, read from each document's own model
  * store — so a dirty *background* document counts, not only the active one.
  */
 function currentDirtyDocuments(): DirtyDocument[] {
@@ -29,7 +29,8 @@ function currentDirtyDocuments(): DirtyDocument[] {
 		const stores = documents[id]?.stores;
 		if (!stores) continue;
 		const { model, filePath, isDirty } = stores.model.getState();
-		if (isDirty) dirty.push({ id, title: documentDisplayTitle(model, filePath) });
+		if (isDirty || stores.pendingDrafts.size > 0)
+			dirty.push({ id, title: documentDisplayTitle(model, filePath) });
 	}
 	return dirty;
 }
@@ -90,7 +91,11 @@ export function useCloseGuard(): ReactNode {
 			recompute();
 		});
 
+		// An unfinished field changes no store until it is committed.
+		document.addEventListener("input", recompute);
+
 		return () => {
+			document.removeEventListener("input", recompute);
 			registryUnsub();
 			for (const unsub of modelUnsubs.values()) unsub();
 			modelUnsubs.clear();
@@ -103,7 +108,7 @@ export function useCloseGuard(): ReactNode {
 		if (dirtyCount === 0 || isTauri()) return;
 		const handler = (event: BeforeUnloadEvent) => {
 			// The only reliable, cross-browser signal. No custom string: browsers ignore it.
-			event.preventDefault();
+			if (currentDirtyDocuments().length > 0) event.preventDefault();
 		};
 		window.addEventListener("beforeunload", handler);
 		return () => window.removeEventListener("beforeunload", handler);

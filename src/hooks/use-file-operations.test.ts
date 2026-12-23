@@ -80,6 +80,163 @@ describe("useFileOperations lifecycle through the document registry", () => {
 		expect(adapter.saveThreatModel).not.toHaveBeenCalled();
 	});
 
+	it("Autosave keeps the selection and an unfinished sequence field", async () => {
+		adapter.createNewModel.mockResolvedValue(makeModel("Doc"));
+		adapter.saveThreatModel.mockResolvedValue("/doc.thf");
+		const { result } = renderHook(() => useFileOperations());
+		await act(() => result.current.newModel());
+		act(() => {
+			useCanvasStore.getState().addElement("web_server", { x: 0, y: 0 });
+		});
+		const id = useModelStore.getState().model?.elements[0]?.id ?? null;
+		act(() => useModelStore.getState().setSelectedElement(id));
+		const field = document.createElement("input");
+		field.setAttribute("data-commit-on-save", "");
+		document.body.append(field);
+		field.focus();
+		const commit = vi.fn();
+		field.addEventListener("blur", commit);
+
+		await act(() => result.current.autosaveModel());
+		expect(useModelStore.getState().isDirty).toBe(false);
+		expect(useModelStore.getState().selectedElementId).toBe(id);
+		expect(commit).not.toHaveBeenCalled();
+		await act(() => result.current.saveModel());
+		expect(commit).toHaveBeenCalledOnce();
+		expect(document.activeElement).toBe(field);
+		field.remove();
+	});
+
+	it("a save asked for during another starts from its result", async () => {
+		adapter.createNewModel.mockResolvedValue(makeModel("Doc"));
+		const { result } = renderHook(() => useFileOperations());
+		await act(() => result.current.newModel());
+		act(() => useModelStore.setState({ filePath: "/doc.thf", fileRevision: "1" }));
+		let finish = () => {};
+		adapter.saveThreatModel
+			.mockImplementationOnce(
+				() =>
+					new Promise((resolve) => {
+						finish = () => resolve({ path: "/doc.thf", revision: "2" });
+					}),
+			)
+			.mockResolvedValueOnce({ path: "/doc.thf", revision: "3" });
+
+		await act(async () => {
+			const autosave = result.current.autosaveModel();
+			const save = result.current.saveModel();
+			await vi.waitFor(() => expect(adapter.saveThreatModel).toHaveBeenCalledOnce());
+			finish();
+			await Promise.all([autosave, save]);
+		});
+		expect(adapter.saveThreatModel).toHaveBeenLastCalledWith(expect.anything(), "/doc.thf", "2");
+		expect(useModelStore.getState().fileRevision).toBe("3");
+	});
+
+	it("a save still waiting when its document closes writes nothing", async () => {
+		adapter.createNewModel.mockResolvedValue(makeModel("Doc"));
+		const { result } = renderHook(() => useFileOperations());
+		await act(() => result.current.newModel());
+		let finish = () => {};
+		adapter.saveThreatModel.mockImplementationOnce(
+			() =>
+				new Promise((resolve) => {
+					finish = () => resolve("/doc.thf");
+				}),
+		);
+
+		await act(async () => {
+			const first = result.current.saveModel();
+			const waiting = result.current.saveModel();
+			await vi.waitFor(() => expect(adapter.saveThreatModel).toHaveBeenCalledOnce());
+			await result.current.closeModel();
+			finish();
+			await Promise.all([first, waiting]);
+		});
+		expect(adapter.saveThreatModel).toHaveBeenCalledOnce();
+	});
+
+	it("keeps a document unsaved when a component moves during the save", async () => {
+		adapter.createNewModel.mockResolvedValue(makeModel("Doc"));
+		const { result } = renderHook(() => useFileOperations());
+		await act(() => result.current.newModel());
+		act(() => {
+			useCanvasStore.getState().addElement("web_server", { x: 0, y: 0 });
+			useCanvasStore.getState().syncFromModel();
+		});
+		const moveNodes = (x: number) =>
+			useCanvasStore.setState(({ nodes }) => ({
+				nodes: nodes.map((node) => ({ ...node, position: { x, y: 0 } })),
+			}));
+
+		adapter.saveThreatModel.mockImplementationOnce(async () => {
+			moveNodes(320);
+			return "/doc.thf";
+		});
+		await act(() => result.current.autosaveModel());
+		expect(useModelStore.getState().isDirty).toBe(true);
+		expect(useModelStore.getState().filePath).toBe("/doc.thf");
+		expect(useCanvasStore.getState().nodes[0]?.position.x).toBe(320);
+
+		// A redraw that moves nothing isn't a later edit.
+		adapter.saveThreatModel.mockImplementationOnce(async () => {
+			moveNodes(320);
+			return "/doc.thf";
+		});
+		await act(() => result.current.autosaveModel());
+		expect(useModelStore.getState().isDirty).toBe(false);
+	});
+
+	it("keeps a document unsaved when a connector label moves during the save", async () => {
+		const model = makeModel("Doc");
+		adapter.createNewModel.mockResolvedValue({
+			...model,
+			elements: ["a", "b"].map((id) => ({
+				id,
+				type: "process",
+				name: id,
+				trust_zone: "",
+				description: "",
+				technologies: [],
+				position: { x: 0, y: 0 },
+			})),
+			data_flows: [
+				{ id: "f", name: "f", from: "a", to: "b", protocol: "", data: [], authenticated: false },
+			],
+		});
+		const { result } = renderHook(() => useFileOperations());
+		await act(() => result.current.newModel());
+		act(() => useCanvasStore.getState().syncFromModel());
+
+		adapter.saveThreatModel.mockImplementationOnce(async () => {
+			useCanvasStore.setState(({ edges }) => ({
+				edges: edges.map((edge) => ({
+					...edge,
+					data: { ...edge.data, labelOffsetX: 40, labelOffsetY: 0 },
+				})) as typeof edges,
+			}));
+			return "/doc.thf";
+		});
+		act(() => useModelStore.setState({ isDirty: true }));
+		await act(() => result.current.autosaveModel());
+		expect(useModelStore.getState().isDirty).toBe(true);
+	});
+
+	it("closing asks when the only change is an unfinished field", async () => {
+		adapter.createNewModel.mockResolvedValue(makeModel("Doc"));
+		const { result } = renderHook(() => useFileOperations());
+		await act(() => result.current.newModel());
+		const id = useDocumentRegistry.getState().activeDocumentId;
+		if (!id) throw new Error("no active document");
+		useDocumentRegistry.getState().getDocumentStores(id)?.pendingDrafts.add("field");
+		useModelStore.setState({ isDirty: false });
+
+		adapter.confirmDiscard.mockResolvedValueOnce(false);
+		await act(() => result.current.closeModel());
+		expect(adapter.confirmDiscard).toHaveBeenCalledWith("Doc");
+		expect(useDocumentRegistry.getState().activeDocumentId).toBe(id);
+	});
+
 	it("New opens an active registry document with a clean history and no file path", async () => {
 		adapter.createNewModel.mockResolvedValue(makeModel("Untitled Threat Model"));
 		const { result } = renderHook(() => useFileOperations());

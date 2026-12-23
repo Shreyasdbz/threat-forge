@@ -15,12 +15,60 @@ test("keyboard Save commits the focused sequence label", async ({ page }, testIn
 		page.waitForEvent("download"),
 		label.press("ControlOrMeta+s"),
 	]);
+	await expect(label).toBeFocused();
+	await page.keyboard.type(" now");
+	await expect(label).toHaveValue("Submit payment now");
+	await page.keyboard.press("Enter");
+	await page.keyboard.press("ControlOrMeta+z");
+	await expect(label).toHaveValue("Submit payment");
 	const path = testInfo.outputPath("keyboard-save.thf");
 	await download.saveAs(path);
 	await openDocument(page, path);
 	await expect(views).toHaveValue("");
 	await views.selectOption("checkout-sequence");
 	await expect(label).toHaveValue("Submit payment");
+});
+
+test("Autosave leaves an unfinished label alone, and leaving the page still asks", async ({
+	page,
+}) => {
+	await page.addInitScript(() =>
+		localStorage.setItem(
+			"threatforge-settings",
+			JSON.stringify({
+				state: { settings: { autosaveEnabled: true, autosaveIntervalSeconds: 5 } },
+			}),
+		),
+	);
+	await page.goto("/app");
+	await openDocument(page, "tests/fixtures/thf/v1.1-sequence.thf");
+	await page.getByRole("combobox", { name: "Diagram view" }).selectOption("checkout-sequence");
+	const label = page
+		.getByRole("group", { name: "Message 1" })
+		.getByRole("textbox", { name: "Label" });
+	const asksBeforeLeaving = () =>
+		page.evaluate(() => {
+			const event = new Event("beforeunload", { cancelable: true });
+			window.dispatchEvent(event);
+			return event.defaultPrevented;
+		});
+
+	const saved = await label.inputValue();
+	await label.fill("Pay");
+	expect(await asksBeforeLeaving()).toBe(true);
+	await label.fill(saved);
+	expect(await asksBeforeLeaving()).toBe(false);
+
+	await label.fill("Pay");
+	await label.press("Enter");
+	const autosave = page.waitForEvent("download");
+	await label.fill("Pay now");
+	await autosave;
+	await expect(label).toBeFocused();
+	await expect(label).toHaveValue("Pay now");
+	expect(await asksBeforeLeaving()).toBe(true);
+	await label.pressSequentially("!");
+	await expect(label).toHaveValue("Pay now!");
 });
 
 test("opening a sequence's linked flow replaces the graph selection", async ({ page }) => {

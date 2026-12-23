@@ -41,6 +41,9 @@ function getAuthorIdentity(): string {
 	return "";
 }
 
+/** The last save each document asked for. The next one waits for it, so it starts from its result. */
+const lastSaves = new WeakMap<object, Promise<boolean>>();
+
 /** Capture the active document's live canvas geometry into a model about to be written. */
 function captureActiveCanvas(model: ThreatModel): ThreatModel {
 	return captureCanvasIntoModel(model, useCanvasStore.getState());
@@ -60,6 +63,11 @@ function mergedCloseNeighbor(id: DocumentId): DocumentId | null {
 	const pinnedIds = new Set(openDocumentIds.filter((docId) => registry.documents[docId]?.pinned));
 	const merged = mergeWorkspaceTabs(manifest, openDocumentIds, pinnedIds).map((tab) => tab.id);
 	return nextActiveDocumentId(merged, id);
+}
+
+function hasSameLayout(a: ThreatModel, b: ThreatModel): boolean {
+	const layout = (m: ThreatModel) => JSON.stringify([m.elements, m.trust_boundaries, m.data_flows]);
+	return layout(a) === layout(b);
 }
 
 export function useFileOperations() {
@@ -116,60 +124,94 @@ export function useFileOperations() {
 
 	const saveDocument = useCallback(async (saveAs: boolean, automatic = false) => {
 		const focused = document.activeElement;
-		if (focused instanceof HTMLInputElement && focused.hasAttribute("data-sequence-draft")) {
+		// Autosave can run mid-word, so it leaves an unfinished field alone.
+		if (
+			!automatic &&
+			focused instanceof HTMLInputElement &&
+			focused.hasAttribute("data-commit-on-save")
+		) {
 			focused.blur();
+			focused.focus();
 		}
 		const registry = useDocumentRegistry.getState();
 		const id = registry.activeDocumentId;
-		const target = (id && registry.getDocumentStores(id)?.model) || useModelStore;
-		const { model, filePath, fileRevision: expectedRevision, sourceYaml } = target.getState();
-		if (!model) return false;
-		const saving = { id, title: documentDisplayTitle(model, filePath) };
-		if (isTauri() && hasUnloadedLegacyLayout(model)) {
-			useUiStore.getState().reportActionError("Save", RESTORE_LEGACY_LAYOUT, saving);
-			return false;
-		}
+		const stores = id ? registry.getDocumentStores(id) : null;
+		const target = stores?.model ?? useModelStore;
+		const canvas = stores?.canvas ?? useCanvasStore;
 
-		const identity = getAuthorIdentity();
-		const captured = captureActiveCanvas({
-			...model,
-			metadata: {
-				...model.metadata,
-				modified: todayString(),
-				modified_by: identity || model.metadata.modified_by,
-				last_edit_timestamp: Math.floor(Date.now() / 1000),
-			},
-		});
-
-		try {
-			const adapter = await getFileAdapter();
-			const saved = saveAs
-				? await adapter.saveThreatModel(captured, filePath, expectedRevision, true, sourceYaml)
-				: await adapter.saveThreatModel(captured, filePath, expectedRevision);
-			if (!saved) return false;
-			useUiStore.getState().resolveActionError("Save", id);
-			const path = typeof saved === "string" ? saved : saved.path;
-			const revision = typeof saved === "string" ? undefined : saved.revision;
-			const savedYaml = typeof saved === "string" ? undefined : saved.sourceYaml;
-			const current = target.getState();
-			if (current.model === model) {
-				current.setModel(captured, path, revision, savedYaml);
-				if (id) registry.setDocumentFileSettings(id, captured.metadata.settings ?? null);
-			} else if (id && current.filePath === filePath && current.fileRevision === expectedRevision) {
-				target.setState({
-					filePath: path,
-					fileRevision: revision,
-					sourceYaml: savedYaml,
-					savedModel: savedYaml === undefined ? undefined : captured,
-					fileSync: undefined,
-				});
+		const write = async () => {
+			if (id && !useDocumentRegistry.getState().getDocumentStores(id)) return false;
+			const { model, filePath, fileRevision: expectedRevision, sourceYaml } = target.getState();
+			if (!model) return false;
+			const saving = { id, title: documentDisplayTitle(model, filePath) };
+			if (isTauri() && hasUnloadedLegacyLayout(model)) {
+				useUiStore.getState().reportActionError("Save", RESTORE_LEGACY_LAYOUT, saving);
+				return false;
 			}
-			return true;
-		} catch (err) {
-			const message = err instanceof Error ? err.message : String(err);
-			useUiStore.getState().reportActionError("Save", message, saving, automatic);
-			return false;
-		}
+
+			const identity = getAuthorIdentity();
+			const captured = captureCanvasIntoModel(
+				{
+					...model,
+					metadata: {
+						...model.metadata,
+						modified: todayString(),
+						modified_by: identity || model.metadata.modified_by,
+						last_edit_timestamp: Math.floor(Date.now() / 1000),
+					},
+				},
+				canvas.getState(),
+			);
+
+			try {
+				const adapter = await getFileAdapter();
+				const saved = saveAs
+					? await adapter.saveThreatModel(captured, filePath, expectedRevision, true, sourceYaml)
+					: await adapter.saveThreatModel(captured, filePath, expectedRevision);
+				if (!saved) return false;
+				useUiStore.getState().resolveActionError("Save", id);
+				const path = typeof saved === "string" ? saved : saved.path;
+				const revision = typeof saved === "string" ? undefined : saved.revision;
+				const savedYaml = typeof saved === "string" ? undefined : saved.sourceYaml;
+				const current = target.getState();
+				// A move, drag or color change lives on the canvas first, so it also counts as a later edit.
+				const now = captureCanvasIntoModel(model, canvas.getState());
+				if (current.model === model && hasSameLayout(now, captured)) {
+					const { selectedElementId, selectedEdgeId, selectedBoundaryId, selectedThreatId } =
+						current;
+					current.setModel(captured, path, revision, savedYaml);
+					// Same document, so whatever is being edited stays open.
+					target.setState({
+						selectedElementId,
+						selectedEdgeId,
+						selectedBoundaryId,
+						selectedThreatId,
+					});
+					if (id) registry.setDocumentFileSettings(id, captured.metadata.settings ?? null);
+				} else if (
+					id &&
+					current.filePath === filePath &&
+					current.fileRevision === expectedRevision
+				) {
+					target.setState({
+						filePath: path,
+						fileRevision: revision,
+						sourceYaml: savedYaml,
+						savedModel: savedYaml === undefined ? undefined : captured,
+						fileSync: undefined,
+					});
+				}
+				return true;
+			} catch (err) {
+				const message = err instanceof Error ? err.message : String(err);
+				useUiStore.getState().reportActionError("Save", message, saving, automatic);
+				return false;
+			}
+		};
+
+		const save = (lastSaves.get(target) ?? Promise.resolve()).then(write, write);
+		lastSaves.set(target, save);
+		return save;
 	}, []);
 	const saveModel = useCallback(() => saveDocument(false), [saveDocument]);
 	const autosaveModel = useCallback(() => saveDocument(false, true), [saveDocument]);
@@ -195,7 +237,7 @@ export function useFileOperations() {
 		const stores = registry.getDocumentStores(id);
 		if (!stores) return;
 		const state = stores.model.getState();
-		if (state.isDirty) {
+		if (state.isDirty || stores.pendingDrafts.size > 0) {
 			const adapter = await getFileAdapter();
 			const discard = await adapter.confirmDiscard(
 				documentDisplayTitle(state.model, state.filePath),
