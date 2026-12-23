@@ -171,6 +171,38 @@ describe("generateHtmlReport", () => {
 		expect(html).toContain("medium");
 	});
 
+	it("shows each threat's description and mitigation notes, escaped", () => {
+		const model = makeModel();
+		model.threats[1].description = "<img src=x>";
+		const html = generateHtmlReport(model);
+		expect(html).toContain('SQL Injection<div class="note">SQL injection risk</div>');
+		expect(html).toContain('Mitigated<div class="note">Parameterized queries</div>');
+		expect(html).toContain('Spoofing Attack<div class="note">&lt;img src=x&gt;</div>');
+		expect(html).toContain("<td>None</td>");
+	});
+
+	it("falls back to an unnamed component's ID, and to a dash for a threat with no target", () => {
+		const model = makeModel();
+		model.elements[1].name = "";
+		model.threats[1].element = undefined;
+		const html = generateHtmlReport(model);
+		expect(html).toContain("<td>api-gw</td>\n\t\t\t<td>Mitigated");
+		expect(html).toContain("<td>—</td>\n\t\t\t<td>None");
+	});
+
+	it("shows a description the file wrote as a number", () => {
+		const model = makeModel();
+		Object.assign(model.threats[0], { description: 123 });
+		expect(generateHtmlReport(model)).toContain('SQL Injection<div class="note">123</div>');
+	});
+
+	it("names an unnamed data flow by its endpoints", () => {
+		const model = makeModel();
+		model.data_flows[0].name = "";
+		model.threats[0] = { ...model.threats[0], element: undefined, flow: "flow-1" };
+		expect(generateHtmlReport(model)).toContain("<td>Web Application → API Gateway</td>");
+	});
+
 	it("renders trust boundaries", () => {
 		const html = generateHtmlReport(makeModel());
 		expect(html).toContain("Internal Network");
