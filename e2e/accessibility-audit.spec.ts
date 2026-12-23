@@ -11,9 +11,15 @@ import {
 	seedRealisticWorkspace,
 } from "./support/workspace-fixtures";
 
-test("React Flow attribution clears the minimap and controls and passes contrast in every theme", async ({
-	page,
-}) => {
+for (const mode of ["light", "dark"] as const) {
+	test(`React Flow attribution clears the minimap and controls and passes contrast in ${mode} themes`, async ({
+		page,
+	}) => {
+		await checkAttribution(page, mode);
+	});
+}
+
+async function checkAttribution(page: Page, mode: "light" | "dark") {
 	await page.setViewportSize({ width: 390, height: 844 });
 	await page.goto("/app");
 	await openDocument(page, "tests/fixtures/thf/architecture-canonical-full.thf");
@@ -38,6 +44,7 @@ test("React Flow attribution clears the minimap and controls and passes contrast
 	}
 	const settings = page.getByTestId("settings-dialog");
 	for (const preset of Object.values(THEME_PRESETS)) {
+		if (preset.mode !== mode) continue;
 		await test.step(preset.name, async () => {
 			await page.getByTestId("btn-settings-dialog").click();
 			await settings.getByRole("button", { name: "Appearance", exact: true }).click();
@@ -55,7 +62,7 @@ test("React Flow attribution clears the minimap and controls and passes contrast
 			expect(scan.passes.find(({ id }) => id === "color-contrast")?.nodes).toHaveLength(1);
 		});
 	}
-});
+}
 
 test("a threat's element link passes contrast in every theme", async ({ page }) => {
 	await page.goto("/app");
@@ -181,9 +188,15 @@ async function setReduceMotion(page: Page, enabled: boolean): Promise<void> {
  * resulting page state (see `workspace-fixtures.ts`'s own doc comment on that fixture).
  */
 test.describe("Accessibility audit", () => {
-	test("issue #218's four empty-canvas targets and the rotating tip pass contrast in every built-in theme", async ({
-		page,
-	}) => {
+	for (const mode of ["light", "dark"] as const) {
+		test(`issue #218's four empty-canvas targets and the rotating tip pass contrast in ${mode} themes`, async ({
+			page,
+		}) => {
+			await checkEmptyCanvas(page, mode);
+		});
+	}
+
+	async function checkEmptyCanvas(page: Page, mode: "light" | "dark") {
 		await page.setViewportSize({ width: 1280, height: 900 });
 		await installDeterministicClock(page);
 		await page.goto("/app");
@@ -213,6 +226,7 @@ test.describe("Accessibility audit", () => {
 			.toEqual({ opacity: "1", transition: "none" });
 
 		for (const preset of Object.values(THEME_PRESETS)) {
+			if (preset.mode !== mode) continue;
 			await test.step(preset.name, async () => {
 				await page.getByTestId("btn-settings-dialog").click();
 				await settings.getByRole("button", { name: "Appearance", exact: true }).click();
@@ -315,7 +329,7 @@ test.describe("Accessibility audit", () => {
 			)
 			.toBe(1);
 		expect(restingOpacity).toBeLessThan(1);
-	});
+	}
 
 	test("rotating tip keeps its seven-second interval and 400ms fade", async ({ page }) => {
 		await installDeterministicClock(page);
