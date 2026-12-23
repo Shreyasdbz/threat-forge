@@ -27,6 +27,7 @@ import {
 import { newModelShortcutKeys } from "@/lib/new-model-shortcut";
 import { requestGraphDeletion } from "@/lib/request-graph-deletion";
 import { showingSequence } from "@/lib/sequence-views";
+import { cn } from "@/lib/utils";
 import { useCanvasStore } from "@/stores/canvas-store";
 import { useActiveStores } from "@/stores/document-stores";
 import { useModelStore } from "@/stores/model-store";
@@ -46,7 +47,7 @@ export function TopMenuBar() {
 	const sequenceVisible = useModelStore(showingSequence);
 	const { interview } = useActiveStores();
 	const interviewVisible = useStore(interview, (s) => s.visible);
-	const componentCount = model?.elements.length ?? 0;
+	const componentCount = model?.elements.filter(({ type }) => type !== "text").length ?? 0;
 	const dataFlowCount = model?.data_flows.length ?? 0;
 	const threatCount = model?.threats.length ?? 0;
 	const mitigatedThreatCount =
@@ -108,7 +109,7 @@ export function TopMenuBar() {
 	return (
 		<header
 			data-testid="top-menu-bar"
-			className="flex min-h-12 shrink-0 flex-wrap items-center gap-x-2 border-b border-editor-line bg-editor-surface px-4 py-1"
+			className="flex min-h-12 shrink-0 flex-wrap items-center gap-x-2 border-b border-editor-line bg-editor-surface px-4 py-1 lg:flex-nowrap"
 		>
 			{/* App title / branding */}
 			<div className="flex min-w-0 basis-full items-center gap-2 sm:basis-auto">
@@ -235,13 +236,11 @@ export function TopMenuBar() {
 					className="hidden shrink-0 items-center text-editor-body text-muted-foreground lg:flex"
 				>
 					<dl className="flex items-center gap-3">
-						<CountItem label="Components" value={componentCount} />
-						<CountItem label="Data flows" value={dataFlowCount} />
-						<CountItem
-							label="Threats"
-							value={`${threatCount} / ${mitigatedThreatCount}`}
-							title="Threats: identified / mitigated"
-						/>
+						{/* Below 1280 px only the counts the diagram itself doesn't show fit. */}
+						<CountItem label="Components" value={componentCount} className="hidden xl:flex" />
+						<CountItem label="Data flows" value={dataFlowCount} className="hidden xl:flex" />
+						<CountItem label="Threats" value={threatCount} />
+						<CountItem label="Mitigated" value={mitigatedThreatCount} />
 					</dl>
 				</section>
 			)}
@@ -328,14 +327,14 @@ function MenuButton({
 function CountItem({
 	label,
 	value,
-	title,
+	className = "flex",
 }: {
 	label: string;
-	value: number | string;
-	title?: string;
+	value: number;
+	className?: string;
 }) {
 	return (
-		<div className="flex gap-1 whitespace-nowrap" title={title}>
+		<div className={cn("gap-1 whitespace-nowrap", className)}>
 			<dt>{label}</dt> <dd className="tabular-nums text-foreground">{value}</dd>
 		</div>
 	);
