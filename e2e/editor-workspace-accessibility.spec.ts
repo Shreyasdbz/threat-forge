@@ -90,6 +90,7 @@ test("operates the inspector, dialogs and a canvas selection by keyboard", async
 
 test("Settings keeps sections apart from reset and preserves selection across layouts", async ({
 	page,
+	browserName,
 }) => {
 	const resize = (width: number) => page.setViewportSize({ width, height: 844 });
 	await resize(390);
@@ -130,16 +131,18 @@ test("Settings keeps sections apart from reset and preserves selection across la
 			expect(choice.top).toBeGreaterThanOrEqual(Math.max(title.bottom, close.bottom));
 			expect(choice.bottom).toBeLessThan(setting.top);
 			const previous = choices[index - 1];
-			if (previous && previous.top === choice.top) {
-				expect(choice.left).toBeGreaterThanOrEqual(previous.right);
-			}
+			if (!previous) continue;
+			if (previous.top === choice.top) expect(choice.left).toBeGreaterThanOrEqual(previous.right);
+			else expect(choice.top).toBeGreaterThanOrEqual(previous.bottom);
 		}
 		return choices;
 	}
 
 	const row = await checkCompactLayout();
 	for (const choice of row) expect(choice.top).toBe(row[0].top);
-	await page.keyboard.press("Tab");
+	// On macOS WebKit, Tab alone skips buttons and goes to the first text field.
+	const tab = browserName === "webkit" && process.platform === "darwin" ? "Alt+Tab" : "Tab";
+	await page.keyboard.press(tab);
 	await expect(button("Appearance")).toBeFocused();
 	await page.keyboard.press("Enter");
 	const current = dialog
@@ -164,6 +167,11 @@ test("Settings keeps sections apart from reset and preserves selection across la
 		expect(choice.right).toBeLessThan(content.left);
 		if (index > 0) expect(choice.top).toBeGreaterThanOrEqual(column[index - 1].bottom);
 	}
+	await page.setViewportSize({ width: 844, height: 300 });
+	await expect(button("Reset to defaults")).toBeInViewport({ ratio: 1 });
+	await button("Support").press("Enter");
+	await expect(button("Support")).toBeInViewport({ ratio: 1 });
+	await expect(current).toHaveText(["Support"]);
 	await page.keyboard.press("Escape");
 	await expect(dialog).toBeHidden();
 	await expect(opener).toBeFocused();

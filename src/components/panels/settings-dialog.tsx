@@ -69,7 +69,7 @@ export function SettingsDialog() {
 			onKeyDown={handleKeyDown}
 		>
 			<div className="flex h-full flex-col sm:grid sm:grid-cols-[10rem_1fr] sm:grid-rows-[1fr_auto]">
-				<div className="shrink-0 border-b border-editor-line p-2 sm:border-r sm:border-b-0 sm:p-4">
+				<div className="shrink-0 border-b border-editor-line p-2 sm:overflow-y-auto sm:border-r sm:border-b-0 sm:p-4">
 					<h2 id="settings-title" className="mr-8 px-2 py-1 text-editor-title2 sm:mr-0">
 						Settings
 					</h2>

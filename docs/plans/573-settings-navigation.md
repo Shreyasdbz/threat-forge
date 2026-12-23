@@ -113,3 +113,4 @@ Security and threat-model review lanes do not apply to the layout-only scope.
 |------|--------|---------------------|
 | 2026-12-22 | Initial plan | #573, the #558 capture and Settings layout at `8e179d6`. |
 | 2026-12-22 | Move reset to a footer below the scrollable content on narrow screens. | The first 390 px capture put reset between the section choices and their content. A divider above a separate footer keeps the global action apart from navigation and preserves the desktop sidebar. |
+| 2026-12-22 | Allow the sidebar to scroll in short landscape windows and test wrapped row separation. | At 844 × 300 with Large text only 17% of Reset was visible. Test full visibility and access to Support. Use Option-Tab for buttons on macOS WebKit after confirming Tab moved directly to Author name. |
