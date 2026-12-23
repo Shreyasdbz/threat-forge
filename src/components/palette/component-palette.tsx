@@ -47,6 +47,7 @@ export function ComponentPalette() {
 	const [activeCategory, setActiveCategory] = useState<ComponentCategory | typeof ALL_CATEGORIES>(
 		ALL_CATEGORIES,
 	);
+	const [focusedId, setFocusedId] = useState<string>();
 
 	const filteredComponents = useMemo(() => {
 		if (searchQuery.trim()) {
@@ -71,6 +72,8 @@ export function ComponentPalette() {
 			return items ? [{ id, label, items }] : [];
 		});
 	}, [filteredComponents]);
+	const items = groups.flatMap((group) => group.items);
+	const tabStopId = items.some(({ id }) => id === focusedId) ? focusedId : items[0]?.id;
 
 	return (
 		<div data-testid="component-palette" className="flex h-full min-h-96 flex-col md:min-h-0">
@@ -141,17 +144,26 @@ export function ComponentPalette() {
 			)}
 
 			{/* Component list */}
-			<section
+			<div
+				role="toolbar"
 				aria-label="Library components"
+				aria-orientation="vertical"
+				// Firefox adds a scrolling area to the Tab order unless told not to.
+				tabIndex={-1}
 				className="min-h-0 flex-1 overflow-y-auto px-2 pb-4"
-				tabIndex={searchQuery ? undefined : 0}
 				onKeyDown={(event) => {
-					if (
-						event.target === event.currentTarget &&
-						(event.key === "ArrowUp" || event.key === "ArrowDown")
-					) {
-						event.stopPropagation();
-					}
+					if (!["ArrowUp", "ArrowDown", "Home", "End"].includes(event.key)) return;
+					event.preventDefault();
+					event.stopPropagation();
+					const buttons = [...event.currentTarget.querySelectorAll("button")];
+					const index = buttons.findIndex((button) => button.matches(":focus"));
+					const next = {
+						ArrowUp: Math.max(index - 1, 0),
+						ArrowDown: Math.min(index + 1, buttons.length - 1),
+						Home: 0,
+						End: buttons.length - 1,
+					}[event.key];
+					if (next !== undefined) buttons[next]?.focus();
 				}}
 			>
 				<div className="flex flex-col gap-3">
@@ -161,7 +173,12 @@ export function ComponentPalette() {
 								{label}
 							</h3>
 							{items.map((component) => (
-								<LibraryPaletteItem key={component.id} component={component} />
+								<LibraryPaletteItem
+									key={component.id}
+									component={component}
+									tabStop={component.id === tabStopId}
+									onFocus={() => setFocusedId(component.id)}
+								/>
 							))}
 						</div>
 					))}
@@ -171,7 +188,7 @@ export function ComponentPalette() {
 						</p>
 					)}
 				</div>
-			</section>
+			</div>
 		</div>
 	);
 }
@@ -260,7 +277,15 @@ function GenericPaletteItem({
 }
 
 /** Library items: specific typed components. */
-function LibraryPaletteItem({ component }: { component: ComponentEntry }) {
+function LibraryPaletteItem({
+	component,
+	tabStop,
+	onFocus,
+}: {
+	component: ComponentEntry;
+	tabStop: boolean;
+	onFocus: () => void;
+}) {
 	const flow = useReactFlow();
 	const icon = resolveElementIcon({ type: component.id });
 
@@ -275,6 +300,8 @@ function LibraryPaletteItem({ component }: { component: ComponentEntry }) {
 		<button
 			type="button"
 			data-testid={`palette-item-${component.id.replace(/_/g, "-")}`}
+			tabIndex={tabStop ? 0 : -1}
+			onFocus={onFocus}
 			className="flex min-h-9 w-full cursor-grab items-center gap-2 rounded-editor-control px-2 py-1 text-left transition-colors duration-120 ease-editor hover:bg-editor-hover focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-primary"
 			draggable
 			onClick={(event) => {
