@@ -124,18 +124,20 @@ describe("SettingsDialog", () => {
 		expect(useSettingsStore.getState().settings.gridSize).toBe(DEFAULT_USER_SETTINGS.gridSize);
 	});
 
-	it("shows all nav tabs (no Editor or Shortcuts tab)", () => {
+	it("groups only the five sections and marks the current one", () => {
 		render(<SettingsDialog />);
 
-		const dialog = screen.getByTestId("settings-dialog");
-		const nav = within(dialog).getAllByRole("button");
-		const tabLabels = nav.map((b) => b.textContent?.trim()).filter(Boolean);
-
-		expect(tabLabels).toContain("General");
-		expect(tabLabels).toContain("Appearance");
-		expect(tabLabels).toContain("AI");
-		expect(tabLabels).not.toContain("Editor");
-		expect(tabLabels).not.toContain("Shortcuts");
+		const nav = within(screen.getByRole("navigation", { name: "Settings sections" }));
+		expect(nav.getAllByRole("button").map((button) => button.textContent)).toEqual([
+			"General",
+			"Appearance",
+			"AI",
+			"Updates",
+			"Support",
+		]);
+		expect(nav.getByRole("button", { current: true })).toHaveAccessibleName("General");
+		fireEvent.click(nav.getByRole("button", { name: "Support" }));
+		expect(nav.getByRole("button", { current: true })).toHaveAccessibleName("Support");
 	});
 
 	describe("Updates section after a failed check", () => {

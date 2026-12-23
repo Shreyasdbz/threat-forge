@@ -1,4 +1,4 @@
-import type { Page } from "@playwright/test";
+import type { Locator, Page } from "@playwright/test";
 import { createModel, expect, test } from "./fixtures";
 import { assertNoSeriousAccessibilityViolations, scanAccessibility } from "./support/accessibility";
 import { openDocument } from "./support/interactions";
@@ -86,6 +86,87 @@ test("operates the inspector, dialogs and a canvas selection by keyboard", async
 	await expect(page.getByRole("textbox", { name: "Name", exact: true })).toHaveValue(
 		"Corporate Network",
 	);
+});
+
+test("Settings keeps sections apart from reset and preserves selection across layouts", async ({
+	page,
+}) => {
+	const resize = (width: number) => page.setViewportSize({ width, height: 844 });
+	await resize(390);
+	await page.goto("/app");
+	const opener = page.getByTestId("btn-settings-dialog");
+	await opener.press("Enter");
+	const dialog = page.getByRole("dialog", { name: "Settings" });
+	const button = (name: string) => dialog.getByRole("button", { name, exact: true });
+	const sections = ["General", "Appearance", "AI", "Updates", "Support"].map(button);
+	await expect(sections[0]).toBeFocused();
+	await page.evaluate(() => document.fonts.ready);
+
+	async function bounds(control: Locator) {
+		await expect(control).toBeInViewport({ ratio: 1 });
+		return control.evaluate((element) => {
+			const { top, bottom, left, right } = element.getBoundingClientRect();
+			return { top, bottom, left, right, overflow: element.scrollWidth - element.clientWidth };
+		});
+	}
+
+	async function checkCompactLayout() {
+		const frame = await bounds(dialog);
+		const title = await bounds(dialog.getByRole("heading", { name: "Settings" }));
+		const close = await bounds(button("Close settings"));
+		const reset = await bounds(button("Reset to defaults"));
+		const setting = await bounds(dialog.getByRole("switch").first());
+		const choices = await Promise.all(sections.map(bounds));
+		expect(frame.overflow).toBe(0);
+		for (const box of [title, close, ...choices, reset]) {
+			expect(box.left).toBeGreaterThanOrEqual(frame.left);
+			expect(box.right).toBeLessThanOrEqual(frame.right);
+			expect(box.overflow).toBe(0);
+		}
+		expect(title.right).toBeLessThanOrEqual(close.left);
+		expect((title.top + title.bottom) / 2).toBeCloseTo((close.top + close.bottom) / 2, 0);
+		expect(setting.bottom).toBeLessThan(reset.top);
+		for (const [index, choice] of choices.entries()) {
+			expect(choice.top).toBeGreaterThanOrEqual(Math.max(title.bottom, close.bottom));
+			expect(choice.bottom).toBeLessThan(setting.top);
+			const previous = choices[index - 1];
+			if (previous && previous.top === choice.top) {
+				expect(choice.left).toBeGreaterThanOrEqual(previous.right);
+			}
+		}
+		return choices;
+	}
+
+	const row = await checkCompactLayout();
+	for (const choice of row) expect(choice.top).toBe(row[0].top);
+	await page.keyboard.press("Tab");
+	await expect(button("Appearance")).toBeFocused();
+	await page.keyboard.press("Enter");
+	const current = dialog
+		.getByRole("navigation", { name: "Settings sections" })
+		.locator('[aria-current="true"]');
+	await expect(current).toHaveText(["Appearance"]);
+	const large = button("Large");
+	await expect(large).toBeVisible();
+	await resize(320);
+	await checkCompactLayout();
+	await large.click();
+	await expect(page.locator("html")).toHaveCSS("font-size", "18px");
+	await checkCompactLayout();
+	await resize(390);
+	await checkCompactLayout();
+	await resize(1280);
+	await expect(current).toHaveText(["Appearance"]);
+	const content = await bounds(dialog.getByText("Show shortcuts"));
+	const column = await Promise.all(sections.map(bounds));
+	for (const [index, choice] of column.entries()) {
+		expect(choice.left).toBe(column[0].left);
+		expect(choice.right).toBeLessThan(content.left);
+		if (index > 0) expect(choice.top).toBeGreaterThanOrEqual(column[index - 1].bottom);
+	}
+	await page.keyboard.press("Escape");
+	await expect(dialog).toBeHidden();
+	await expect(opener).toBeFocused();
 });
 
 test("uses the same native select treatment and exposes switch state", async ({ page }) => {

@@ -68,55 +68,51 @@ export function SettingsDialog() {
 			}}
 			onKeyDown={handleKeyDown}
 		>
-			<div className="flex h-full flex-col sm:flex-row">
-				{/* Sidebar nav */}
-				<nav
-					aria-label="Settings sections"
-					className="flex shrink-0 flex-wrap border-b border-editor-line p-2 sm:w-40 sm:flex-col sm:border-r sm:border-b-0 sm:p-4"
-				>
-					<h2 id="settings-title" className="px-2 py-1 text-editor-title2">
+			<div className="flex h-full flex-col sm:grid sm:grid-cols-[10rem_1fr] sm:grid-rows-[1fr_auto]">
+				<div className="shrink-0 border-b border-editor-line p-2 sm:border-r sm:border-b-0 sm:p-4">
+					<h2 id="settings-title" className="mr-8 px-2 py-1 text-editor-title2 sm:mr-0">
 						Settings
 					</h2>
-					{SECTIONS.map((s) => (
-						<button
-							key={s.id}
-							type="button"
-							onClick={() => setSection(s.id)}
-							className={cn(
-								"flex min-h-editor-control items-center rounded-editor-control px-2 text-editor-body transition-colors",
-								section === s.id
-									? "bg-accent text-foreground"
-									: "text-muted-foreground hover:bg-accent/50 hover:text-foreground",
-							)}
-							aria-current={section === s.id ? "true" : undefined}
-						>
-							{s.label}
-						</button>
-					))}
-
-					<div className="flex-1" />
-					<ResetButton />
-				</nav>
+					<nav aria-label="Settings sections" className="flex flex-wrap sm:flex-col">
+						{SECTIONS.map((s) => (
+							<button
+								key={s.id}
+								type="button"
+								onClick={() => setSection(s.id)}
+								className={cn(
+									"flex min-h-editor-control items-center rounded-editor-control px-2 text-editor-body transition-colors",
+									section === s.id
+										? "bg-accent text-foreground"
+										: "text-muted-foreground hover:bg-accent/50 hover:text-foreground",
+								)}
+								aria-current={section === s.id ? "true" : undefined}
+							>
+								{s.label}
+							</button>
+						))}
+					</nav>
+				</div>
 
 				{/* Content */}
-				<div className="flex min-w-0 flex-1 flex-col overflow-hidden">
-					<div className="flex items-center justify-end px-4 pt-2">
-						<button
-							type="button"
-							onClick={close}
-							aria-label="Close settings"
-							className="rounded-editor-control p-2 text-muted-foreground hover:bg-accent hover:text-foreground transition-colors"
-						>
-							<X className="h-4 w-4" />
-						</button>
-					</div>
-					<div className="flex-1 overflow-y-auto px-6 pb-6">
+				<div className="flex min-w-0 flex-1 flex-col overflow-hidden sm:row-span-2">
+					<button
+						type="button"
+						onClick={close}
+						aria-label="Close settings"
+						className="absolute top-2.5 right-2 rounded-editor-control p-2 text-muted-foreground hover:bg-accent hover:text-foreground transition-colors sm:static sm:mt-2 sm:mr-4 sm:self-end"
+					>
+						<X className="h-4 w-4" />
+					</button>
+					<div className="flex-1 overflow-y-auto px-6 pt-3 pb-6 sm:pt-0">
 						{section === "general" && <GeneralSection />}
 						{section === "appearance" && <AppearanceSection />}
 						{section === "ai" && <AiSettingsContent />}
 						{section === "updates" && <UpdatesSection />}
 						{section === "support" && <SupportSection />}
 					</div>
+				</div>
+				<div className="shrink-0 border-t border-editor-line p-2 sm:border-t-0 sm:border-r sm:px-4 sm:pt-0 sm:pb-4">
+					<ResetButton />
 				</div>
 			</div>
 		</dialog>
@@ -129,7 +125,7 @@ function ResetButton() {
 		<button
 			type="button"
 			onClick={resetToDefaults}
-			className="flex items-center gap-1.5 rounded px-2 py-1.5 text-editor-caption text-muted-foreground hover:bg-accent/50 hover:text-foreground transition-colors"
+			className="flex items-center gap-1.5 rounded px-2 py-1.5 text-editor-caption text-muted-foreground hover:bg-accent/50 hover:text-foreground transition-colors sm:w-full"
 		>
 			<RotateCcw className="h-3 w-3" />
 			Reset to defaults

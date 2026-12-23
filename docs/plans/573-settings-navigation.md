@@ -112,3 +112,4 @@ Security and threat-model review lanes do not apply to the layout-only scope.
 | Date | Change | Evidence and reason |
 |------|--------|---------------------|
 | 2026-12-22 | Initial plan | #573, the #558 capture and Settings layout at `8e179d6`. |
+| 2026-12-22 | Move reset to a footer below the scrollable content on narrow screens. | The first 390 px capture put reset between the section choices and their content. A divider above a separate footer keeps the global action apart from navigation and preserves the desktop sidebar. |
