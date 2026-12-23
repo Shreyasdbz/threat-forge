@@ -47,7 +47,7 @@ export function UpdateBar() {
 							Installing...
 						</span>
 					) : (
-						"Install Now"
+						"Install now"
 					)}
 				</button>
 				<button

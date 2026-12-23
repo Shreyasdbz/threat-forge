@@ -44,7 +44,7 @@ node scripts/rehearse-macos-updater.mjs /path/to/old/Threat\ Forge.app \
 
 The script copies the baseline to a disposable install directory and serves a
 loopback manifest whose archive URL points to the local file without changing
-its signature. Use the app's **Settings → Check Now** and **Install Now** when
+its signature. Use the app's **Settings → Check now** and **Install now** when
 prompted. On the first pass the server appends a byte, keeping the original
 signature: the UI must report signature verification failure, not a network
 or filesystem error. The script checks a download completed and the installed

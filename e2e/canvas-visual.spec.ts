@@ -139,7 +139,7 @@ for (const colorScheme of ["light", "dark"] as const) {
 		await openDocument(page, "tests/fixtures/thf/architecture-canonical-full.thf");
 		await page.getByRole("tab", { name: "AI", exact: true }).click();
 		const inspector = page.getByTestId("right-panel");
-		await expect(inspector.getByRole("button", { name: "Configure API Key" })).toBeVisible();
+		await expect(inspector.getByRole("button", { name: "Add key" })).toBeVisible();
 		await expect(inspector).toHaveScreenshot(`inspector-ai-${colorScheme}.png`);
 		await page.getByTestId("btn-settings-dialog").click();
 		const settings = page.getByRole("dialog", { name: "Settings" });

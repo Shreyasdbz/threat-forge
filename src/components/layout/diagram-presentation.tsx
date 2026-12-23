@@ -63,7 +63,6 @@ export function DiagramPresentation({
 			<div className="flex h-full flex-col">
 				<header className="flex shrink-0 flex-wrap items-center gap-4 border-b border-editor-line px-6 py-4">
 					<div className="min-w-0 flex-1">
-						<p className="text-editor-caption text-editor-secondary-label">Presentation</p>
 						<h2 id="presentation-title" className="truncate text-editor-title3">
 							{title}
 						</h2>
@@ -104,7 +103,7 @@ export function DiagramPresentation({
 						/>
 					) : !error ? (
 						<p role="status" className="text-editor-body text-muted-foreground">
-							Preparing diagram…
+							Loading…
 						</p>
 					) : null}
 				</div>

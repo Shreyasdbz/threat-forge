@@ -145,7 +145,7 @@ function GeneralSection() {
 
 	return (
 		<div className="space-y-4">
-			<SettingRow label="Author name" description="Your name for edit tracking in threat models">
+			<SettingRow label="Author name" description="Recorded in files you save">
 				<TextInput
 					label="Author name"
 					value={settings.authorName}
@@ -154,7 +154,7 @@ function GeneralSection() {
 				/>
 			</SettingRow>
 
-			<SettingRow label="Author email" description="Your email for edit tracking in threat models">
+			<SettingRow label="Author email" description="Recorded in files you save">
 				<TextInput
 					label="Author email"
 					value={settings.authorEmail}
@@ -163,7 +163,7 @@ function GeneralSection() {
 				/>
 			</SettingRow>
 
-			<SettingRow label="Autosave" description="Automatically save when changes are made">
+			<SettingRow label="Autosave" description="For opened or saved files">
 				<ToggleSwitch
 					label="Autosave"
 					checked={settings.autosaveEnabled}
@@ -172,12 +172,9 @@ function GeneralSection() {
 			</SettingRow>
 
 			{settings.autosaveEnabled && (
-				<SettingRow
-					label="Autosave interval"
-					description="Seconds to wait after last change before saving"
-				>
+				<SettingRow label="Autosave delay" description="Seconds after a change">
 					<NumberInput
-						label="Autosave interval"
+						label="Autosave delay"
 						value={settings.autosaveIntervalSeconds}
 						min={5}
 						max={300}
@@ -186,10 +183,7 @@ function GeneralSection() {
 				</SettingRow>
 			)}
 
-			<SettingRow
-				label="Confirm before delete"
-				description="Ask for confirmation before deleting elements"
-			>
+			<SettingRow label="Confirm before delete">
 				<ToggleSwitch
 					label="Confirm before delete"
 					checked={settings.confirmBeforeDelete}
@@ -206,15 +200,15 @@ function AppearanceSection() {
 
 	return (
 		<div className="space-y-4">
-			<SettingRow label="Show keytips" description="Include shortcuts in toolbar tooltips">
+			<SettingRow label="Show shortcuts" description="In toolbar tooltips">
 				<ToggleSwitch
-					label="Show keytips"
+					label="Show shortcuts"
 					checked={settings.keytipsVisible}
 					onChange={(v) => updateSetting("keytipsVisible", v)}
 				/>
 			</SettingRow>
 
-			<SettingRow label="Reduce motion" description="Minimize animations throughout the interface">
+			<SettingRow label="Reduce motion">
 				<ToggleSwitch
 					label="Reduce motion"
 					checked={settings.reduceMotion}
@@ -223,7 +217,7 @@ function AppearanceSection() {
 				/>
 			</SettingRow>
 
-			<SettingRow label="Font size" description="Adjust the interface text size">
+			<SettingRow label="Font size">
 				<FontSizeSelector
 					value={settings.fontSize}
 					onChange={(v) => updateSetting("fontSize", v)}
@@ -238,7 +232,7 @@ function AppearanceSection() {
 			{/* Canvas settings (merged from Editor) */}
 			<div className="text-editor-footnote text-editor-secondary-label">Canvas</div>
 
-			<SettingRow label="Grid snap" description="Snap elements to grid when moving on canvas">
+			<SettingRow label="Grid snap">
 				<ToggleSwitch
 					label="Grid snap"
 					checked={settings.gridSnap}
@@ -246,7 +240,7 @@ function AppearanceSection() {
 				/>
 			</SettingRow>
 
-			<SettingRow label="Grid size" description="Grid cell size in pixels">
+			<SettingRow label="Grid size" description="Pixels">
 				<NumberInput
 					label="Grid size"
 					value={settings.gridSize}
@@ -256,7 +250,7 @@ function AppearanceSection() {
 				/>
 			</SettingRow>
 
-			<SettingRow label="Show minimap" description="Display a minimap overview on the canvas">
+			<SettingRow label="Show minimap">
 				<ToggleSwitch
 					label="Show minimap"
 					checked={settings.minimapVisible}
@@ -305,7 +299,7 @@ function UpdatesSection() {
 					) : (
 						<Download className="h-3.5 w-3.5" />
 					)}
-					{isChecking ? "Checking..." : "Check Now"}
+					{isChecking ? "Checking..." : "Check now"}
 				</button>
 			</div>
 
@@ -352,14 +346,13 @@ function SupportSection() {
 			<div className="space-y-1">
 				<SupportLink
 					icon={<GithubIcon className="h-4 w-4" />}
-					label="GitHub Repository"
-					description="Source code, issues, and discussions"
+					label="GitHub"
+					description="Source and discussions"
 					onClick={() => openExternal("https://github.com/Shreyasdbz/threat-forge")}
 				/>
 				<SupportLink
 					icon={<Bug className="h-4 w-4" />}
-					label="Report a Bug"
-					description="Found something broken? Let us know"
+					label="Report bug"
 					onClick={() =>
 						openExternal(
 							"https://github.com/Shreyasdbz/threat-forge/issues/new?template=bug-report.yml",
@@ -368,8 +361,7 @@ function SupportSection() {
 				/>
 				<SupportLink
 					icon={<Lightbulb className="h-4 w-4" />}
-					label="Feature Request"
-					description="Suggest a new feature or improvement"
+					label="Request feature"
 					onClick={() =>
 						openExternal(
 							"https://github.com/Shreyasdbz/threat-forge/issues/new?template=feature-request.yml",
@@ -384,7 +376,7 @@ function SupportSection() {
 				/>
 				<SupportLink
 					icon={<Mail className="h-4 w-4" />}
-					label="Contact Us"
+					label="Email"
 					description="admin@exitzerolabs.com"
 					onClick={() => openExternal("mailto:admin@exitzerolabs.com")}
 				/>
@@ -412,7 +404,7 @@ function SupportLink({
 }: {
 	icon: React.ReactNode;
 	label: string;
-	description: string;
+	description?: string;
 	onClick: () => void;
 }) {
 	return (
@@ -424,7 +416,7 @@ function SupportLink({
 			<span className="text-muted-foreground">{icon}</span>
 			<div className="min-w-0 flex-1">
 				<p className="text-editor-footnote text-foreground">{label}</p>
-				<p className="text-editor-caption text-muted-foreground">{description}</p>
+				{description && <p className="text-editor-caption text-muted-foreground">{description}</p>}
 			</div>
 			<ExternalLink className="h-3.5 w-3.5 shrink-0 text-muted-foreground/50" />
 		</button>
@@ -439,14 +431,14 @@ function SettingRow({
 	children,
 }: {
 	label: string;
-	description: string;
+	description?: string;
 	children: React.ReactNode;
 }) {
 	return (
 		<div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2">
 			<div className="min-w-0 sm:flex-1">
 				<p className="text-editor-footnote text-foreground">{label}</p>
-				<p className="text-editor-caption text-muted-foreground">{description}</p>
+				{description && <p className="text-editor-caption text-muted-foreground">{description}</p>}
 			</div>
 			{children}
 		</div>

@@ -18,11 +18,11 @@ test("the Export menu offers diagram images and both report formats", async ({ p
 	for (const format of ["SVG", "PNG", "HTML", "Markdown"] as const) {
 		await page.getByRole("button", { name: "Export", exact: true }).click();
 		const download = page.waitForEvent("download");
-		await page.getByRole("menuitem", { name: `Export as ${format}`, exact: true }).click();
+		await page.getByRole("menuitem", { name: format, exact: true }).click();
 		const ext = format === "Markdown" ? "md" : format.toLowerCase();
 		expect((await download).suggestedFilename()).toMatch(new RegExp(`\\.${ext}$`));
 	}
-	await page.getByRole("button", { name: "Present diagram", exact: true }).click();
+	await page.getByRole("button", { name: "Present", exact: true }).click();
 	await expect(page.getByRole("dialog").getByRole("img", { name: /^Diagram of/ })).toBeVisible();
 });
 

@@ -64,10 +64,7 @@ export function InterviewWorkspace({ children }: { children: ReactNode }) {
 					className="absolute inset-0 space-y-4 overflow-auto bg-editor-surface p-6"
 				>
 					<h2 className="text-editor-title3">Interview additions applied</h2>
-					<p className="text-editor-body">
-						The model is updated. You can undo these additions together or review threats
-						separately.
-					</p>
+					<p className="text-editor-body">One undo removes them all.</p>
 					<div className="flex flex-wrap gap-2">
 						<Button variant="outline" onClick={discard}>
 							Return to diagram
@@ -79,7 +76,7 @@ export function InterviewWorkspace({ children }: { children: ReactNode }) {
 								useUiStore.getState().openRightPanel("threats");
 							}}
 						>
-							Open STRIDE review
+							View threats
 						</Button>
 					</div>
 				</section>

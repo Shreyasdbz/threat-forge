@@ -313,7 +313,7 @@ test("1k workspace preserves model and layout across browser edits and MCP trans
 	expect(layoutDigest(reopened)).toBe(layoutDigest(reopenedModel));
 	await page.getByRole("button", { name: "Export", exact: true }).press("Enter");
 	const downloading = page.waitForEvent("download");
-	await page.getByRole("menuitem", { name: "Export as Markdown" }).click();
+	await page.getByRole("menuitem", { name: "Markdown" }).click();
 	const browserMarkdown = await readFile(await (await downloading).path());
 	expect(createHash("sha256").update(browserMarkdown).digest("hex")).toBe(markdownDigest);
 
@@ -378,7 +378,7 @@ for (const { name, fixture, diagramId } of exports) {
 			for (const format of ["SVG", "PNG"] as const) {
 				await page.getByTestId("btn-export").click();
 				const download = page.waitForEvent("download");
-				await page.getByRole("menuitem", { name: `Export as ${format}` }).click();
+				await page.getByRole("menuitem", { name: format }).click();
 				const browserBytes = await readFile(await (await download).path());
 				if (format === "SVG") {
 					expect(browserBytes.toString("utf8")).not.toMatch(
@@ -421,7 +421,7 @@ for (const name of ["checkout", "hostile"]) {
 			await trigger.focus();
 			await page.keyboard.press("Enter");
 			const downloading = page.waitForEvent("download");
-			await page.getByRole("menuitem", { name: "Export as Markdown" }).click();
+			await page.getByRole("menuitem", { name: "Markdown" }).click();
 			const download = await downloading;
 			expect(download.suggestedFilename()).toMatch(/\.md$/);
 			const browserBytes = await readFile(await download.path());

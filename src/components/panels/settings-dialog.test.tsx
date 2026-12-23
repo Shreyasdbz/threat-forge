@@ -51,7 +51,7 @@ describe("SettingsDialog", () => {
 
 		fireEvent.click(screen.getByRole("button", { name: /Appearance/ }));
 
-		expect(screen.getByText("Show keytips")).toBeInTheDocument();
+		expect(screen.getByText("Show shortcuts")).toBeInTheDocument();
 		expect(screen.getByText("Reduce motion")).toBeInTheDocument();
 	});
 
@@ -172,7 +172,7 @@ describe("SettingsDialog", () => {
 			openUpdates();
 
 			expect(screen.getByText(/Quit and reopen Threat Forge/)).toBeInTheDocument();
-			expect(screen.getByRole("button", { name: "Check Now" })).toBeDisabled();
+			expect(screen.getByRole("button", { name: "Check now" })).toBeDisabled();
 			expect(screen.queryByText(/running the latest version/)).not.toBeInTheDocument();
 			act(() => useUpdateStore.setState({ restartRequired: false }));
 		});

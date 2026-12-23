@@ -57,12 +57,12 @@ test("React Flow attribution clears the minimap and controls and passes contrast
 	}
 });
 
-test("guided tours contains focus and restores it on Escape", async ({ page }) => {
+test("tours contains focus and restores it on Escape", async ({ page }) => {
 	await page.goto("/app");
 	const trigger = page.getByTestId("btn-guide-picker");
 	await trigger.press("Enter");
-	const dialog = page.getByRole("dialog", { name: "Guided Tours" });
-	const first = dialog.getByRole("button", { name: "Close guided tours" });
+	const dialog = page.getByRole("dialog", { name: "Tours" });
+	const first = dialog.getByRole("button", { name: "Close tours" });
 	const last = dialog.getByRole("button").last();
 	await expect(first).toBeFocused();
 	await page.keyboard.press("Shift+Tab");

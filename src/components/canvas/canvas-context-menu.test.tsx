@@ -77,12 +77,7 @@ describe("buildNodeMenuItems", () => {
 		});
 
 		expect(items).toHaveLength(4);
-		expect(items.map((i) => i.label)).toEqual([
-			"Edit Properties",
-			"View Threats",
-			"Duplicate",
-			"Delete",
-		]);
+		expect(items.map((i) => i.label)).toEqual(["Edit", "View threats", "Duplicate", "Delete"]);
 	});
 
 	it("marks Delete as danger variant", () => {
@@ -96,7 +91,7 @@ describe("buildNodeMenuItems", () => {
 		expect(deleteItem?.variant).toBe("danger");
 	});
 
-	it("excludes View Threats for text annotations", () => {
+	it("excludes View threats for text annotations", () => {
 		const items = buildNodeMenuItems({
 			onEditProperties: vi.fn(),
 			onDelete: vi.fn(),
@@ -106,7 +101,7 @@ describe("buildNodeMenuItems", () => {
 		});
 
 		expect(items).toHaveLength(3);
-		expect(items.map((i) => i.label)).toEqual(["Edit Properties", "Duplicate", "Delete"]);
+		expect(items.map((i) => i.label)).toEqual(["Edit", "Duplicate", "Delete"]);
 	});
 });
 
@@ -119,6 +114,6 @@ describe("buildEdgeMenuItems", () => {
 		});
 
 		expect(items).toHaveLength(3);
-		expect(items.map((i) => i.label)).toEqual(["Edit Properties", "Reverse Direction", "Delete"]);
+		expect(items.map((i) => i.label)).toEqual(["Edit", "Reverse", "Delete"]);
 	});
 });

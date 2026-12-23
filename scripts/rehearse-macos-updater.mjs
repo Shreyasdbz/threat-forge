@@ -98,7 +98,7 @@ try {
 	await once(server, "listening");
 	await launch();
 	console.log(
-		"In Settings, click Check Now, close Settings, and click Install Now. Do not click Skip.",
+		"In Settings, click Check now, close Settings, and click Install now. Do not click Skip.",
 	);
 	await operatorCheck(
 		"Confirm the install banner reports an invalid signature (not a network or permission error).",
@@ -110,7 +110,7 @@ try {
 	const previousChecks = checks;
 	const previousDownloads = downloads;
 	await operatorCheck(
-		"Check again and click Install Now. Wait for installation, then quit the baseline with Cmd-Q.",
+		"Check again and click Install now. Wait for installation, then quit the baseline with Cmd-Q.",
 		"installed",
 	);
 	if (checks <= previousChecks || downloads <= previousDownloads || version() !== manifest.version)

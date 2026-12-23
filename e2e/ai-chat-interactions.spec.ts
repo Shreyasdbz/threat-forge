@@ -148,7 +148,7 @@ test.describe("Chat interactions", () => {
 		await expect(page.getByRole("button", { name: "Apply proposal", exact: true })).toBeVisible();
 		await createDocument(page);
 		await page.getByTestId("tab-ai").click();
-		await expect(page.getByTestId("right-panel")).toContainText("Explore your threat model");
+		await expect(page.getByTestId("right-panel")).toContainText("Ask about the architecture");
 		await send(page, "Review second document");
 		await expect(page.getByTestId("chat-messages")).toContainText("Second document response.");
 		await switchToTab(page, { index: 0 });

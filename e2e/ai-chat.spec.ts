@@ -8,7 +8,7 @@ test.describe("AI Chat", () => {
 
 		const rightPanel = page.getByTestId("right-panel");
 		await expect(rightPanel).toContainText("No API key configured");
-		await expect(rightPanel).toContainText("Configure API Key");
+		await expect(rightPanel).toContainText("Add key");
 	});
 
 	test("settings gear in AI tab opens settings dialog at AI section", async ({ page }) => {

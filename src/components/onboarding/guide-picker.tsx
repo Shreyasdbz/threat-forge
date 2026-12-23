@@ -29,9 +29,9 @@ export function GuidePicker({ onClose }: { onClose: () => void }) {
 				className="fixed top-1/2 left-1/2 z-[9998] max-h-[calc(100dvh-2rem)] w-[min(20rem,calc(100%-2rem))] -translate-x-1/2 -translate-y-1/2 overflow-auto rounded-editor-dialog border border-editor-separator bg-editor-raised p-4 shadow-editor-dialog"
 			>
 				<div className="mb-3 flex items-center justify-between">
-					<Dialog.Title className="text-editor-headline text-foreground">Guided Tours</Dialog.Title>
+					<Dialog.Title className="text-editor-headline text-foreground">Tours</Dialog.Title>
 					<Dialog.Close
-						aria-label="Close guided tours"
+						aria-label="Close tours"
 						className="grid size-7 place-items-center rounded text-muted-foreground hover:bg-accent hover:text-foreground"
 					>
 						<X className="h-4 w-4" aria-hidden="true" />

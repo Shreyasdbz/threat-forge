@@ -16,8 +16,8 @@ describe("KeyboardShortcutsDialog", () => {
 		expect(within(dialog).getByText("Keyboard Shortcuts")).toBeInTheDocument();
 		expect(within(dialog).getByText("File")).toBeInTheDocument();
 		expect(within(dialog).getByText("View")).toBeInTheDocument();
-		expect(within(dialog).getByText("New Model")).toBeInTheDocument();
-		expect(within(dialog).getByText("Command Palette")).toBeInTheDocument();
+		expect(within(dialog).getByText("New model")).toBeInTheDocument();
+		expect(within(dialog).getByText("Command palette")).toBeInTheDocument();
 	});
 
 	it("filters shortcuts using the search box", () => {
@@ -27,8 +27,8 @@ describe("KeyboardShortcutsDialog", () => {
 			target: { value: "save as" },
 		});
 
-		expect(screen.getByText("Save As")).toBeInTheDocument();
-		expect(screen.queryByText("New Model")).not.toBeInTheDocument();
+		expect(screen.getByText("Save as")).toBeInTheDocument();
+		expect(screen.queryByText("New model")).not.toBeInTheDocument();
 	});
 
 	it("closes on Escape", () => {

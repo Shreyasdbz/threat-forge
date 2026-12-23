@@ -148,9 +148,7 @@ for (const { starter, name, promptShown } of [
 		await page.goto("/app");
 		await page.getByTestId(`template-${starter}`).click();
 		// The prompt makes this document's canvas shorter than the one it returns from.
-		await expect(page.getByRole("button", { name: "Run first STRIDE review" })).toHaveCount(
-			promptShown ? 1 : 0,
-		);
+		await expect(page.getByTestId("btn-first-review")).toHaveCount(promptShown ? 1 : 0);
 		await waitForCanvasSettled(page, 5);
 		// Removing the leftmost component changes the diagram's bounds without moving the view.
 		page.once("dialog", (dialog) => void dialog.accept());

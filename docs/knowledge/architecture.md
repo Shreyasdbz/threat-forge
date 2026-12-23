@@ -170,7 +170,7 @@ document, so opening is no longer destructive and prompts nothing.
 - **Overflow (D3).** Tabs shrink to a `7rem` floor (`8rem` when pinned) and then the strip scrolls
   horizontally (`overflow-x-auto`, `overscroll-x-contain`); focus and activation call
   `scrollIntoView`, honouring `reduceMotion`. Discoverability past ten documents is the command
-  palette's `Switch to: <title>` / `Next Document` / `Previous Document` commands, not a dropdown.
+  palette's `Switch to <title>` / `Next document` / `Previous document` commands, not a dropdown.
 - **Accessibility (D4).** The strip is the WAI-ARIA APG tabs pattern with **manual activation**: a
   `role="tablist"` (rendered only when at least one document is open) of `role="tab"` elements with a
   roving `tabindex`; `Arrow`/`Home`/`End` move focus only, `Enter`/`Space` activate the focused tab,

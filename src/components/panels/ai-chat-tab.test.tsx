@@ -851,7 +851,7 @@ describe("AiChatTab key storage faults", () => {
 		// test would notice: a first-run user has no key and no fault, and must be invited to
 		// add one rather than warned about storage.
 		expect(screen.getByText("No API key configured")).toBeInTheDocument();
-		expect(screen.getByRole("button", { name: "Configure API Key" })).toBeInTheDocument();
+		expect(screen.getByRole("button", { name: "Add key" })).toBeInTheDocument();
 		expect(screen.queryByTestId("key-storage-fault")).toBeNull();
 	});
 });

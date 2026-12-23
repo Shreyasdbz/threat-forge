@@ -177,7 +177,7 @@ export async function exportHtmlReport(page: Page): Promise<Download> {
 		await page.getByTestId("btn-export").click();
 		const [download] = await Promise.all([
 			page.waitForEvent("download"),
-			page.getByRole("menuitem", { name: "Export as HTML" }).click(),
+			page.getByRole("menuitem", { name: "HTML" }).click(),
 		]);
 		return download;
 	});
