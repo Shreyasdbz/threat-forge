@@ -20,11 +20,11 @@ interface OnboardingState {
 	activeStepIndex: number;
 
 	// Actions
-	startGuide: (guideId: string) => void;
+	/** Starts a guide. A replay ignores `showOnce`, for guides the user chooses. */
+	startGuide: (guideId: string, options?: { replay?: boolean }) => void;
 	nextStep: () => void;
 	prevStep: () => void;
 	dismissGuide: () => void;
-	resetGuide: (guideId: string) => void;
 	resetAll: () => void;
 }
 
@@ -66,7 +66,7 @@ export const useOnboardingStore = create<OnboardingState>((set, get) => ({
 	activeGuide: null,
 	activeStepIndex: 0,
 
-	startGuide: (guideId) => {
+	startGuide: (guideId, { replay = false } = {}) => {
 		const guide = ALL_GUIDES.find((g) => g.id === guideId);
 		if (!guide) return;
 
@@ -74,6 +74,7 @@ export const useOnboardingStore = create<OnboardingState>((set, get) => ({
 
 		// Don't re-show if showOnce and already completed or dismissed
 		if (
+			!replay &&
 			guide.showOnce &&
 			(completedGuideIds.includes(guideId) || dismissedGuideIds.includes(guideId))
 		) {
@@ -114,14 +115,6 @@ export const useOnboardingStore = create<OnboardingState>((set, get) => ({
 			: [...dismissedGuideIds, activeGuide.id];
 		set({ activeGuide: null, activeStepIndex: 0, dismissedGuideIds: updated });
 		persistState(get().completedGuideIds, updated);
-	},
-
-	resetGuide: (guideId) => {
-		const { completedGuideIds, dismissedGuideIds } = get();
-		const updatedCompleted = completedGuideIds.filter((id) => id !== guideId);
-		const updatedDismissed = dismissedGuideIds.filter((id) => id !== guideId);
-		set({ completedGuideIds: updatedCompleted, dismissedGuideIds: updatedDismissed });
-		persistState(updatedCompleted, updatedDismissed);
 	},
 
 	resetAll: () => {
