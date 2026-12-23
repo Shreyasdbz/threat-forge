@@ -1,4 +1,4 @@
-import { addPaletteItem, createModel, expect, test } from "./fixtures";
+import { addPaletteItem, createModel, expect, test, waitForCanvasSettled } from "./fixtures";
 
 test("a selected flow does not intercept clicks on a crossing component", async ({ page }) => {
 	await page.goto("/app");
@@ -348,4 +348,160 @@ test.describe("Canvas pointer connections", () => {
 		expect(content).toContain("source_handle: top-left-source");
 		expect(content).not.toContain("source_handle: right-source");
 	});
+});
+
+test("keyboard menus distinguish a component and a flow with the same ID", async ({ page }) => {
+	await page.goto("/app");
+	const chooser = page.waitForEvent("filechooser");
+	await page.getByTestId("btn-open").click();
+	await (await chooser).setFiles({
+		name: "shared-id.thf",
+		mimeType: "text/yaml",
+		buffer: Buffer.from(`version: "1.0"
+metadata: { title: Shared ID, created: 2026-01-04, modified: 2026-01-04 }
+elements:
+  - { id: app, type: process, name: App, position: { x: 0, y: 0 } }
+  - { id: store, type: data_store, name: Store, position: { x: 300, y: 0 } }
+data_flows:
+  - { id: app, name: Write, from: app, to: store, data: [] }
+`),
+	});
+	await waitForCanvasSettled(page, 2);
+	const node = page.locator('.react-flow__node[data-id="app"]');
+	const edge = page.getByLabel("Edge from app to store");
+	await node.press("Shift+F10");
+	await expect(page.getByRole("menuitem", { name: "Connect to…" })).toBeVisible();
+	await page.keyboard.press("Escape");
+	await expect(node).toBeFocused();
+	await edge.press("Shift+F10");
+	await expect(page.getByRole("menuitem", { name: "Reverse" })).toBeVisible();
+	await page.keyboard.press("Escape");
+	await expect(edge).toBeFocused();
+});
+
+test("components connect by keyboard from their menu", async ({ page }) => {
+	await page.goto("/app");
+	const chooser = page.waitForEvent("filechooser");
+	await page.getByTestId("btn-open").click();
+	const workerName = "Worker processing international customer payment notifications";
+	const workers = Array.from(
+		{ length: 14 },
+		(_, i) =>
+			`  - { id: worker-${i}, type: process, name: ${workerName}, position: { x: ${(i % 7) * 260}, y: ${i < 7 ? 200 : 360} } }\n`,
+	).join("");
+	await (await chooser).setFiles({
+		name: "workers.thf",
+		mimeType: "text/yaml",
+		buffer: Buffer.from(`version: "1.0"
+metadata:
+  title: Workers
+  created: 2026-01-04
+  modified: 2026-01-04
+elements:
+  - { id: queue, type: process, name: Queue, position: { x: 0, y: 0 } }
+  - { id: note, type: text, name: Reminder, position: { x: 400, y: 0 } }
+${workers}data_flows: []
+`),
+	});
+	const queue = page.locator('.react-flow__node[data-id="queue"]');
+	const edges = page.locator(".react-flow__edge");
+	await expect(queue).toBeVisible();
+
+	await queue.focus();
+	await page.keyboard.press("Shift+F10");
+	const actions = page.getByRole("menu", { name: "Context actions" });
+	await expect(actions.getByRole("menuitem", { name: "Edit" })).toBeFocused();
+	await page.keyboard.press("ArrowDown");
+	await page.keyboard.press("ArrowDown");
+	await expect(actions.getByRole("menuitem", { name: "Connect to…" })).toBeFocused();
+	await page.keyboard.press("Enter");
+
+	const targets = page.getByRole("menu", { name: "Connect to" });
+	await expect(targets.getByRole("menuitem", { name: "Worker" })).toHaveCount(14);
+	await expect(targets.getByRole("menuitem", { name: "Reminder" })).toHaveCount(0);
+	await expect(
+		targets.getByRole("menuitem", { name: `${workerName} (worker-0)`, exact: true }),
+	).toBeFocused();
+	await page.keyboard.press("End");
+	await expect(targets.getByRole("menuitem", { name: "Queue", exact: true })).toBeFocused();
+	await page.keyboard.press("ArrowUp");
+	const last = targets.getByRole("menuitem", { name: `${workerName} (worker-13)`, exact: true });
+	await expect(last).toBeFocused();
+	await expect(last).toBeInViewport({ ratio: 1 });
+	const identifier = last.getByText("(worker-13)");
+	await expect(identifier).toBeInViewport({ ratio: 1 });
+	expect(await identifier.evaluate((el) => el.scrollWidth <= el.clientWidth)).toBe(true);
+	await page.keyboard.press("Enter");
+
+	await expect(targets).toBeHidden();
+	await expect(queue).toBeFocused();
+	await expect(edges).toHaveCount(1);
+	const edge = page.getByLabel("Edge from queue to worker-13");
+	await edge.focus();
+	await page.keyboard.press("Shift+F10");
+	await expect(actions.getByRole("menuitem", { name: "Reverse" })).toBeVisible();
+	await page.keyboard.press("Escape");
+	await expect(edge).toBeFocused();
+	await page.keyboard.press("ControlOrMeta+z");
+	await expect(edges).toHaveCount(0);
+
+	const openTargets = async () => {
+		await queue.focus();
+		await page.keyboard.press("Shift+F10");
+		await actions.getByRole("menuitem", { name: "Connect to…" }).press("Enter");
+		await page.keyboard.press("End");
+		await page.keyboard.press("ArrowUp");
+	};
+	await page.getByTestId("palette-item-web-server").click();
+	await openTargets();
+	await expect(targets.getByRole("menuitem", { name: "Web Server" })).toBeFocused();
+	await page.keyboard.press("ControlOrMeta+z");
+	await expect(page.locator(".react-flow__node").getByText("Web Server")).toHaveCount(0);
+	await page.keyboard.press("Enter");
+	await expect(targets).toBeHidden();
+	// A connector to a missing component isn't drawn, so count what the model holds.
+	await expect(page.getByTestId("canvas-count-badge")).toHaveAttribute(
+		"aria-label",
+		/, 0 data flows,/,
+	);
+
+	await openTargets();
+	await page.keyboard.press("ControlOrMeta+Shift+l");
+	await page.keyboard.press("Enter");
+	await expect(targets).toBeHidden();
+	await expect(edges).toHaveCount(0);
+	await queue.click({ button: "right" });
+	await expect(actions.getByRole("menuitem", { name: "Edit" })).toBeVisible();
+	await expect(actions.getByRole("menuitem", { name: "Connect to…" })).toHaveCount(0);
+});
+
+test("a component's menu closes when another document opens", async ({ page }) => {
+	await page.goto("/app");
+	for (const ids of [
+		["app", "store", "queue"],
+		["app", "store"],
+	]) {
+		const chooser = page.waitForEvent("filechooser");
+		await page.getByTestId("btn-open").click();
+		await (await chooser).setFiles({
+			name: `${ids.length}.thf`,
+			mimeType: "text/yaml",
+			buffer: Buffer.from(`version: "1.0"
+metadata: { title: "${ids.length} components", created: 2026-01-04, modified: 2026-01-04 }
+elements:
+${ids.map((id, i) => `  - { id: ${id}, type: process, name: ${id}, position: { x: ${i * 260}, y: 0 } }\n`).join("")}data_flows: []
+`),
+		});
+		await waitForCanvasSettled(page, ids.length);
+	}
+	await page.locator(".react-flow__node[data-id='app']").focus();
+	await page.keyboard.press("Shift+F10");
+	await page.getByRole("menuitem", { name: "Connect to…" }).press("Enter");
+	const targets = page.getByRole("menu", { name: "Connect to" });
+	await expect(targets).toBeVisible();
+	await page.keyboard.press("ControlOrMeta+k");
+	await page.getByTestId("command-palette").getByRole("textbox").fill("Next document");
+	await page.keyboard.press("Enter");
+	await expect(page.locator(".react-flow__node")).toHaveCount(3);
+	await expect(targets).toBeHidden();
 });

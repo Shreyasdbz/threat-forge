@@ -84,6 +84,11 @@ function shouldKeepNativeContextMenu(target: EventTarget) {
 	);
 }
 
+/** Trust boundaries and architecture groups have no menu and take no connectors. */
+function hasMenu(node: DfdNode) {
+	return !node.data.isBoundary && node.type !== "architectureGroup";
+}
+
 /** Opens the inspector and moves focus to it, since a compact drawer covers the canvas. */
 function showInspector(tab: "properties" | "threats") {
 	useUiStore.getState().openRightPanel(tab);
@@ -211,6 +216,8 @@ export function DfdCanvas() {
 		trigger: Element;
 		nodeId?: string;
 		edgeId?: string;
+		/** Whether the menu lists the components `nodeId` can connect to. */
+		connecting?: boolean;
 	} | null>(null);
 
 	// Track connection source for validation feedback
@@ -233,6 +240,8 @@ export function DfdCanvas() {
 		if (lastActivatedIdRef.current !== activeDocumentId) {
 			lastActivatedIdRef.current = activeDocumentId;
 			initialSyncDone.current = false;
+			// Its ids can name other components in this document.
+			setContextMenu(null);
 		}
 
 		const hadPendingLayout = useCanvasStore.getState().pendingLayout != null;
@@ -514,7 +523,7 @@ export function DfdCanvas() {
 	const onNodeContextMenu = useCallback((event: React.MouseEvent, node: DfdNode) => {
 		if (shouldKeepNativeContextMenu(event.target)) return;
 		event.preventDefault();
-		if (node.data.isBoundary || node.type === "architectureGroup") return;
+		if (!hasMenu(node)) return;
 		setContextMenu({
 			x: event.clientX,
 			y: event.clientY,
@@ -534,11 +543,53 @@ export function DfdCanvas() {
 		});
 	}, []);
 
+	const openMenuByKeyboard = (event: KeyboardEvent) => {
+		if (event.key !== "ContextMenu" && !(event.shiftKey && event.key === "F10")) return;
+		const item = event.target;
+		if (!(item instanceof Element) || !item.matches(".react-flow__node, .react-flow__edge")) return;
+		const id = item.getAttribute("data-id");
+		event.preventDefault();
+		if (!id) return;
+		const { left, bottom, top, width, height } = item.getBoundingClientRect();
+		if (item.matches(".react-flow__node")) {
+			const node = nodes.find((candidate) => candidate.id === id);
+			if (!node || !hasMenu(node)) return;
+			setContextMenu({ x: left, y: bottom, nodeId: id, trigger: item });
+		} else if (edges.some((edge) => edge.id === id)) {
+			setContextMenu({ x: left + width / 2, y: top + height / 2, edgeId: id, trigger: item });
+		}
+	};
+
 	const contextMenuItems = useMemo(() => {
 		if (!contextMenu) return [];
 		if (contextMenu.nodeId) {
-			const node = useCanvasStore.getState().nodes.find((n) => n.id === contextMenu.nodeId);
+			const { nodeId } = contextMenu;
+			const { nodes } = useCanvasStore.getState();
+			const node = nodes.find((n) => n.id === nodeId);
+			if (contextMenu.connecting) {
+				const targets = nodes.filter(
+					(target) => hasMenu(target) && target.type !== "textAnnotation",
+				);
+				// Enter picks the first one, so the component itself goes last.
+				targets.sort((a, b) => Number(a.id === nodeId) - Number(b.id === nodeId));
+				const uses = new Map<string, number>();
+				for (const { data } of targets) uses.set(data.label, (uses.get(data.label) ?? 0) + 1);
+				return targets.map((target) => ({
+					id: target.id,
+					label: target.data.label,
+					showId: uses.get(target.data.label) !== 1,
+					onClick: () => {
+						// Shortcuts still work while the menu is open, so either may have changed.
+						const { nodes } = useCanvasStore.getState();
+						const endsExist = [nodeId, target.id].every((id) => nodes.some((n) => n.id === id));
+						if (endsExist && !useUiStore.getState().canvasLocked) addDataFlow(nodeId, target.id);
+					},
+				}));
+			}
 			return buildNodeMenuItems({
+				onConnect: canvasLocked
+					? undefined
+					: () => setContextMenu({ ...contextMenu, connecting: true }),
 				onEditProperties: () => {
 					useModelStore.getState().setSelectedElement(contextMenu.nodeId ?? null);
 					showInspector("properties");
@@ -571,7 +622,7 @@ export function DfdCanvas() {
 			});
 		}
 		return [];
-	}, [contextMenu, duplicateElement, reverseEdge]);
+	}, [contextMenu, canvasLocked, addDataFlow, duplicateElement, reverseEdge]);
 
 	const minimapVisible = useSettingsStore((s) => s.settings.minimapVisible);
 	const gridSnap = useSettingsStore((s) => s.settings.gridSnap);
@@ -619,8 +670,9 @@ export function DfdCanvas() {
 				onKeyDownCapture={(event) => {
 					keyboardEvent.current = event;
 				}}
-				onKeyDown={() => {
+				onKeyDown={(event) => {
 					keyboardEvent.current = null;
+					openMenuByKeyboard(event);
 				}}
 				onEdgesChange={handleEdgesChange}
 				onConnect={onConnect}
@@ -708,6 +760,8 @@ export function DfdCanvas() {
 			</ReactFlow>
 			{contextMenu && contextMenuItems.length > 0 && (
 				<CanvasContextMenu
+					key={contextMenu.connecting ? "connect" : "actions"}
+					label={contextMenu.connecting ? "Connect to" : undefined}
 					x={contextMenu.x}
 					y={contextMenu.y}
 					items={contextMenuItems}
