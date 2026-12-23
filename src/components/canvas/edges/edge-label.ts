@@ -51,7 +51,9 @@ export function useLabelSize(ref: RefObject<HTMLElement | null>, visible: boolea
 				);
 			});
 		});
-		observer.observe(label, { box: "border-box" });
+		// React Flow can mount labels during node resize delivery. Observing them in that
+		// same cycle can leave the browser with undelivered resize notifications.
+		frame = requestAnimationFrame(() => observer.observe(label, { box: "border-box" }));
 		return () => {
 			observer.disconnect();
 			cancelAnimationFrame(frame);
