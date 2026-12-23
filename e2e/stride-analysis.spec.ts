@@ -128,7 +128,13 @@ test("virtual findings retain their count, keyboard order, filters and linked se
 	await expect(rows.first()).toHaveAttribute("aria-posinset", "1");
 	await expect(rows.first()).toHaveAttribute("aria-setsize", "1");
 	await expect(last).toHaveAttribute("aria-expanded", "true");
-	await page.getByRole("button", { name: /Showing threats for/ }).click();
+	await expect(
+		page.getByRole("heading", { name: `Threats 1 of ${count}`, exact: true }),
+	).toBeVisible();
+	await expect(page.getByRole("button", { name: "Show all", exact: true })).toBeFocused();
+	await page.keyboard.press("Enter");
+	await expect(page.getByRole("button", { name: "Filter by selected element" })).toBeFocused();
+	await expect(page.getByRole("heading", { name: `Threats ${count}`, exact: true })).toBeVisible();
 	await expect(last).toBeInViewport();
 	await expect(lastRow).toHaveAttribute("aria-setsize", String(count));
 	expect(await rows.count()).toBeLessThan(80);

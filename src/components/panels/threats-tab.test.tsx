@@ -96,8 +96,62 @@ describe("ThreatsTab empty results", () => {
 		useModelStore.getState().setSelectedElement("api-gateway");
 		render(<ThreatsTab />);
 		fireEvent.click(screen.getByRole("button", { name: "Filter by selected element" }));
+		expect(screen.getByRole("heading", { name: "Threats 0 of 1" })).toBeVisible();
 		expect(screen.getByText(/No findings match this filter/)).toBeVisible();
 		expect(screen.queryByText(/No current STRIDE results/)).not.toBeInTheDocument();
+		fireEvent.click(screen.getByRole("button", { name: "Show all" }));
+		expect(screen.getByRole("heading", { name: "Threats 1" })).toBeVisible();
+		expect(screen.getByText(threatWithMitigation.title)).toBeVisible();
+	});
+
+	it("can clear the filter after deleting the only finding", () => {
+		useModelStore.getState().setModel(makeModel([threatWithMitigation]), null);
+		useModelStore.getState().setSelectedElement("api-gateway");
+		render(<ThreatsTab />);
+		fireEvent.click(screen.getByRole("button", { name: "Filter by selected element" }));
+		fireEvent.click(screen.getByText(threatWithMitigation.title));
+		fireEvent.click(screen.getByRole("button", { name: "Delete threat" }));
+		expect(screen.getByRole("heading", { name: "Threats 0 of 0" })).toBeVisible();
+		fireEvent.click(screen.getByRole("button", { name: "Show all" }));
+		expect(screen.getByText("No current STRIDE results.")).toBeVisible();
+		expect(screen.getByRole("button", { name: "Run STRIDE" })).toHaveFocus();
+	});
+
+	it("counts matches for an unnamed flow and keeps the filter control focused", () => {
+		const model = makeModel([
+			threatWithMitigation,
+			{
+				id: "t2",
+				flow: "loop",
+				title: "In transit",
+				category: "Tampering",
+				severity: "high",
+				description: "",
+			},
+		]);
+		model.data_flows.push({
+			id: "loop",
+			from: "api-gateway",
+			to: "api-gateway",
+			name: "",
+			protocol: "HTTPS",
+			data: [],
+			authenticated: true,
+		});
+		useModelStore.getState().setModel(model, null);
+		useModelStore.getState().setSelectedEdge("loop");
+		render(<ThreatsTab />);
+		const toggle = screen.getByRole("button", { name: "Filter by selected flow" });
+		toggle.focus();
+		fireEvent.click(toggle);
+		expect(screen.getByRole("heading", { name: "Threats 1 of 2" })).toBeVisible();
+		expect(screen.getByText("Selected flow")).toBeVisible();
+		expect(screen.getByText("In transit")).toBeVisible();
+		expect(screen.queryByText(threatWithMitigation.title)).not.toBeInTheDocument();
+		expect(screen.getByRole("button", { name: "Show all" })).toHaveFocus();
+		fireEvent.click(toggle);
+		expect(screen.getByRole("button", { name: "Filter by selected flow" })).toHaveFocus();
+		expect(screen.getByRole("heading", { name: "Threats 2" })).toBeVisible();
 	});
 });
 
