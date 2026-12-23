@@ -1,11 +1,4 @@
-import { useCallback, useEffect, useId, useState } from "react";
-
-interface TargetRect {
-	top: number;
-	left: number;
-	width: number;
-	height: number;
-}
+import { useId } from "react";
 
 const PADDING = 8;
 
@@ -14,44 +7,15 @@ const PADDING = 8;
  * Uses an SVG mask to create the dimmed-background-with-hole effect.
  */
 export function GuideOverlay({
-	targetSelector,
-	targetReady = true,
+	target,
 	onClickOutside,
 }: {
-	targetSelector: string;
-	targetReady?: boolean;
+	target: DOMRect | null;
 	onClickOutside: () => void;
 }) {
 	const maskId = useId().replace(/:/g, "");
-	const [rect, setRect] = useState<TargetRect | null>(null);
 
-	const measure = useCallback(() => {
-		const el = document.querySelector(targetSelector);
-		const r = el?.getBoundingClientRect();
-		if (!r?.width || !r.height) {
-			setRect(null);
-			return;
-		}
-		setRect({
-			top: r.top - PADDING,
-			left: r.left - PADDING,
-			width: r.width + PADDING * 2,
-			height: r.height + PADDING * 2,
-		});
-	}, [targetSelector]);
-
-	useEffect(() => {
-		if (!targetReady) return;
-		measure();
-		window.addEventListener("resize", measure);
-		window.addEventListener("scroll", measure, true);
-		return () => {
-			window.removeEventListener("resize", measure);
-			window.removeEventListener("scroll", measure, true);
-		};
-	}, [measure, targetReady]);
-
-	if (!rect) {
+	if (!target) {
 		return (
 			<div
 				data-testid="guide-overlay"
@@ -64,6 +28,12 @@ export function GuideOverlay({
 		);
 	}
 
+	const rect = {
+		top: target.top - PADDING,
+		left: target.left - PADDING,
+		width: target.width + PADDING * 2,
+		height: target.height + PADDING * 2,
+	};
 	const vw = window.innerWidth;
 	const vh = window.innerHeight;
 

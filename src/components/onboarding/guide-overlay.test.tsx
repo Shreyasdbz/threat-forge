@@ -13,40 +13,20 @@ describe("GuideOverlay", () => {
 		cleanup();
 	});
 
-	it("renders overlay when target element exists", () => {
-		// Create a target element
-		const target = document.createElement("div");
-		target.setAttribute("data-testid", "test-target");
-		target.getBoundingClientRect = vi.fn(
-			() =>
-				({
-					top: 100,
-					left: 100,
-					width: 200,
-					height: 50,
-					right: 300,
-					bottom: 150,
-					x: 100,
-					y: 100,
-					toJSON: () => {},
-				}) as DOMRect,
-		);
-		document.body.appendChild(target);
+	const target = new DOMRect(100, 100, 200, 50);
 
-		render(
-			<GuideOverlay targetSelector="[data-testid='test-target']" onClickOutside={onClickOutside} />,
-		);
-
-		expect(screen.getByTestId("guide-overlay")).toBeDefined();
-
-		document.body.removeChild(target);
+	it("positions the highlight around the measured target", () => {
+		render(<GuideOverlay target={target} onClickOutside={onClickOutside} />);
+		expect(screen.getByTestId("guide-highlight")).toHaveStyle({
+			top: "92px",
+			left: "92px",
+			width: "216px",
+			height: "66px",
+		});
 	});
 
 	it("keeps the backdrop dismissible when the target is not found", () => {
-		render(
-			<GuideOverlay targetSelector="[data-testid='nonexistent']" onClickOutside={onClickOutside} />,
-		);
-
+		render(<GuideOverlay target={null} onClickOutside={onClickOutside} />);
 		const overlay = screen.getByTestId("guide-overlay");
 		expect(overlay.querySelector("svg")).toBeNull();
 		fireEvent.click(overlay);
@@ -54,94 +34,23 @@ describe("GuideOverlay", () => {
 	});
 
 	it("calls onClickOutside when clicking overlay", () => {
-		const target = document.createElement("div");
-		target.setAttribute("data-testid", "click-target");
-		target.getBoundingClientRect = vi.fn(
-			() =>
-				({
-					top: 50,
-					left: 50,
-					width: 100,
-					height: 100,
-					right: 150,
-					bottom: 150,
-					x: 50,
-					y: 50,
-					toJSON: () => {},
-				}) as DOMRect,
-		);
-		document.body.appendChild(target);
-
-		render(
-			<GuideOverlay
-				targetSelector="[data-testid='click-target']"
-				onClickOutside={onClickOutside}
-			/>,
-		);
-
+		render(<GuideOverlay target={target} onClickOutside={onClickOutside} />);
 		fireEvent.click(screen.getByTestId("guide-overlay"));
 		expect(onClickOutside).toHaveBeenCalledOnce();
-
-		document.body.removeChild(target);
 	});
 
 	it("calls onClickOutside when pressing Escape", () => {
-		const target = document.createElement("div");
-		target.setAttribute("data-testid", "esc-target");
-		target.getBoundingClientRect = vi.fn(
-			() =>
-				({
-					top: 50,
-					left: 50,
-					width: 100,
-					height: 100,
-					right: 150,
-					bottom: 150,
-					x: 50,
-					y: 50,
-					toJSON: () => {},
-				}) as DOMRect,
-		);
-		document.body.appendChild(target);
-
-		render(
-			<GuideOverlay targetSelector="[data-testid='esc-target']" onClickOutside={onClickOutside} />,
-		);
-
+		render(<GuideOverlay target={target} onClickOutside={onClickOutside} />);
 		fireEvent.keyDown(screen.getByTestId("guide-overlay"), { key: "Escape" });
 		expect(onClickOutside).toHaveBeenCalledOnce();
-
-		document.body.removeChild(target);
 	});
 
-	it("renders SVG mask for spotlight effect", () => {
-		const target = document.createElement("div");
-		target.setAttribute("data-testid", "svg-target");
-		target.getBoundingClientRect = vi.fn(
-			() =>
-				({
-					top: 100,
-					left: 100,
-					width: 200,
-					height: 50,
-					right: 300,
-					bottom: 150,
-					x: 100,
-					y: 100,
-					toJSON: () => {},
-				}) as DOMRect,
-		);
-		document.body.appendChild(target);
-
-		render(
-			<GuideOverlay targetSelector="[data-testid='svg-target']" onClickOutside={onClickOutside} />,
-		);
-
-		const overlay = screen.getByTestId("guide-overlay");
-		const svg = overlay.querySelector("svg");
-		expect(svg).not.toBeNull();
-		expect(svg?.querySelector("mask")).not.toBeNull();
-
-		document.body.removeChild(target);
+	it("masks the same padded rectangle as the highlight", () => {
+		render(<GuideOverlay target={target} onClickOutside={onClickOutside} />);
+		const cutout = screen.getByTestId("guide-overlay").querySelector("mask rect[fill=black]");
+		expect(cutout).toHaveAttribute("x", "92");
+		expect(cutout).toHaveAttribute("y", "92");
+		expect(cutout).toHaveAttribute("width", "216");
+		expect(cutout).toHaveAttribute("height", "66");
 	});
 });

@@ -7,8 +7,8 @@ export interface OnboardingStep {
 	/** Step title, shown in the tooltip */
 	title: string;
 	/**
-	 * Accessible name for the tooltip dialog, when the title is written for
-	 * recognition rather than identification ("Run it"). Defaults to `title`.
+	 * Accessible name for the tooltip dialog when the title needs context.
+	 * Defaults to `title`.
 	 */
 	ariaLabel?: string;
 	/** The inspector tab that renders the target, opened when the target is not shown. */
