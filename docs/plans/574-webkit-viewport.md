@@ -119,3 +119,4 @@ No security or threat-model boundary changes.
 | Date | Change | Evidence and reason |
 |------|--------|---------------------|
 | 2026-12-22 | Initial plan | #574, React Flow 13.0.3 and WebKit activation traces at `7859997`. |
+| 2026-12-22 | Pair verification with [#576](576-edge-label-observation.md). | Four WebKit cases met their geometry checks but reported undelivered resize notifications. The separate label observation fix keeps browser error checks active. |
