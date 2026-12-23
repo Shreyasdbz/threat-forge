@@ -131,25 +131,14 @@ export async function seedLargeWorkspace(page: Page): Promise<void> {
 
 /**
  * 4. Malformed workspace: opening the shared, reused corpus fixture
- *    `tests/fixtures/thf/invalid/truncated.thf` (never duplicated) produces the complete,
- *    user-visible `Open failed:`-prefixed alert and leaves the canvas unchanged. The dialog
- *    listener is registered before the open is triggered, per Playwright's dialog-handling
- *    contract, and returns the captured message so the caller asserts the exact string.
+ *    `tests/fixtures/thf/invalid/truncated.thf` (never duplicated) reports the
+ *    failed open in the editor and leaves the canvas unchanged.
  */
-export async function seedMalformedWorkspace(page: Page): Promise<string> {
-	return test.step(`seed:malformed@v${WORKSPACE_FIXTURE_VERSION}`, async () => {
+export async function seedMalformedWorkspace(page: Page): Promise<void> {
+	await test.step(`seed:malformed@v${WORKSPACE_FIXTURE_VERSION}`, async () => {
 		await openDeterministicApp(page);
-		const alertMessage = new Promise<string>((resolve, reject) => {
-			page.once("dialog", (dialog) => {
-				const message = dialog.message();
-				dialog.dismiss().then(
-					() => resolve(message),
-					(error: unknown) => reject(error),
-				);
-			});
-		});
 		await openDocument(page, "tests/fixtures/thf/invalid/truncated.thf");
-		return alertMessage;
+		await expect(page.getByRole("alert")).toBeVisible();
 	});
 }
 

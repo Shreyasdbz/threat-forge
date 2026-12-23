@@ -15,6 +15,7 @@ import { useCanvasStore } from "@/stores/canvas-store";
 import { nextActiveDocumentId, useDocumentRegistry } from "@/stores/document-registry";
 import { useModelStore } from "@/stores/model-store";
 import { useSettingsStore } from "@/stores/settings-store";
+import { useUiStore } from "@/stores/ui-store";
 import { useWorkspaceStore } from "@/stores/workspace-store";
 import type { DocumentId } from "@/types/document";
 import type { ThreatModel } from "@/types/threat-model";
@@ -92,10 +93,11 @@ export function useFileOperations() {
 			// Both adapters reject documents they cannot read: the desktop reader on schema
 			// version and reference errors, the browser parser on malformed dates and shapes.
 			const msg = err instanceof Error ? err.message : String(err);
-			window.alert(`Open failed: ${msg}`);
+			useUiStore.getState().reportActionError("Open", msg);
 			return;
 		}
 		if (!result) return;
+		useUiStore.getState().resolveActionError("Open");
 
 		const { model: loaded, path, revision, sourceYaml } = result;
 		const pendingLayout = buildLayoutFromModel(loaded);
@@ -122,8 +124,9 @@ export function useFileOperations() {
 		const target = (id && registry.getDocumentStores(id)?.model) || useModelStore;
 		const { model, filePath, fileRevision: expectedRevision, sourceYaml } = target.getState();
 		if (!model) return false;
+		const saving = { id, title: documentDisplayTitle(model, filePath) };
 		if (isTauri() && hasUnloadedLegacyLayout(model)) {
-			window.alert(RESTORE_LEGACY_LAYOUT);
+			useUiStore.getState().reportActionError("Save", RESTORE_LEGACY_LAYOUT, saving);
 			return false;
 		}
 
@@ -144,6 +147,7 @@ export function useFileOperations() {
 				? await adapter.saveThreatModel(captured, filePath, expectedRevision, true, sourceYaml)
 				: await adapter.saveThreatModel(captured, filePath, expectedRevision);
 			if (!saved) return false;
+			useUiStore.getState().resolveActionError("Save", id);
 			const path = typeof saved === "string" ? saved : saved.path;
 			const revision = typeof saved === "string" ? undefined : saved.revision;
 			const savedYaml = typeof saved === "string" ? undefined : saved.sourceYaml;
@@ -163,7 +167,7 @@ export function useFileOperations() {
 			return true;
 		} catch (err) {
 			const message = err instanceof Error ? err.message : String(err);
-			window.alert(`Save failed: ${message}`);
+			useUiStore.getState().reportActionError("Save", message, saving);
 			return false;
 		}
 	}, []);
@@ -214,6 +218,7 @@ export function useFileOperations() {
 		// target even when registry-only close policy would choose differently.
 		const closingDocumentStillActive = useDocumentRegistry.getState().activeDocumentId === id;
 		useDocumentRegistry.getState().closeDocument(id);
+		useUiStore.getState().resolveActionError("Save", id);
 		// Drop the manifest entry after the close commits so the fast-render projection never lists a
 		// document the session no longer holds. A no-op on desktop, where there is no manifest.
 		const workspace = useWorkspaceStore.getState();
@@ -250,10 +255,11 @@ export function useFileOperations() {
 			result = await adapter.importThreatModel();
 		} catch (err) {
 			const msg = err instanceof Error ? err.message : String(err);
-			window.alert(`Import failed: ${msg}`);
+			useUiStore.getState().reportActionError("Import", msg);
 			return;
 		}
 		if (!result) return;
+		useUiStore.getState().resolveActionError("Import");
 
 		const { model: imported } = result;
 
@@ -271,12 +277,15 @@ export function useFileOperations() {
 	const exportAsHtml = useCallback(async () => {
 		if (!model) return;
 
-		const captured = captureActiveCanvas(model);
-		const html = generateHtmlReport(captured);
 		const defaultName = sanitizeFilename(model.metadata.title) || "threat-model-report";
-
-		const adapter = await getFileAdapter();
-		await adapter.exportAsHtml(html, defaultName);
+		try {
+			const html = generateHtmlReport(captureActiveCanvas(model));
+			const adapter = await getFileAdapter();
+			const saved = await adapter.exportAsHtml(html, defaultName);
+			if (saved) useUiStore.getState().resolveActionError("HTML export");
+		} catch {
+			useUiStore.getState().reportActionError("HTML export");
+		}
 	}, [model]);
 
 	const exportAsMarkdown = useCallback(async () => {
@@ -284,9 +293,10 @@ export function useFileOperations() {
 		const defaultName = sanitizeFilename(model.metadata.title) || "threat-model-review";
 		try {
 			const adapter = await getFileAdapter();
-			await adapter.exportAsMarkdown(model, defaultName);
+			const saved = await adapter.exportAsMarkdown(model, defaultName);
+			if (saved) useUiStore.getState().resolveActionError("Markdown export");
 		} catch {
-			window.alert("Could not export the Markdown review.");
+			useUiStore.getState().reportActionError("Markdown export");
 		}
 	}, [model]);
 

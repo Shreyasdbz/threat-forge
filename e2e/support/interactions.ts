@@ -27,7 +27,7 @@ export async function createDocument(page: Page): Promise<void> {
 
 /**
  * Open `fixturePath` through the real Open-file dialog. Resolves once the file has been handed to
- * the browser; the caller asserts the resulting state (or the resulting `window.alert` for a
+ * the browser; the caller asserts the resulting state (or the error bar for a
  * malformed file) itself.
  */
 export async function openDocument(page: Page, fixturePath: string): Promise<void> {

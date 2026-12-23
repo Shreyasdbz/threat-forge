@@ -85,7 +85,7 @@ describe("parseThreatModelYaml", () => {
 		const corrupted = DESKTOP_YAML.replace("2026-03-15", "2026-03-15T00:00:00.000Z");
 
 		expect(() => parseThreatModelYaml(corrupted)).toThrow(
-			/metadata\.created is "2026-03-15T00:00:00\.000Z".*calendar date.*created: 2026-03-15/s,
+			/metadata\.created includes a time of day.*created: 2026-03-15"/,
 		);
 	});
 
@@ -96,7 +96,7 @@ describe("parseThreatModelYaml", () => {
 	});
 
 	it("rejects a document with no metadata section", () => {
-		expect(() => parseThreatModelYaml(`version: "1.0"\n`)).toThrow(/no metadata section/);
+		expect(() => parseThreatModelYaml(`version: "1.0"\n`)).toThrow(/metadata section is missing/);
 	});
 
 	it("rejects a missing date rather than defaulting it", () => {
@@ -117,11 +117,11 @@ metadata:
 	});
 
 	it("rejects a document that is not a mapping", () => {
-		expect(() => parseThreatModelYaml("just a string")).toThrow(/not a ThreatForge threat model/);
+		expect(() => parseThreatModelYaml("just a string")).toThrow(/not a Threat Forge file/);
 	});
 
 	it("bounds an over-long corrupted scalar in its error message", () => {
-		const longValue = `2026-03-15T${"0".repeat(80)}`;
+		const longValue = `2026-03-${"0".repeat(80)}`;
 		const corrupted = DESKTOP_YAML.replace("2026-03-15", longValue);
 
 		let message = "";

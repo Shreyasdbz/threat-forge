@@ -20,24 +20,23 @@ export function presentActiveDiagram() {
 	if (diagram) useUiStore.getState().openPresentation(diagram);
 }
 
-let exportAttempt = 0;
+const attempts = { png: 0, svg: 0 };
 
-export function clearDiagramExportError() {
-	exportAttempt++;
-	useUiStore.getState().setDiagramExportError(null);
+export function retireDiagramExports() {
+	attempts.png++;
+	attempts.svg++;
 }
 
 export async function exportActiveDiagram(format: DiagramFormat) {
 	const diagram = activeDiagram();
 	if (!diagram) return;
-	clearDiagramExportError();
-	const attempt = exportAttempt;
+	const { reportActionError, resolveActionError } = useUiStore.getState();
+	const action = format === "png" ? "PNG export" : "SVG export";
+	const attempt = ++attempts[format];
 	try {
-		await saveDiagram(diagram.model, format, diagram.diagramId);
+		const saved = await saveDiagram(diagram.model, format, diagram.diagramId);
+		if (saved && attempts[format] === attempt) resolveActionError(action);
 	} catch {
-		if (attempt === exportAttempt)
-			useUiStore
-				.getState()
-				.setDiagramExportError(`The ${format.toUpperCase()} export could not be saved.`);
+		if (attempts[format] === attempt) reportActionError(action);
 	}
 }

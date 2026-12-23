@@ -7,6 +7,7 @@ import { createDocumentStores, setActiveStores } from "@/stores/document-stores"
 import { useModelStore } from "@/stores/model-store";
 import { useUiStore } from "@/stores/ui-store";
 import type { ThreatModel } from "@/types/threat-model";
+import { ActionErrorBar } from "./action-error-bar";
 import { TopMenuBar } from "./top-menu-bar";
 
 vi.mock("@/lib/export/diagram-export", () => ({
@@ -189,34 +190,48 @@ describe("TopMenuBar shared dialogs", () => {
 		Reflect.deleteProperty(HTMLDialogElement.prototype, "showModal");
 	});
 
-	it.each(["exit", "retry"])("ignores a late export failure after %s", async (action) => {
-		useDocumentRegistry.getState().createDocument({
-			model: createTestModel("Draft"),
-			filePath: null,
-			pendingLayout: null,
-		});
-		const { unmount } = render(<TopMenuBar />);
-		let fail = () => {};
-		vi.mocked(saveDiagram).mockImplementationOnce(
-			() =>
-				new Promise((_, reject) => {
-					fail = () => reject(new Error("late failure"));
-				}),
-		);
-		const pending = exportActiveDiagram("svg");
-		if (action === "exit") {
-			unmount();
-			render(<TopMenuBar />);
-		} else {
-			vi.mocked(saveDiagram).mockResolvedValueOnce(undefined);
-			await act(() => exportActiveDiagram("png"));
-		}
-		await act(async () => {
-			fail();
-			await pending;
-		});
-		expect(screen.queryByRole("alert")).not.toBeInTheDocument();
-	});
+	const editor = (
+		<>
+			<TopMenuBar />
+			<ActionErrorBar />
+		</>
+	);
+
+	it.each(["exit", "retry", "PNG export"])(
+		"handles a pending SVG failure after %s",
+		async (action) => {
+			useDocumentRegistry.getState().createDocument({
+				model: createTestModel("Draft"),
+				filePath: null,
+				pendingLayout: null,
+			});
+			const { unmount } = render(editor);
+			let fail = () => {};
+			vi.mocked(saveDiagram).mockImplementationOnce(
+				() =>
+					new Promise((_, reject) => {
+						fail = () => reject(new Error("late failure"));
+					}),
+			);
+			const pending = exportActiveDiagram("svg");
+			if (action === "exit") {
+				unmount();
+				render(editor);
+			} else {
+				vi.mocked(saveDiagram).mockResolvedValueOnce(true);
+				await act(() => exportActiveDiagram(action === "retry" ? "svg" : "png"));
+			}
+			await act(async () => {
+				fail();
+				await pending;
+			});
+			if (action === "PNG export") {
+				expect(screen.getByRole("alert")).toHaveTextContent("SVG export failed.");
+			} else {
+				expect(screen.queryByRole("alert")).not.toBeInTheDocument();
+			}
+		},
+	);
 
 	it("shows a failed export started elsewhere, and closes everything on leaving the editor", async () => {
 		useDocumentRegistry.getState().createDocument({
@@ -224,17 +239,24 @@ describe("TopMenuBar shared dialogs", () => {
 			filePath: null,
 			pendingLayout: null,
 		});
-		const { unmount } = render(<TopMenuBar />);
+		const { unmount } = render(editor);
 
 		await act(() => exportActiveDiagram("svg"));
-		expect(screen.getByRole("alert")).toHaveTextContent("The SVG export could not be saved.");
+		expect(screen.getByRole("alert")).toHaveTextContent("SVG export failed.");
+		vi.mocked(saveDiagram).mockResolvedValueOnce(false);
+		await act(() => exportActiveDiagram("svg"));
+		expect(screen.getByRole("alert")).toBeInTheDocument();
+		vi.mocked(saveDiagram).mockResolvedValueOnce(true);
+		await act(() => exportActiveDiagram("svg"));
+		expect(screen.queryByRole("alert")).not.toBeInTheDocument();
+		await act(() => exportActiveDiagram("svg"));
 		act(() => {
 			presentActiveDiagram();
 			useUiStore.getState().setToursOpen(true);
 		});
 
 		unmount();
-		render(<TopMenuBar />);
+		render(editor);
 		expect(screen.queryByRole("alert")).not.toBeInTheDocument();
 		expect(useUiStore.getState()).toMatchObject({ toursOpen: false, presentation: null });
 	});

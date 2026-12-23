@@ -37,7 +37,7 @@ import type { ThreatModel } from "@/types/threat-model";
 const SUPPORTED_VERSIONS: readonly string[] = ["1.0", "1.1"];
 
 /** A path-free, parser-free message for a document `js-yaml` could not parse at all. */
-const PARSE_MESSAGE = "This file is not a valid ThreatForge document: it could not be parsed.";
+const PARSE_MESSAGE = "This is not a valid Threat Forge file.";
 
 export type ThfValidationErrorKind =
 	| "parse"
@@ -224,10 +224,7 @@ function requireSequenceId(value: unknown, field: string): string {
 
 function requireSequenceList(value: unknown, field: string): Record<string, unknown>[] {
 	if (!Array.isArray(value)) {
-		throw new ThfValidationError(
-			"missing-section",
-			`This file cannot be opened: ${field} is not a list.`,
-		);
+		throw new ThfValidationError("missing-section", `${field} is not a list.`);
 	}
 	return value.map((item, i) => asRecord(item, `${field}[${i}]`));
 }
@@ -449,10 +446,7 @@ function duplicateIdError(id: string, section: string): ThfValidationError {
 function entriesOf(value: unknown, section: string): unknown[] {
 	if (value === undefined || value === null) return [];
 	if (!Array.isArray(value)) {
-		throw new ThfValidationError(
-			"missing-section",
-			`This file cannot be opened: ${section} is not a list.`,
-		);
+		throw new ThfValidationError("missing-section", `${section} is not a list.`);
 	}
 	return value;
 }
@@ -480,10 +474,7 @@ function formatIdList(ids: readonly string[]): string {
 /** Narrow an untrusted collection entry to a record, failing closed as a shape violation. */
 function asRecord(value: unknown, label: string): Record<string, unknown> {
 	if (typeof value !== "object" || value === null || Array.isArray(value)) {
-		throw new ThfValidationError(
-			"missing-section",
-			`This file cannot be opened: ${label} is not a valid entry.`,
-		);
+		throw new ThfValidationError("missing-section", `${label} is not a valid entry.`);
 	}
 	return value as Record<string, unknown>;
 }
@@ -491,10 +482,7 @@ function asRecord(value: unknown, label: string): Record<string, unknown> {
 /** Require a string field the semantic checks read, failing closed as a shape violation. */
 function requireString(value: unknown, label: string): string {
 	if (typeof value !== "string") {
-		throw new ThfValidationError(
-			"missing-section",
-			`This file cannot be opened: ${label} is missing or is not text.`,
-		);
+		throw new ThfValidationError("missing-section", `${label} is missing or is not text.`);
 	}
 	return value;
 }
@@ -506,10 +494,7 @@ function requireString(value: unknown, label: string): string {
 function requireStringList(value: unknown, label: string): string[] {
 	if (value === undefined || value === null) return [];
 	if (!Array.isArray(value)) {
-		throw new ThfValidationError(
-			"missing-section",
-			`This file cannot be opened: ${label} is not a list.`,
-		);
+		throw new ThfValidationError("missing-section", `${label} is not a list.`);
 	}
 	return value.map((item, index) => requireString(item, `${label}[${index}]`));
 }

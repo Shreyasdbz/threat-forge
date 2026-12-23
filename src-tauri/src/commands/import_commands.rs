@@ -23,5 +23,5 @@ pub async fn import_threat_model(app: AppHandle) -> Result<Option<ThreatModel>, 
         std::fs::read_to_string(&path).map_err(|_| "Could not read the selected file.")?;
     tm7::parse_tm7(&contents)
         .map(Some)
-        .map_err(|_| "Could not import the selected .tm7 file.".into())
+        .map_err(|_| "This is not a valid .tm7 file.".into())
 }

@@ -5,6 +5,8 @@ import { useDocumentRegistry } from "@/stores/document-registry";
 import { createDocumentStores, setActiveStores } from "@/stores/document-stores";
 import { useHistoryStore } from "@/stores/history-store";
 import { useModelStore } from "@/stores/model-store";
+import { useUiStore } from "@/stores/ui-store";
+import type { DocumentId } from "@/types/document";
 import type { ThreatModel } from "@/types/threat-model";
 
 // A single controllable fake file adapter. Each test configures what it returns.
@@ -198,7 +200,6 @@ describe("useFileOperations lifecycle through the document registry", () => {
 	});
 
 	it("keeps the opened revision through canvas edits and leaves a conflicted save dirty", async () => {
-		const alert = vi.spyOn(window, "alert").mockImplementation(() => {});
 		adapter.openThreatModel.mockResolvedValue({
 			model: makeModel("Opened"),
 			path: "/opened.thf",
@@ -221,8 +222,9 @@ describe("useFileOperations lifecycle through the document registry", () => {
 			"revision-1",
 		);
 		expect(useModelStore.getState().isDirty).toBe(true);
-		expect(alert).toHaveBeenCalledWith("Save failed: The document changed on disk.");
-		alert.mockRestore();
+		expect(useUiStore.getState().actionError?.message).toBe(
+			"Save failed for opened: The document changed on disk.",
+		);
 	});
 
 	it("Import adds a new unsaved tab, leaving the previous document open (#54 step 6)", async () => {
@@ -344,7 +346,6 @@ describe("useFileOperations surfaces open rejections without partial loads", () 
 
 		// The browser validator and the desktop reader both reject with the same message string;
 		// `openModel` shows it and returns early. A duplicate-ID rejection is used as the exemplar.
-		const alertSpy = vi.spyOn(window, "alert").mockImplementation(() => {});
 		adapter.openThreatModel.mockRejectedValue(
 			new Error("Duplicate ID 'app' in section 'elements'"),
 		);
@@ -353,31 +354,105 @@ describe("useFileOperations surfaces open rejections without partial loads", () 
 			await result.current.openModel();
 		});
 
-		expect(alertSpy).toHaveBeenCalledWith("Open failed: Duplicate ID 'app' in section 'elements'");
+		expect(useUiStore.getState().actionError?.message).toBe(
+			"Open failed: Duplicate ID 'app' in section 'elements'",
+		);
 		// Discriminating against a partial-load regression: the previously-open document survives.
 		const registry = useDocumentRegistry.getState();
 		expect(registry.activeDocumentId).toBe(keptId);
 		expect(registry.openDocumentIds).toEqual([keptId]);
 		expect(useModelStore.getState().model?.metadata.title).toBe("Kept");
-		alertSpy.mockRestore();
 	});
 
-	it("does not alert on a successful open", async () => {
+	it.each([
+		["HTML export", "exportAsHtml"],
+		["Markdown export", "exportAsMarkdown"],
+	] as const)("keeps a failed %s until one is saved", async (action, method) => {
+		adapter.createNewModel.mockResolvedValue(makeModel("First"));
+		const { result } = renderHook(() => useFileOperations());
+		await act(async () => {
+			await result.current.newModel();
+		});
+		const run = (outcome: () => Promise<string | null>) => {
+			adapter[method].mockImplementationOnce(outcome);
+			return act(() => result.current[method]());
+		};
+		const failure = () => useUiStore.getState().actionError?.message;
+
+		await run(() => Promise.reject(new Error("disk full")));
+		expect(failure()).toBe(`${action} failed.`);
+		await run(() => Promise.resolve(null));
+		expect(failure()).toBe(`${action} failed.`);
+		await run(() => Promise.resolve("/saved"));
+		expect(failure()).toBeUndefined();
+	});
+
+	it("keeps a failed save until its own document is saved or closed", async () => {
+		const { result } = renderHook(() => useFileOperations());
+		const ids: DocumentId[] = [];
+		for (const title of ["Alpha", "Beta"]) {
+			adapter.createNewModel.mockResolvedValue(makeModel(title));
+			await act(() => result.current.newModel());
+			ids.push(useDocumentRegistry.getState().activeDocumentId as DocumentId);
+		}
+		const [alpha, beta] = ids;
+		const save = async (id: DocumentId, outcome: () => Promise<string>) => {
+			act(() => useDocumentRegistry.getState().activateDocument(id));
+			adapter.saveThreatModel.mockImplementationOnce(outcome);
+			await act(() => result.current.saveModel());
+		};
+		const failure = () => useUiStore.getState().actionError?.message;
+		const fail = () => Promise.reject(new Error("disk full"));
+
+		await save(alpha, fail);
+		expect(failure()).toBe("Save failed for Alpha: disk full");
+		await save(beta, () => Promise.resolve("/beta.thf"));
+		expect(failure()).toBe("Save failed for Alpha: disk full");
+		await save(alpha, () => Promise.resolve("/alpha.thf"));
+		expect(failure()).toBeUndefined();
+
+		await save(alpha, fail);
+		expect(failure()).toBe("Save failed for alpha: disk full");
+		adapter.confirmDiscard.mockResolvedValue(true);
+		await act(() => result.current.closeDocumentById(alpha));
+		expect(failure()).toBeUndefined();
+	});
+
+	it("clears a failed import once one succeeds", async () => {
+		const { result } = renderHook(() => useFileOperations());
+		adapter.importThreatModel.mockRejectedValueOnce(new Error("Choose a .tm7 file."));
+		await act(() => result.current.importModel());
+		expect(useUiStore.getState().actionError?.message).toBe("Import failed: Choose a .tm7 file.");
+		adapter.importThreatModel.mockResolvedValue({ model: makeModel("Imported") });
+		await act(() => result.current.importModel());
+		expect(useUiStore.getState().actionError).toBeNull();
+	});
+
+	it("clears a failed open once one succeeds", async () => {
 		adapter.createNewModel.mockResolvedValue(makeModel("First"));
 		const { result } = renderHook(() => useFileOperations());
 		await act(async () => {
 			await result.current.newModel();
 		});
 
-		const alertSpy = vi.spyOn(window, "alert").mockImplementation(() => {});
+		useUiStore.getState().reportActionError("Open", "Duplicate ID");
+		adapter.saveThreatModel.mockResolvedValue("/first.thf");
+		await act(async () => {
+			await result.current.saveModel();
+		});
+		expect(useUiStore.getState().actionError?.action).toBe("Open");
+		await act(async () => {
+			await result.current.exportAsHtml();
+		});
+		expect(useUiStore.getState().actionError?.action).toBe("Open");
+
 		adapter.openThreatModel.mockResolvedValue({ model: makeModel("Second"), path: "/second.thf" });
 
 		await act(async () => {
 			await result.current.openModel();
 		});
 
-		expect(alertSpy).not.toHaveBeenCalled();
+		expect(useUiStore.getState().actionError).toBeNull();
 		expect(useModelStore.getState().model?.metadata.title).toBe("Second");
-		alertSpy.mockRestore();
 	});
 });

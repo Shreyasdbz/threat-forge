@@ -29,6 +29,7 @@ import { KeyboardShortcutsDialog } from "../panels/keyboard-shortcuts-dialog";
 import { RightPanel } from "../panels/right-panel";
 import { SettingsDialog } from "../panels/settings-dialog";
 import { ResizeHandle } from "../ui/resize-handle";
+import { ActionErrorBar } from "./action-error-bar";
 import { DiagramViewControl } from "./diagram-view-control";
 import { DocumentTabStrip } from "./document-tab-strip";
 import { InterviewControl, InterviewWorkspace } from "./interview-workspace";
@@ -155,6 +156,7 @@ export function AppLayout() {
 				>
 					<TopMenuBar />
 					<UpdateBar />
+					<ActionErrorBar />
 
 					{activeDocumentId && !interviewVisible && (
 						<div className="flex shrink-0 gap-1 border-b border-editor-separator bg-editor-surface px-2 md:hidden">
