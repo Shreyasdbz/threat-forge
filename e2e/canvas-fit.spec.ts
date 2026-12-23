@@ -1,7 +1,7 @@
 import { readFile } from "node:fs/promises";
 import type { Page } from "@playwright/test";
 import { expect, test, waitForCanvasSettled } from "./fixtures";
-import { openDocument } from "./support/interactions";
+import { createDocument, openDocument } from "./support/interactions";
 
 test("Fit View contains every element of a 360-node diagram", async ({ page }) => {
 	await page.setViewportSize({ width: 1440, height: 900 });
@@ -235,6 +235,30 @@ const shownView = (page: Page) =>
 		const { a, e, f } = new DOMMatrixReadOnly(getComputedStyle(element).transform);
 		return { x: e, y: f, zoom: a };
 	});
+
+test("returning to a manually zoomed document after resizing an empty tab keeps its view", async ({
+	page,
+}) => {
+	await page.setViewportSize({ width: 1280, height: 720 });
+	await page.goto("/app");
+	await page.getByRole("button", { name: "Try Cloud Service" }).click();
+	await waitForCanvasSettled(page, 5);
+	const fitted = await shownView(page);
+	await page.getByRole("button", { name: "Zoom in" }).click();
+	await waitForCanvasSettled(page, 5);
+	const chosen = await shownView(page);
+	expect(chosen.zoom).toBeGreaterThan(fitted.zoom);
+
+	await createDocument(page);
+	await waitForCanvasSettled(page, 0);
+	await page.setViewportSize({ width: 1100, height: 720 });
+	await page
+		.getByRole("tablist", { name: "Open documents" })
+		.getByRole("tab", { name: "Cloud Service" })
+		.click();
+	await waitForCanvasSettled(page, 5);
+	expect(await shownView(page)).toEqual(chosen);
+});
 
 test("a file with a saved view opens at that view after an empty document", async ({ page }) => {
 	await page.goto("/app");

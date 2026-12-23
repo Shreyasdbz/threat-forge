@@ -24,6 +24,7 @@ import {
 	useCallback,
 	useEffect,
 	useEffectEvent,
+	useLayoutEffect,
 	useMemo,
 	useRef,
 	useState,
@@ -228,6 +229,15 @@ export function DfdCanvas() {
 	// The active document this canvas last ran the viewport decision for; a change is a real switch.
 	const lastActivatedIdRef = useRef(activeDocumentId);
 	const lastProjection = useRef<{ model: typeof model; sync: typeof syncFromModel } | null>(null);
+	const pendingLayout = useCanvasStore((s) => s.pendingLayout);
+
+	// React Flow's child effect can consume an empty tab's queued fit as soon as it receives
+	// measured nodes. Cancel it before that effect can move the incoming document's viewport.
+	useLayoutEffect(() => {
+		if (lastActivatedIdRef.current !== activeDocumentId || pendingLayout != null) {
+			optionsStore.setState({ fitViewQueued: false });
+		}
+	}, [activeDocumentId, pendingLayout, optionsStore]);
 
 	// Sync the canvas from the model on every relevant change (edit, new model, file open, tab
 	// switch) and, once per activation, decide the incoming viewport after the nodes are synced.
@@ -261,8 +271,6 @@ export function DfdCanvas() {
 		// geometry. Property edits re-run this effect with the latch still set and never move the view.
 		if (!initialSyncDone.current) {
 			initialSyncDone.current = true;
-			// A fit in an empty document waits for components, so it would run on this document's.
-			optionsStore.setState({ fitViewQueued: false });
 			const activation = ++viewportActivation.current;
 			requestAnimationFrame(() => {
 				if (activation !== viewportActivation.current) return;
@@ -285,7 +293,7 @@ export function DfdCanvas() {
 				});
 			});
 		}
-	}, [syncFromModel, model, activeDocumentId, setReactFlowViewport, fitDiagram, optionsStore]);
+	}, [syncFromModel, model, activeDocumentId, setReactFlowViewport, fitDiagram]);
 
 	const onConnect = useCallback(
 		(connection: Connection) => {
