@@ -60,7 +60,7 @@ it("keeps the drawing during edits but clears it when another document uses the 
 	act(() => useModelStore.getState().updateElement("app", { name: "Order service" }));
 	expect(screen.getByRole("img")).toHaveAttribute("src", "blob:orders");
 	act(() => useDocumentRegistry.getState().activateDocument(refunds));
-	expect(screen.getByLabelText("Sequence name")).toHaveValue("Refunds");
+	expect(screen.getByLabelText("Name")).toHaveValue("Refunds");
 	expect(screen.queryByRole("img")).toBeNull();
 	expect(screen.getByRole("status")).toHaveTextContent("Loading");
 	expect(revoke).toHaveBeenCalledWith("blob:orders");

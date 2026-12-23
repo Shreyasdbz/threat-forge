@@ -20,7 +20,7 @@ export function DiagramViewControl() {
 					value={activeId}
 					onChange={(event) => selectSequence(event.target.value || null)}
 				>
-					<option value="">Graph</option>
+					<option value="">Diagram</option>
 					{sequences.map(({ id, name }) => (
 						<option key={id} value={id}>
 							{name}
