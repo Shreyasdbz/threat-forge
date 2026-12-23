@@ -370,7 +370,9 @@ Two differences between the platforms are deliberate:
   fields the semantic checks read (an `id` per collection entry, flow and
   relationship endpoints, layer/group membership, group parents, boundary members, threat
   references). For elements and trust boundaries, a non-null `position` must contain numeric
-  `x` and `y`, and a non-null `size` must contain numeric `width` and `height`. The browser
+  `x` and `y`, and a non-null `size` must contain numeric `width` and `height`. An element's
+  `technologies` and a flow's `data` must be lists, whose items are not checked. A non-null `mitigation` must be a
+  mapping whose `status` is text; the status value itself is not checked. The browser
   tolerates unknown fields, matching serde's non-`deny_unknown_fields` behavior, and
   does not re-check every optional scalar's type.
 

@@ -139,11 +139,35 @@ export function narrowThreatModel(parsed: unknown): ThreatModel {
 	parsed.threats ??= [];
 	parsed.diagrams ??= [];
 
-	for (const element of parsed.elements) {
-		element.technologies ??= [];
-	}
+	// The defaults the desktop reader's `#[serde(default)]` fields get.
+	parsed.elements = parsed.elements.map((element) =>
+		withDefaults(element, { trust_zone: "", description: "", technologies: [] }),
+	);
+	parsed.data_flows = parsed.data_flows.map((flow) =>
+		withDefaults(flow, { name: "", protocol: "", data: [], authenticated: false }),
+	);
+	parsed.trust_boundaries = parsed.trust_boundaries.map((boundary) =>
+		withDefaults(boundary, { contains: [] }),
+	);
+	parsed.threats = parsed.threats.map((entry) => {
+		const threat = withDefaults(entry, { description: "" });
+		if (isMapping(threat) && threat.mitigation)
+			threat.mitigation = withDefaults(threat.mitigation, { description: "" });
+		return threat;
+	});
 
 	return parsed;
+}
+
+/**
+ * A copy of an entry with its missing or null fields filled in. It is copied because a YAML alias
+ * can share it with a part of the file that must stay as it was written. An entry that isn't a
+ * mapping is returned as it is, for validation to name.
+ */
+function withDefaults<T extends object>(entry: T, defaults: Partial<T>): T {
+	if (!isMapping(entry)) return entry;
+	const missing = Object.entries(defaults).filter(([key]) => entry[key] == null);
+	return { ...entry, ...Object.fromEntries(missing) };
 }
 
 /** Serialize a `ThreatModel` to `.thf` text the desktop reader accepts. */
@@ -179,11 +203,13 @@ function assertThreatModelShape(value: unknown): asserts value is ThreatModel {
 	}
 }
 
+function isMapping(value: unknown): value is Record<string, unknown> {
+	return typeof value === "object" && value !== null && !Array.isArray(value);
+}
+
 function requireMapping(value: unknown, message: string): Record<string, unknown> {
-	if (typeof value !== "object" || value === null || Array.isArray(value)) {
-		throw new Error(message);
-	}
-	return value as Record<string, unknown>;
+	if (!isMapping(value)) throw new Error(message);
+	return value;
 }
 
 function requireCalendarDate(metadata: Record<string, unknown>, key: "created" | "modified"): void {

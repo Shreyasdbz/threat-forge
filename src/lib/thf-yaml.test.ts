@@ -1,7 +1,9 @@
 import { load, YAML11_SCHEMA } from "js-yaml";
 import { describe, expect, it } from "vitest";
 import type { Threat, ThreatModel } from "@/types/threat-model";
+import { readThreatModelText } from "./thf-validation";
 import {
+	loadThfYaml,
 	parseThreatModelYaml,
 	serializeThreatModelYaml,
 	serializeThreatYaml,
@@ -79,6 +81,83 @@ describe("parseThreatModelYaml", () => {
 `);
 
 		expect(model.elements[0].technologies).toEqual([]);
+	});
+
+	it("fills in every field the desktop writes", () => {
+		const model = parseThreatModelYaml(`${DESKTOP_YAML}elements:
+  - { id: a, type: process, name: A }
+  - { id: b, type: process, name: B }
+data_flows:
+  - { id: f, from: a, to: b }
+trust_boundaries:
+  - { id: t, name: T }
+threats:
+  - { id: x, title: X, category: Spoofing, severity: low, mitigation: { status: planned } }
+`);
+
+		expect(model.elements[0]).toMatchObject({ trust_zone: "", description: "", technologies: [] });
+		expect(model.data_flows[0]).toMatchObject({
+			name: "",
+			protocol: "",
+			data: [],
+			authenticated: false,
+		});
+		expect(model.trust_boundaries[0].contains).toEqual([]);
+		expect(model.threats[0].description).toBe("");
+		expect(model.threats[0].mitigation?.description).toBe("");
+	});
+
+	it.each([
+		["elements", "{ id: a, type: process, name: A }"],
+		["data_flows", "{ id: f, from: a, to: b }"],
+		["trust_boundaries", "{ id: z, name: Z }"],
+		["threats", "{ id: t, title: T, mitigation: { status: mitigated } }"],
+	])(
+		"leaves an extension that shares an entry of %s by alias as it was written",
+		(section, entry) => {
+			const text = `${DESKTOP_YAML}${section}:\n  - &shared ${entry}\nx-extension: *shared\n`;
+			expect(parseThreatModelYaml(text)).toHaveProperty("x-extension", loadThfYaml(entry));
+		},
+	);
+
+	it.each(["elements", "data_flows", "trust_boundaries", "threats"])(
+		"names a blank entry in %s",
+		(section) => {
+			expect(() => readThreatModelText(`${DESKTOP_YAML}${section}:\n  -\n`)).toThrow(
+				"is not a valid entry",
+			);
+		},
+	);
+
+	it("names a list field that holds text", () => {
+		const elements = (field = "") =>
+			`${DESKTOP_YAML}elements:\n  - { id: a, type: process, name: A${field} }\n`;
+
+		expect(() => readThreatModelText(elements(", technologies: hello"))).toThrow(
+			"elements[0].technologies is not a list.",
+		);
+		expect(() =>
+			readThreatModelText(`${elements()}data_flows:\n  - { id: f, from: a, to: a, data: hello }\n`),
+		).toThrow("data_flows[0].data is not a list.");
+		expect(
+			readThreatModelText(elements(", technologies: [2024, react]")).elements[0]?.technologies,
+		).toEqual([2024, "react"]);
+	});
+
+	it("names a mitigation that is only text or has no status", () => {
+		const threat = (mitigation: string) =>
+			`${DESKTOP_YAML}elements:\n  - { id: a, type: process, name: A }\nthreats:\n  - { id: t, title: T, category: Spoofing, element: a, severity: low, mitigation: ${mitigation} }\n`;
+
+		expect(() => readThreatModelText(threat("done"))).toThrow(
+			"threats[0].mitigation is not a valid entry.",
+		);
+		expect(() => readThreatModelText(threat("{ description: d }"))).toThrow(
+			"threats[0].mitigation.status is missing or is not text.",
+		);
+		expect(readThreatModelText(threat("{ status: mitigated }")).threats[0]?.mitigation).toEqual({
+			status: "mitigated",
+			description: "",
+		});
 	});
 
 	it("rejects a date carrying a time of day with an actionable, user-safe message", () => {
