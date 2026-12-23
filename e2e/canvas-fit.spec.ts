@@ -166,3 +166,64 @@ for (const { starter, name, promptShown } of [
 		expect(await transform()).toBe(edited);
 	});
 }
+
+for (const { example, width } of [
+	{ example: "ecommerce-platform", width: 1440 },
+	{ example: "ecommerce-platform", width: 390 },
+	{ example: "cloud-microservices", width: 1440 },
+	{ example: "mobile-banking", width: 1440 },
+	{ example: "saas-platform", width: 1440 },
+	{ example: "iot-smart-building", width: 1440 },
+	{ example: "healthcare-system", width: 1440 },
+]) {
+	test(`${example} opens with its whole diagram in view at ${width}px`, async ({ page }) => {
+		await page.setViewportSize({ width, height: 900 });
+		await page.goto("/app");
+		await page.getByTestId(`template-${example}`).click();
+		await expect(page.locator(".react-flow__node").first()).toBeVisible();
+		await expect
+			.poll(() =>
+				page.locator(".react-flow__pane").evaluate((element) => {
+					const area = element.getBoundingClientRect();
+					const nodes = element.closest(".react-flow")?.querySelectorAll(".react-flow__node") ?? [];
+					return Array.from(nodes).filter((node) => {
+						const box = node.getBoundingClientRect();
+						return (
+							box.left < area.left - 1 ||
+							box.top < area.top - 1 ||
+							box.right > area.right + 1 ||
+							box.bottom > area.bottom + 1
+						);
+					}).length;
+				}),
+			)
+			.toBe(0);
+	});
+}
+
+test("a file with a saved view opens at that view", async ({ page }) => {
+	await page.goto("/app");
+	await openDocument(page, "tests/fixtures/thf/v1.0-canonical-full.thf");
+	await expect(page.locator(".react-flow__node").first()).toBeVisible();
+	await waitForCanvasSettled(page, await page.locator(".react-flow__node").count());
+	const { a, e, f } = await page.locator(".react-flow__viewport").evaluate((element) => {
+		const { a, e, f } = new DOMMatrixReadOnly(getComputedStyle(element).transform);
+		return { a, e, f };
+	});
+	expect({ x: e, y: f, zoom: a }).toEqual({ x: -40, y: 25, zoom: 0.85 });
+});
+
+test("a lone component opens at its real size", async ({ page }) => {
+	await page.setViewportSize({ width: 1440, height: 900 });
+	await page.goto("/app");
+	await page.getByTestId("btn-new").click();
+	await page.getByTestId("palette-item-web-server").click();
+	await expect(page.getByRole("button", { name: "Zoom In" })).toBeEnabled();
+	await expect
+		.poll(() =>
+			page
+				.locator(".react-flow__viewport")
+				.evaluate((element) => new DOMMatrixReadOnly(getComputedStyle(element).transform).a),
+		)
+		.toBe(1);
+});
