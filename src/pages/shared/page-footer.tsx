@@ -9,8 +9,8 @@ interface PageFooterProps {
 
 export function PageFooter({ onOpenSettings }: PageFooterProps) {
 	return (
-		<footer className="border-t border-border/50 bg-background">
-			<div className="mx-auto max-w-6xl px-6 py-12">
+		<footer className="border-t border-border/50 bg-background px-6 py-12">
+			<div className="mx-auto max-w-6xl">
 				<div className="grid gap-8 sm:grid-cols-2 lg:grid-cols-4">
 					{/* Brand */}
 					<div>
@@ -32,9 +32,7 @@ export function PageFooter({ onOpenSettings }: PageFooterProps) {
 
 					{/* Product */}
 					<div>
-						<p className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">
-							Product
-						</p>
+						<p className="text-xs font-semibold text-muted-foreground">Product</p>
 						<ul className="mt-3 space-y-2">
 							<li>
 								<Link
@@ -49,7 +47,7 @@ export function PageFooter({ onOpenSettings }: PageFooterProps) {
 									to="/app"
 									className="text-sm text-muted-foreground transition-colors hover:text-foreground"
 								>
-									Web App
+									Open editor
 								</Link>
 							</li>
 							<li>
@@ -67,9 +65,7 @@ export function PageFooter({ onOpenSettings }: PageFooterProps) {
 
 					{/* Company */}
 					<div>
-						<p className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">
-							Company
-						</p>
+						<p className="text-xs font-semibold text-muted-foreground">Company</p>
 						<ul className="mt-3 space-y-2">
 							<li>
 								<Link
@@ -92,9 +88,7 @@ export function PageFooter({ onOpenSettings }: PageFooterProps) {
 
 					{/* Legal */}
 					<div>
-						<p className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">
-							Legal
-						</p>
+						<p className="text-xs font-semibold text-muted-foreground">Legal</p>
 						<ul className="mt-3 space-y-2">
 							<li>
 								<Link

@@ -9,7 +9,7 @@ export function TermsPage() {
 	return (
 		<PageShell title="Terms of Service — Threat Forge">
 			<div className="mx-auto max-w-3xl px-6 py-20">
-				<h1 className="text-3xl font-bold tracking-tight text-foreground">Terms of Service</h1>
+				<h1 className="text-3xl font-bold text-foreground">Terms of Service</h1>
 				<p className="mt-2 text-sm text-muted-foreground">Last updated: {LAST_UPDATED}</p>
 
 				<div className="mt-10 space-y-10">

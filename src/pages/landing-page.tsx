@@ -74,12 +74,12 @@ function HeroSection() {
 		<section className="px-6 py-12 md:py-20" data-testid="hero">
 			<div className="mx-auto grid max-w-6xl items-center gap-8 lg:grid-cols-2">
 				<div>
-					<h1 className="max-w-lg text-[2rem]/10 font-semibold tracking-tight text-balance sm:text-[2.25rem]/11">
+					<h1 className="max-w-lg text-[2rem]/10 font-semibold text-balance sm:text-[2.25rem]/11">
 						Draw your architecture. Review its threats.
 					</h1>
 					<p className="mt-4 max-w-md text-sm/6 text-muted-foreground">
-						Connect components, run STRIDE, and save the architecture as a portable .thf file. No
-						account required.
+						Connect components, run STRIDE, and save the architecture as a portable .thf file. The
+						editor runs in your browser. No account required.
 					</p>
 					<div className="mt-6 flex flex-wrap gap-2">
 						<Link
@@ -87,7 +87,7 @@ function HeroSection() {
 							className="inline-flex w-full items-center justify-center gap-2 rounded-md bg-tf-signal px-6 py-3 text-sm font-medium text-tf-zero transition-opacity hover:opacity-90 sm:w-auto"
 						>
 							<Globe className="h-4 w-4" />
-							Try it in the browser
+							Open editor
 						</Link>
 						<Link
 							to="/downloads"
@@ -129,9 +129,7 @@ function FeaturesSection() {
 	return (
 		<section className="border-t border-border/50 px-6 py-12">
 			<div className="mx-auto max-w-6xl">
-				<h2 className="text-xl font-semibold tracking-tight text-foreground">
-					From diagram to review
-				</h2>
+				<h2 className="text-xl font-semibold text-foreground">From diagram to review</h2>
 				<ul className="mt-4 divide-y divide-border">
 					{FEATURES.map((feature) => (
 						<li key={feature.title} className="grid gap-1 py-3 sm:grid-cols-[16rem_1fr] sm:gap-4">
@@ -150,7 +148,7 @@ function YamlShowcaseSection() {
 		<section className="border-t border-border/50 px-6 py-20">
 			<div className="mx-auto grid max-w-6xl gap-12 lg:grid-cols-2 lg:items-center">
 				<div>
-					<h2 className="text-2xl font-semibold tracking-tight text-foreground sm:text-3xl">
+					<h2 className="text-2xl font-semibold text-foreground sm:text-3xl">
 						Yes, it&apos;s just a file
 					</h2>
 					<p className="mt-4 text-muted-foreground leading-relaxed">
@@ -214,11 +212,9 @@ function CtaSection() {
 	return (
 		<section className="border-t border-border/50 px-6 py-24 text-center">
 			<div className="mx-auto max-w-2xl">
-				<h2 className="text-2xl font-semibold tracking-tight text-foreground sm:text-3xl">
-					Open the editor
-				</h2>
+				<h2 className="text-2xl font-semibold text-foreground sm:text-3xl">Free and open source</h2>
 				<p className="mt-4 text-muted-foreground">
-					Free and open source. Your models stay on your machine unless you connect an AI provider.
+					Your models stay on your machine unless you connect an AI provider.
 				</p>
 				<div className="mt-8 flex flex-col items-center justify-center gap-4 sm:flex-row">
 					<Link
@@ -226,7 +222,7 @@ function CtaSection() {
 						className="inline-flex w-full items-center justify-center gap-2 rounded-md bg-tf-signal px-6 py-3 text-sm font-medium text-tf-zero transition-opacity hover:opacity-90 sm:w-auto"
 					>
 						<Globe className="h-4 w-4" />
-						Try it in the browser
+						Open editor
 					</Link>
 					<Link
 						to="/downloads"

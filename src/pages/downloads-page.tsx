@@ -24,7 +24,7 @@ export function DownloadsPage() {
 			<section className="px-6 py-20">
 				<div className="mx-auto max-w-4xl">
 					<div className="text-center">
-						<h1 className="text-3xl font-bold tracking-tight text-foreground sm:text-4xl">
+						<h1 className="text-3xl font-bold text-foreground sm:text-4xl">
 							Download Threat Forge
 						</h1>
 						{release && (
@@ -81,11 +81,10 @@ export function DownloadsPage() {
 
 					<div className="mt-16 text-center">
 						<p className="text-sm text-muted-foreground">
-							Or{" "}
+							No download needed in the browser.{" "}
 							<Link to="/app" className="text-tf-signal-ink underline">
-								try the web version
-							</Link>{" "}
-							— no download required.
+								Open editor
+							</Link>
 						</p>
 					</div>
 				</div>

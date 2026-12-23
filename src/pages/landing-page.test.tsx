@@ -34,12 +34,12 @@ describe("LandingPage", () => {
 		const heroLinks = within(screen.getByTestId("hero")).getAllByRole("link");
 		const labels = heroLinks.map((a) => a.textContent?.trim());
 
-		expect(labels).toEqual(["Try it in the browser", "Download"]);
+		expect(labels).toEqual(["Open editor", "Download"]);
 	});
 
 	it("the browser CTA links to /app", () => {
 		renderLandingPage();
-		const tryLinks = screen.getAllByText("Try it in the browser");
+		const tryLinks = screen.getAllByText("Open editor");
 		// Both hero and CTA section have it
 		for (const link of tryLinks) {
 			expect(link.closest("a")).toHaveAttribute("href", "/app");
@@ -78,7 +78,7 @@ describe("LandingPage", () => {
 
 	it("renders the bottom CTA section", () => {
 		renderLandingPage();
-		expect(screen.getByRole("heading", { name: "Open the editor" })).toBeInTheDocument();
+		expect(screen.getByRole("heading", { name: "Free and open source" })).toBeInTheDocument();
 	});
 
 	it("does not link to GitHub in CTAs", () => {
