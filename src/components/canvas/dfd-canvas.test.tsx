@@ -74,7 +74,10 @@ vi.mock("@xyflow/react", () => ({
 	EdgeLabelRenderer: ({ children }: { children?: React.ReactNode }) => <>{children}</>,
 	getBezierPath: () => ["", 0, 0],
 	useViewport: () => ({ x: 0, y: 0, zoom: 1 }),
-	useReactFlowStoreApi: () => ({ viewportStore: { getState: () => rf.pane } }),
+	useReactFlowStoreApi: () => ({
+		optionsStore: { setState: () => {} },
+		viewportStore: { getState: () => rf.pane },
+	}),
 	useReactFlow: () => ({
 		screenToFlowPosition: rf.screenToFlowPosition,
 		setViewport: rf.setViewport,

@@ -236,6 +236,29 @@ const shownView = (page: Page) =>
 		return { x: e, y: f, zoom: a };
 	});
 
+test("a file with a saved view opens at that view after an empty document", async ({ page }) => {
+	await page.goto("/app");
+	await page.getByTestId("btn-new").click();
+	await expect(page.getByRole("button", { name: "Add a process" })).toBeVisible();
+	await openDocument(page, "tests/fixtures/thf/v1.0-canonical-full.thf");
+	await expect(page.locator(".react-flow__node").first()).toBeVisible();
+	await waitForCanvasSettled(page, await page.locator(".react-flow__node").count());
+	expect(await shownView(page)).toEqual({ x: -40, y: 25, zoom: 0.85 });
+});
+
+test("the first component in an empty document is centered", async ({ page }) => {
+	await page.goto("/app");
+	await page.getByTestId("btn-new").click();
+	await page.getByRole("button", { name: "Add a process" }).click();
+	const node = page.locator(".react-flow__node");
+	await waitForCanvasSettled(page, 1);
+	const canvas = await page.locator(".react-flow").boundingBox();
+	const box = await node.boundingBox();
+	if (!canvas || !box) throw new Error("Expected a component on the canvas");
+	expect(Math.abs(box.x + box.width / 2 - canvas.x - canvas.width / 2)).toBeLessThan(2);
+	expect(Math.abs(box.y + box.height / 2 - canvas.y - canvas.height / 2)).toBeLessThan(2);
+});
+
 test("a view saved at 0,0 and 100% is kept after switching documents", async ({ page }) => {
 	const saved = await readFile("tests/fixtures/thf/v1.0-canonical-full.thf", "utf8");
 	await page.goto("/app");
