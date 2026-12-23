@@ -269,6 +269,38 @@ export function relationshipEdges(
 	});
 }
 
+/** What the model decides about a node or an edge. React Flow owns the rest, such as `selected`. */
+const PROJECTED_KEYS = [
+	"type",
+	"position",
+	"parentId",
+	"width",
+	"height",
+	"style",
+	"source",
+	"target",
+	"sourceHandle",
+	"targetHandle",
+	"markerEnd",
+	"data",
+] as const;
+
+/**
+ * Keep the entry already on the canvas when the model hasn't changed it, so that React redraws only
+ * what an edit touched. A changed entry stays selected and keeps its measured size.
+ */
+function reuseUnchanged<T extends DfdNode | DfdEdge>(next: T, current: T | undefined): T {
+	if (!current) return next;
+	const projected = (entry: T) =>
+		JSON.stringify(PROJECTED_KEYS.map((key) => (entry as Record<string, unknown>)[key]));
+	if (projected(next) === projected(current)) return current;
+	return {
+		...next,
+		...(current.selected && { selected: true }),
+		...("measured" in current && { measured: current.measured }),
+	};
+}
+
 export function projectCanvas(
 	model: ThreatModel,
 	current: { nodes: readonly DfdNode[]; edges: readonly DfdEdge[] },
@@ -380,5 +412,10 @@ export function projectCanvas(
 		return architectureGroupToNode(group, index, canvasId);
 	});
 
-	return { nodes: [...boundaryNodes, ...groupNodes, ...elementNodes], edges };
+	return {
+		nodes: [...boundaryNodes, ...groupNodes, ...elementNodes].map((node) =>
+			reuseUnchanged(node, existingNodes.get(node.id)),
+		),
+		edges: edges.map((edge) => reuseUnchanged(edge, existingEdgeMap.get(edge.id))),
+	};
 }

@@ -204,8 +204,7 @@ export function DataFlowEdge({
 				};
 			}
 
-			// Always select the edge when clicking its label
-			useModelStore.getState().setSelectedEdge(id);
+			useCanvasStore.getState().selectOnly({ edgeId: id });
 			useUiStore.getState().setRightPanelTab("properties");
 
 			isDragging.current = true;
@@ -265,7 +264,6 @@ export function DataFlowEdge({
 							isDirty: true,
 						});
 					}
-					useModelStore.getState().setSelectedEdge(id);
 				} else if (wasSelectedBefore.current) {
 					// Pure click on already-selected edge → open editor
 					setIsEditing(true);

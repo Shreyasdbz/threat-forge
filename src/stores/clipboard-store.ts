@@ -190,7 +190,9 @@ export const useClipboardStore = create<ClipboardState>((set, get) => ({
 		// Add to canvas: deselect old, insert boundaries at front (render behind),
 		// then existing nodes, then new element nodes at end
 		const canvasState = useCanvasStore.getState();
-		const deselectedOld = canvasState.nodes.map((n) => ({ ...n, selected: false }));
+		const deselectedOld = canvasState.nodes.map((n) =>
+			n.selected ? { ...n, selected: false } : n,
+		);
 		const reconciled = reconcileBoundaryMembership(
 			{
 				...model,
@@ -204,9 +206,15 @@ export const useClipboardStore = create<ClipboardState>((set, get) => ({
 
 		useCanvasStore.setState({
 			nodes: reconciled.nodes,
-			edges: [...canvasState.edges, ...newEdges],
+			edges: [
+				...canvasState.edges.map((edge) => (edge.selected ? { ...edge, selected: false } : edge)),
+				...newEdges,
+			],
 		});
 		useModelStore.setState({ model: reconciled.model, isDirty: true });
+		if (newElements.length) useModelStore.getState().setSelectedElement(newElements[0].id);
+		else if (newBoundaries.length)
+			useModelStore.getState().setSelectedBoundary(newBoundaries[0].id);
 
 		set({ pasteCount: newCount });
 	},

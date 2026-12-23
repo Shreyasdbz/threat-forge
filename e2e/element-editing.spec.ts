@@ -33,8 +33,14 @@ test.describe("Element Editing", () => {
 
 		await nameInput.fill("My Custom API");
 
-		// Canvas node should reflect the new name
+		// Canvas node should reflect the new name and stay highlighted
 		await expect(node).toContainText("My Custom API");
+		const wrapper = page.locator(".react-flow__node").filter({ has: node });
+		await expect(wrapper).toHaveClass(/selected/);
+		const download = page.waitForEvent("download");
+		await page.keyboard.press("ControlOrMeta+s");
+		await download;
+		await expect(wrapper).toHaveClass(/selected/);
 	});
 
 	test("editing element trust zone updates via properties panel", async ({ page }) => {

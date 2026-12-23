@@ -100,15 +100,8 @@ export function Canvas({
 									selectSequence(null);
 							}}
 							onOpenFlow={(id) => {
-								useCanvasStore.setState(({ nodes, edges }) => ({
-									nodes: nodes.map((node) => (node.selected ? { ...node, selected: false } : node)),
-									edges: edges.map((edge) => {
-										const selected = edge.id === id;
-										return !!edge.selected === selected ? edge : { ...edge, selected };
-									}),
-								}));
+								useCanvasStore.getState().selectOnly({ edgeId: id });
 								selectSequence(null);
-								useModelStore.getState().setSelectedEdge(id);
 								useUiStore.getState().openRightPanel("threats");
 							}}
 						/>
