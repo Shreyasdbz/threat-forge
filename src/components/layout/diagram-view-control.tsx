@@ -12,10 +12,10 @@ export function DiagramViewControl() {
 	const sequences = sequenceDiagrams(model);
 	const activeId = sequences.some(({ id }) => id === selectedId) ? (selectedId ?? "") : "";
 	return (
-		<div className="flex h-10 shrink-0 items-center gap-1 border-b border-editor-line px-2">
+		<div className="flex h-10 shrink-0 items-center gap-1 border-b border-editor-line px-2 @max-xl/main:flex-1">
 			{sequences.length > 0 && (
 				<NativeSelect
-					className="max-w-36"
+					className="max-w-36 @max-xl/main:min-w-28"
 					aria-label="Diagram view"
 					value={activeId}
 					onChange={(event) => selectSequence(event.target.value || null)}

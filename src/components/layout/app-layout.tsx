@@ -191,9 +191,9 @@ export function AppLayout() {
 						{/* Main canvas area: the tab strip sits above the canvas, which becomes the tabpanel
 					    the tablist controls. The role/labelling go on the wrapper, not on <main>, so the
 					    main landmark survives (`#54` D4). */}
-						<main className="flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden">
-							<div className="flex shrink-0 bg-editor-surface">
-								<div className="min-w-0 flex-1">
+						<main className="flex min-h-0 @container/main min-w-0 flex-1 flex-col overflow-hidden">
+							<div className="flex shrink-0 bg-editor-surface @max-xl/main:flex-wrap">
+								<div className="min-w-0 flex-1 @max-xl/main:basis-full">
 									<DocumentTabStrip />
 								</div>
 								<DiagramViewControl />

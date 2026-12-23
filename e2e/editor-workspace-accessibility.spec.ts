@@ -256,7 +256,10 @@ for (const width of [768, 900, 1279]) {
 		if (!tabs || !add || !sequence) throw new Error("Tab row controls are hidden");
 		expect(tabs.width).toBeGreaterThanOrEqual(112);
 		expect(tabs.x + tabs.width).toBeLessThanOrEqual(add.x);
-		expect(add.x + add.width).toBeLessThanOrEqual(sequence.x);
+		expect(
+			add.x + add.width <= sequence.x || add.y + add.height <= sequence.y,
+			"New sequence sits beside or below the new-document button",
+		).toBe(true);
 
 		await page.setViewportSize({ width: 1280, height: 700 });
 		await expect(library).toBeVisible();
@@ -398,7 +401,10 @@ for (const [panel, toggle, handleSide] of [
 		const sequence = await page.getByRole("button", { name: "New sequence" }).boundingBox();
 		if (!tabs || !add || !sequence) throw new Error("Tab row controls are hidden");
 		expect(tabs.width).toBeGreaterThanOrEqual(112);
-		expect(add.x + add.width).toBeLessThanOrEqual(sequence.x);
+		expect(
+			add.x + add.width <= sequence.x || add.y + add.height <= sequence.y,
+			"New sequence sits beside or below the new-document button",
+		).toBe(true);
 
 		const savedWidth = () => page.evaluate(() => localStorage.getItem("threatforge-panel-widths"));
 		const saved = await savedWidth();
@@ -452,3 +458,45 @@ test("a tour started with no document shows the inspector in a medium window", a
 	await tooltip.getByRole("button", { name: "Next" }).click();
 	await tooltip.getByRole("button", { name: "Done" }).click();
 });
+
+for (const [width, fontSize, panelWidth] of [
+	[390, 16, 224],
+	[320, 18, 224],
+	[768, 18, 224],
+	[900, 16, 400],
+] as const) {
+	test(`documents and diagram views stay on screen and apart at ${width} px with ${fontSize} px text and a ${panelWidth} px library`, async ({
+		page,
+	}) => {
+		await page.setViewportSize({ width, height: 844 });
+		await page.addInitScript((left) => {
+			localStorage.setItem("threatforge-panel-widths", JSON.stringify({ left, right: 320 }));
+		}, panelWidth);
+		await page.goto("/app");
+		await openDocument(page, "tests/fixtures/thf/v1.1-sequence.thf");
+		await page.evaluate((size) => {
+			document.documentElement.style.fontSize = `${size}px`;
+		}, fontSize);
+		const controls = [
+			page.getByRole("tab", { name: "v1.1-sequence" }),
+			page.getByTestId("btn-new-document"),
+			page.getByRole("combobox", { name: "Diagram view" }),
+			page.getByRole("button", { name: "New sequence" }),
+			page.getByRole("button", { name: "Guided interview" }),
+		];
+		const boxes = [];
+		for (const control of controls) {
+			await control.click({ trial: true });
+			const box = await control.boundingBox();
+			if (!box) throw new Error("Control must be visible");
+			expect(box.x).toBeGreaterThanOrEqual(0);
+			expect(box.x + box.width).toBeLessThanOrEqual(width);
+			boxes.push(box);
+		}
+		const [tab, add, ...views] = boxes;
+		expect(views[0].width).toBeGreaterThanOrEqual(112);
+		expect(tab.width).toBeGreaterThan(80);
+		expect(tab.x + tab.width).toBeLessThanOrEqual(add.x);
+		for (const view of views) expect(view.y).toBeGreaterThanOrEqual(add.y + add.height);
+	});
+}
