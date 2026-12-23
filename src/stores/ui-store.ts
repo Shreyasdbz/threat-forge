@@ -86,6 +86,8 @@ interface UiState extends ThemeState {
 		action: FailableAction;
 		documentId?: DocumentId | null;
 		message: string;
+		/** Changes when the message should be announced again. */
+		attempt: number;
 	} | null;
 
 	// Actions
@@ -111,6 +113,7 @@ interface UiState extends ThemeState {
 		action: FailableAction,
 		reason?: string,
 		document?: { id: DocumentId | null; title: string },
+		automatic?: boolean,
 	) => void;
 	/**
 	 * Clears the error if this action on this document caused it, so an autosave can't hide a
@@ -264,14 +267,14 @@ export const useUiStore = create<UiState>((set, get) => ({
 	setToursOpen: (toursOpen) => set({ toursOpen }),
 	openPresentation: (presentation) => set({ presentation }),
 	closePresentation: () => set({ presentation: null }),
-	reportActionError: (action, reason, document) => {
+	reportActionError: (action, reason, document, automatic) => {
 		const failure = document ? `${action} failed for ${document.title}` : `${action} failed`;
-		set({
-			actionError: {
-				action,
-				documentId: document?.id,
-				message: reason ? `${failure}: ${reason}` : `${failure}.`,
-			},
+		const message = reason ? `${failure}: ${reason}` : `${failure}.`;
+		set(({ actionError: shown }) => {
+			// Autosave can fail again without the user asking, so it announces a failure once.
+			if (automatic && shown?.message === message && shown.documentId === document?.id) return {};
+			const attempt = (shown?.attempt ?? 0) + 1;
+			return { actionError: { action, documentId: document?.id, message, attempt } };
 		});
 	},
 	resolveActionError: (action, documentId) =>

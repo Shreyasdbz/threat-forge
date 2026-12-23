@@ -1,5 +1,6 @@
 import { act, renderHook } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
+import { createDocumentId } from "@/lib/document-id";
 import { useCanvasStore } from "@/stores/canvas-store";
 import { useDocumentRegistry } from "@/stores/document-registry";
 import { createDocumentStores, setActiveStores } from "@/stores/document-stores";
@@ -426,6 +427,34 @@ describe("useFileOperations surfaces open rejections without partial loads", () 
 		adapter.importThreatModel.mockResolvedValue({ model: makeModel("Imported") });
 		await act(() => result.current.importModel());
 		expect(useUiStore.getState().actionError).toBeNull();
+	});
+
+	it("announces a repeated failure again unless Autosave repeats it", async () => {
+		adapter.createNewModel.mockResolvedValue(makeModel("Alpha"));
+		const { result } = renderHook(() => useFileOperations());
+		await act(() => result.current.newModel());
+		adapter.saveThreatModel.mockRejectedValue(new Error("disk full"));
+		const attempt = () => useUiStore.getState().actionError?.attempt;
+
+		await act(() => result.current.autosaveModel());
+		expect(attempt()).toBe(1);
+		await act(() => result.current.autosaveModel());
+		expect(attempt()).toBe(1);
+		await act(() => result.current.saveModel());
+		expect(attempt()).toBe(2);
+		adapter.saveThreatModel.mockRejectedValue(new Error("file changed"));
+		await act(() => result.current.autosaveModel());
+		expect(attempt()).toBe(3);
+	});
+
+	it("reports an Autosave failure for another document with the same title", () => {
+		const { reportActionError, resolveActionError } = useUiStore.getState();
+		const first = { id: createDocumentId(), title: "Untitled" };
+		const second = { id: createDocumentId(), title: "Untitled" };
+		reportActionError("Save", "disk full", first, true);
+		reportActionError("Save", "disk full", second, true);
+		resolveActionError("Save", first.id);
+		expect(useUiStore.getState().actionError?.documentId).toBe(second.id);
 	});
 
 	it("clears a failed open once one succeeds", async () => {

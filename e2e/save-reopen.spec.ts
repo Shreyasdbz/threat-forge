@@ -1,4 +1,6 @@
+import { writeFile } from "node:fs/promises";
 import { addPaletteItem, createModel, expect, test } from "./fixtures";
+import { scanAccessibility } from "./support/accessibility";
 import { openDocument } from "./support/interactions";
 
 test.describe("Save and Reopen", () => {
@@ -104,4 +106,46 @@ test("a file from a newer version asks for an update and leaves open documents a
 		"Open failed: Unsupported file version 9.0. Update Threat Forge to open it.",
 	);
 	await expect(tabs).toHaveText(names);
+});
+
+test("the error bar announces a repeat, scrolls by keyboard and keeps focus on Dismiss", async ({
+	page,
+}, testInfo) => {
+	await page.goto("/app");
+	const id = "a".repeat(6000);
+	const element = `  - { id: ${id}, type: process, name: "App" }\n`;
+	const file = testInfo.outputPath("duplicate.thf");
+	await writeFile(
+		file,
+		`version: "1.0"\nmetadata: { title: "Long", author: "A", created: 2026-01-04, modified: 2026-01-04 }\nelements:\n${element}${element}`,
+	);
+	const alert = page.getByRole("alert");
+	const dismiss = page.getByRole("button", { name: "Dismiss" });
+
+	await openDocument(page, file);
+	await expect(alert).toContainText("Open failed: Duplicate ID");
+	await alert.focus();
+	const first = await alert.locator("span").elementHandle();
+	const chooser = page.waitForEvent("filechooser");
+	await page.keyboard.press("ControlOrMeta+o");
+	await (await chooser).setFiles(file);
+	await expect.poll(() => first?.evaluate((node) => node.isConnected)).toBe(false);
+	await expect(alert).toHaveCount(1);
+	await expect(alert).toBeFocused();
+
+	await page.keyboard.press("End");
+	await expect.poll(() => alert.evaluate((node) => node.scrollTop)).toBeGreaterThan(0);
+	const scan = await scanAccessibility(page, { include: ['[role="alert"]'] });
+	expect(scan.violations).toEqual([]);
+
+	await dismiss.press("Enter");
+	await expect(alert).toHaveCount(0);
+	await expect(page.getByTestId("btn-open")).toBeFocused();
+
+	await openDocument(page, "tests/fixtures/thf/v1.1-sequence.thf");
+	await openDocument(page, file);
+	await dismiss.press("Enter");
+	await expect(
+		page.getByRole("tablist", { name: "Open documents" }).getByRole("tab", { selected: true }),
+	).toBeFocused();
 });

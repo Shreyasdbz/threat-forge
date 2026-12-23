@@ -114,7 +114,7 @@ export function useFileOperations() {
 		// syncFromModel runs from the DfdCanvas effect once the new bundle is active.
 	}, []);
 
-	const saveDocument = useCallback(async (saveAs: boolean) => {
+	const saveDocument = useCallback(async (saveAs: boolean, automatic = false) => {
 		const focused = document.activeElement;
 		if (focused instanceof HTMLInputElement && focused.hasAttribute("data-sequence-draft")) {
 			focused.blur();
@@ -167,11 +167,12 @@ export function useFileOperations() {
 			return true;
 		} catch (err) {
 			const message = err instanceof Error ? err.message : String(err);
-			useUiStore.getState().reportActionError("Save", message, saving);
+			useUiStore.getState().reportActionError("Save", message, saving, automatic);
 			return false;
 		}
 	}, []);
 	const saveModel = useCallback(() => saveDocument(false), [saveDocument]);
+	const autosaveModel = useCallback(() => saveDocument(false, true), [saveDocument]);
 	const saveModelAs = useCallback(() => saveDocument(true), [saveDocument]);
 
 	/**
@@ -306,6 +307,7 @@ export function useFileOperations() {
 		importModel,
 		saveModel,
 		saveModelAs,
+		autosaveModel,
 		closeModel,
 		closeDocumentById,
 		exportAsHtml,
