@@ -1,4 +1,4 @@
-import { type ReactNode, useId, useState } from "react";
+import { type ReactNode, useEffect, useId, useRef, useState } from "react";
 import { useStore } from "zustand";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -12,10 +12,10 @@ import {
 	isInterviewElementAnswer,
 } from "@/lib/interview-proposal";
 import { reviewInterview } from "@/lib/interview-review";
+import { showInspector } from "@/lib/show-inspector";
 import { useDocumentRegistry } from "@/stores/document-registry";
 import { useActiveStores } from "@/stores/document-stores";
 import { type InterviewDraft, isResumable } from "@/stores/interview-store";
-import { useUiStore } from "@/stores/ui-store";
 import type { ThreatModel } from "@/types/threat-model";
 import { InterviewReviewPanel } from "./interview-review-panel";
 
@@ -28,14 +28,50 @@ const STEPS = [
 	"Proposal",
 ];
 
+/** Pressing a button can remove it, which drops focus to the page. */
+function takeLostFocus(element: HTMLElement | null) {
+	if (document.activeElement === document.body) element?.focus();
+}
+
+/** Removing a row removes this button too, so focus moves to the step's Add button. */
+function RemoveButton({ label, onRemove }: { label: string; onRemove: () => void }) {
+	return (
+		<Button
+			className="justify-self-start"
+			variant="ghost"
+			aria-label={label}
+			onClick={(event) => {
+				const add = event.currentTarget
+					.closest("fieldset")
+					?.parentElement?.querySelector<HTMLElement>("[data-interview-add]");
+				onRemove();
+				requestAnimationFrame(() => takeLostFocus(add ?? null));
+			}}
+		>
+			Remove
+		</Button>
+	);
+}
+
 export function InterviewControl() {
 	const { interview } = useActiveStores();
+	const button = useRef<HTMLButtonElement>(null);
+	useEffect(
+		() =>
+			interview.subscribe((state, previous) => {
+				if (previous.visible && !state.visible) {
+					requestAnimationFrame(() => takeLostFocus(button.current));
+				}
+			}),
+		[interview],
+	);
 	const visible = useStore(interview, (state) => state.visible);
 	const resumable = useStore(interview, isResumable);
 	const { start, hide } = interview.getState();
 	return (
 		<div className="flex h-10 shrink-0 items-center border-b border-editor-line pr-2 @max-xl/main:grow @max-xl/main:pl-2">
 			<Button
+				ref={button}
 				variant="outline"
 				size="sm"
 				className="aria-pressed:bg-muted dark:aria-pressed:bg-muted"
@@ -74,7 +110,9 @@ export function InterviewWorkspace({ children }: { children: ReactNode }) {
 					aria-label="Interview additions applied"
 					className="absolute inset-0 space-y-4 overflow-auto bg-editor-surface p-6"
 				>
-					<h2 className="text-editor-title3">Interview additions applied</h2>
+					<h2 ref={takeLostFocus} tabIndex={-1} className="text-editor-title3 outline-none">
+						Interview additions applied
+					</h2>
 					<p className="text-editor-body">One undo removes them all.</p>
 					<div className="flex flex-wrap gap-2">
 						<Button variant="outline" onClick={discard}>
@@ -84,7 +122,7 @@ export function InterviewWorkspace({ children }: { children: ReactNode }) {
 							onClick={() => {
 								discard();
 								modelStore.getState().selectSequence(null);
-								useUiStore.getState().openRightPanel("threats");
+								showInspector("threats");
 							}}
 						>
 							View threats
@@ -103,7 +141,14 @@ export function InterviewWorkspace({ children }: { children: ReactNode }) {
 								<p className="text-editor-caption text-muted-foreground">
 									Guided interview · {draft.step + 1} of {STEPS.length}
 								</p>
-								<h2 className="text-editor-title3">{STEPS[draft.step]}</h2>
+								<h2
+									key={draft.step}
+									ref={takeLostFocus}
+									tabIndex={-1}
+									className="text-editor-title3 outline-none"
+								>
+									{STEPS[draft.step]}
+								</h2>
 							</div>
 							<Button size="sm" variant="outline" onClick={hide}>
 								Close
@@ -375,22 +420,19 @@ function Questions({
 									)}
 								</>
 							)}
-							<Button
-								className="justify-self-start"
-								variant="ghost"
-								aria-label={`Remove ${label.toLowerCase()}`}
-								onClick={() =>
+							<RemoveButton
+								label={`Remove ${label.toLowerCase()}`}
+								onRemove={() =>
 									edit("elements", (items) =>
 										items.filter((item) => !isInterviewElementAnswer(item) || item.key !== row.key),
 									)
 								}
-							>
-								Remove
-							</Button>
+							/>
 						</fieldset>
 					);
 				})}
 				<Button
+					data-interview-add
 					variant="outline"
 					onClick={() =>
 						add("elements", {
@@ -453,18 +495,17 @@ function Questions({
 									/>
 								)}
 							</Field>
-							<Button
-								className="justify-self-start"
-								variant="ghost"
-								aria-label={`Remove flow ${index + 1}`}
-								onClick={() => edit("flows", (items) => items.filter(({ key }) => key !== row.key))}
-							>
-								Remove
-							</Button>
+							<RemoveButton
+								label={`Remove flow ${index + 1}`}
+								onRemove={() =>
+									edit("flows", (items) => items.filter(({ key }) => key !== row.key))
+								}
+							/>
 						</fieldset>
 					);
 				})}
 				<Button
+					data-interview-add
 					variant="outline"
 					onClick={() => add("flows", { key: 0, from: "", to: "", name: "", data: "" })}
 				>
@@ -492,18 +533,18 @@ function Questions({
 									)
 								}
 							/>
-							<Button
-								className="justify-self-start"
-								variant="ghost"
-								aria-label={`Remove boundary ${index + 1}`}
-								onClick={() => removeBoundary(row.key)}
-							>
-								Remove
-							</Button>
+							<RemoveButton
+								label={`Remove boundary ${index + 1}`}
+								onRemove={() => removeBoundary(row.key)}
+							/>
 						</fieldset>
 					);
 				})}
-				<Button variant="outline" onClick={() => add("boundaries", { key: 0, name: "" })}>
+				<Button
+					data-interview-add
+					variant="outline"
+					onClick={() => add("boundaries", { key: 0, name: "" })}
+				>
 					Add boundary
 				</Button>
 				{boundaries.length > 0 && (

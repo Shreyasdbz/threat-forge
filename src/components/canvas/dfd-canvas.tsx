@@ -16,6 +16,7 @@ import {
 	useReactFlowStoreApi,
 	type Viewport,
 } from "@xyflow/react";
+import { showInspector } from "@/lib/show-inspector";
 import "@xyflow/react/dist/style.css";
 import { Layers3, Lock, LockOpen, Map as MapIcon } from "lucide-react";
 import {
@@ -93,14 +94,6 @@ const controlLabels = {
 /** Trust boundaries and architecture groups have no menu and take no connectors. */
 function hasMenu(node: DfdNode) {
 	return !node.data.isBoundary && node.type !== "architectureGroup";
-}
-
-/** Opens the inspector and moves focus to it, since a compact drawer covers the canvas. */
-function showInspector(tab: "properties" | "threats") {
-	useUiStore.getState().openRightPanel(tab);
-	requestAnimationFrame(() =>
-		document.querySelector<HTMLButtonElement>(`[data-testid="tab-${tab}"]`)?.focus(),
-	);
 }
 
 export function DfdCanvas() {
