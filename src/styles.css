@@ -98,7 +98,12 @@
 	--editor-accent: var(--color-sidebar-primary);
 	--editor-on-accent: var(--color-sidebar-primary-foreground);
 	--editor-action: var(--color-primary);
-	--editor-danger: var(--color-destructive-foreground);
+	/* Mixed toward the text color so it stays readable on surfaces in every theme. */
+	--editor-danger: color-mix(
+		in oklab,
+		var(--color-destructive-foreground),
+		var(--color-foreground) 25%
+	);
 	--editor-warning: #ffc078;
 	--editor-success: #75d9a2;
 	--editor-canvas-dot: #647081;

@@ -54,6 +54,7 @@ preset-aware surface and ink aliases rather than painting one fixed background b
 | `fill`, `hover`, `pressed`, `selection` | Neutral surface tiers, with a subtle selection tint. |
 | `accent`, `on-accent`, `action` | Emerald actions and focus cues in the defaults. Use the paired foreground on solid fills. |
 | `danger`, `warning`, `success` | Keep distinct destructive, caution, and success cues. |
+| `danger` on `surface`, or reversed | Red text sits on a surface, never on a red tint or a hover fill. A hovered or solid red control reverses the pair. |
 
 Use [WCAG contrast](https://www.w3.org/WAI/WCAG22/Understanding/contrast-minimum.html): 4.5:1 for
 normal text and 3:1 for [required non-text cues](https://www.w3.org/WAI/WCAG22/Understanding/non-text-contrast.html), including

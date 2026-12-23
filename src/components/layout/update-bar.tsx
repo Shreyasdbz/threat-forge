@@ -1,4 +1,4 @@
-import { Download, Loader2, X } from "lucide-react";
+import { AlertCircle, Download, Loader2, X } from "lucide-react";
 import { useUpdateStore } from "@/stores/update-store";
 
 export function UpdateBar() {
@@ -31,7 +31,11 @@ export function UpdateBar() {
 					Update available: <strong>v{updateAvailable.version}</strong>
 				</span>
 				{installError && (
-					<span className="text-xs text-destructive">Install failed: {installError}</span>
+					// Red text needs a plain surface, so only the icon is red on this tint.
+					<span className="flex items-center gap-1 text-xs">
+						<AlertCircle aria-hidden="true" className="h-3.5 w-3.5 text-editor-danger" />
+						Install failed: {installError}
+					</span>
 				)}
 			</div>
 			<div className="flex items-center gap-1.5">

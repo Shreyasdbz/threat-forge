@@ -175,7 +175,7 @@ export function StatusBar({
 		>
 			{localPersistence?.attention && onRecoverWorkspace && (
 				<div className="mb-1 flex basis-full flex-wrap items-center gap-x-3 border-b border-editor-line pb-1 text-editor-body">
-					<p className="flex-1 text-destructive-foreground">{localPersistence.detail}</p>
+					<p className="flex-1 text-editor-danger">{localPersistence.detail}</p>
 					<Button type="button" variant="outline" onClick={onRecoverWorkspace}>
 						Workspace recovery
 					</Button>
@@ -236,7 +236,7 @@ export function StatusBar({
 					)}
 					<span
 						data-testid="local-persistence-status"
-						className={localPersistence.attention ? "text-destructive" : undefined}
+						className={localPersistence.attention ? "text-editor-danger" : undefined}
 						title={
 							model && isDirty && filePath
 								? `${localPersistence.detail} Changes have not been saved to the .thf file.`
@@ -280,7 +280,7 @@ export function StatusBar({
 						data-testid="clear-text-key-status"
 						onClick={() => openSettingsDialogAtTab("ai")}
 						title={CLEAR_TEXT_KEY_DETAIL}
-						className="rounded text-destructive underline-offset-2 hover:underline focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-destructive"
+						className="rounded text-editor-danger underline-offset-2 hover:underline focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-editor-danger"
 					>
 						Clear-text API key
 					</button>

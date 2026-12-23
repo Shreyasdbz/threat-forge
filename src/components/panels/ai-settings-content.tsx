@@ -72,7 +72,7 @@ const STATUS_TEXT: Record<StatusTone, string> = {
 
 const STATUS_DOT_CLASS: Record<StatusTone, string> = {
 	configured: "bg-green-500",
-	retained: "bg-destructive",
+	retained: "bg-editor-danger",
 	unknown: "bg-amber-500",
 	checking: "bg-muted-foreground/30",
 	empty: "bg-muted-foreground/30",
@@ -80,7 +80,7 @@ const STATUS_DOT_CLASS: Record<StatusTone, string> = {
 
 const STATUS_TEXT_CLASS: Record<StatusTone, string> = {
 	configured: "text-muted-foreground",
-	retained: "text-destructive",
+	retained: "text-editor-danger",
 	unknown: "text-amber-600 dark:text-amber-400",
 	checking: "text-muted-foreground",
 	empty: "text-muted-foreground",
@@ -164,7 +164,7 @@ function ClearTextKeyNotice({
 			className={cn(
 				"flex items-start gap-1.5 rounded border px-2 py-1.5 text-[10px]",
 				residue === "retained"
-					? "border-destructive/40 bg-destructive/10 text-destructive"
+					? "border-editor-danger text-editor-danger"
 					: "border-amber-500/30 bg-amber-500/10 text-amber-600 dark:text-amber-400",
 			)}
 		>
@@ -536,7 +536,7 @@ export function AiSettingsContent() {
 					type="button"
 					onClick={() => void handleDelete(provider)}
 					disabled={busyProviders.has(provider)}
-					className="flex items-center gap-1 rounded px-2 py-1 text-xs text-destructive hover:bg-destructive/10 transition-colors"
+					className="flex items-center gap-1 rounded px-2 py-1 text-xs text-editor-danger hover:bg-editor-danger hover:text-editor-surface transition-colors"
 				>
 					{busyProviders.has(provider) ? (
 						<Loader2 className="h-3 w-3 animate-spin" />
@@ -552,9 +552,7 @@ export function AiSettingsContent() {
 				<div
 					className={cn(
 						"rounded px-2 py-1.5 text-xs",
-						message.type === "success"
-							? "bg-green-500/10 text-green-500"
-							: "bg-destructive/10 text-destructive",
+						message.type === "success" ? "bg-green-500/10 text-green-500" : "text-editor-danger",
 					)}
 				>
 					{message.text}

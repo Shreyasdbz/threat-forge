@@ -90,7 +90,7 @@ export function InterviewReviewPanel({
 				</>
 			)}
 			{error && (
-				<p role="alert" className="text-destructive">
+				<p role="alert" className="text-editor-danger">
 					{error}
 				</p>
 			)}

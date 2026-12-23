@@ -74,7 +74,7 @@ export function DiagramPresentation({
 					</button>
 				</header>
 				{error && (
-					<p role="alert" className="px-4 py-2 text-editor-body text-destructive">
+					<p role="alert" className="px-4 py-2 text-editor-body text-editor-danger">
 						{error}
 					</p>
 				)}

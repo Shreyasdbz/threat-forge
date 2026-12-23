@@ -63,7 +63,7 @@ function StatusChip({ label, tone }: { label: string; tone: "muted" | "error" | 
 			className={cn(
 				"shrink-0 rounded-md px-2 py-1 text-[11px] font-medium",
 				tone === "muted" && "bg-secondary/60 text-muted-foreground",
-				tone === "error" && "bg-destructive/10 text-destructive",
+				tone === "error" && "text-editor-danger",
 				tone === "success" && "bg-green-500/10 text-green-600 dark:text-green-500",
 			)}
 		>
@@ -115,7 +115,7 @@ export function ToolCallCard({ call }: ToolCallCardProps) {
 						<div
 							className={cn(
 								"mt-0.5 text-[11px]",
-								call.isError ? "text-destructive" : "text-muted-foreground",
+								call.isError ? "text-editor-danger" : "text-muted-foreground",
 							)}
 						>
 							<ExpandableText text={call.result} />
@@ -137,7 +137,7 @@ function CallIcon({ status }: { status: CallStatus }) {
 		case "succeeded":
 			return <Check className="mt-0.5 h-3 w-3 shrink-0 text-green-600 dark:text-green-500" />;
 		case "failed":
-			return <AlertCircle className="mt-0.5 h-3 w-3 shrink-0 text-destructive" />;
+			return <AlertCircle className="mt-0.5 h-3 w-3 shrink-0 text-editor-danger" />;
 		case "denied":
 			return <Ban className="mt-0.5 h-3 w-3 shrink-0 text-muted-foreground" />;
 		case "undone":

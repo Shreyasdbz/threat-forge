@@ -324,7 +324,7 @@ function ThreatCard({
 						setContextMenu({ x: left, y: bottom, trigger: event.currentTarget });
 					}}
 					aria-expanded={isSelected}
-					className="grid min-w-0 flex-1 grid-cols-[1rem_minmax(0,1fr)] items-start gap-2 py-1.5 pr-1 text-left hover:bg-editor-hover"
+					className="group/threat grid min-w-0 flex-1 grid-cols-[1rem_minmax(0,1fr)] items-start gap-2 py-1.5 pr-1 text-left hover:bg-editor-hover"
 				>
 					{isSelected ? (
 						<ChevronDown className="mt-0.5 size-4 text-muted-foreground" />
@@ -505,7 +505,7 @@ function ThreatEditor({ threat }: { threat: Threat }) {
 					deleteThreat(threat.id);
 					setSelectedThreat(null);
 				}}
-				className="flex items-center gap-1 self-start rounded px-2 py-1 text-editor-caption text-destructive hover:bg-destructive/10 transition-colors"
+				className="flex items-center gap-1 self-start rounded px-2 py-1 text-editor-caption text-editor-danger hover:bg-editor-danger hover:text-editor-surface transition-colors"
 			>
 				<Trash2 className="h-3 w-3" />
 				Delete threat
@@ -528,7 +528,8 @@ const BADGE = "text-editor-caption";
 
 function SeverityBadge({ severity }: { severity: string }) {
 	const colorMap: Record<string, string> = {
-		critical: "text-editor-danger",
+		// No red is readable on the hover fill in every theme.
+		critical: "text-editor-danger group-hover/threat:text-foreground",
 		high: "text-editor-warning",
 		medium: "text-editor-warning",
 		low: "text-editor-secondary-label",
