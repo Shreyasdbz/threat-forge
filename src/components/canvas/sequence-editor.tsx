@@ -2,6 +2,7 @@ import { type ReactNode, useId } from "react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { NativeSelect } from "@/components/ui/native-select";
+import { useDiagramImage } from "@/hooks/use-diagram-image";
 import { moveSequenceRow, nextSequenceId, type SequenceDiagram } from "@/lib/sequence-views";
 import type {
 	SequenceMessage,
@@ -38,145 +39,178 @@ export function SequenceEditor({
 	};
 
 	return (
-		<section
-			aria-label="Sequence editor"
-			className="@container/sequence h-full overflow-auto bg-editor-canvas px-4 py-6"
-		>
-			<div className="mx-auto grid max-w-5xl gap-6">
-				<header className="flex flex-wrap items-end justify-between gap-2">
-					<Field label="Sequence name">
-						{(id) => (
-							<CommitInput
-								id={id}
-								value={diagram.name}
-								onCommit={(name) => {
-									if (name.trim()) onChange({ ...diagram, name: name.trim() });
-								}}
-							/>
-						)}
-					</Field>
-					<Button variant="outline" size="sm" onClick={onDelete}>
-						Delete sequence
-					</Button>
-				</header>
-				<section aria-labelledby="sequence-lifelines">
-					<h2 id="sequence-lifelines" className="mb-2 text-editor-headline">
-						Lifelines
-					</h2>
-					<ol className="divide-y divide-editor-line border-y border-editor-line">
-						{participants.map((participant, index) => (
-							<li
-								key={participant.id}
-								className="flex min-h-editor-row flex-wrap items-center justify-between gap-2 py-1"
-							>
-								<span>
-									{index + 1}. {nameOf(participant.id)}
-								</span>
-								<RowActions
-									label={nameOf(participant.id) ?? participant.id}
-									index={index}
-									size={participants.length}
-									onMove={(offset) =>
-										update({ participants: moveSequenceRow(participants, index, offset) })
-									}
-									onRemove={() =>
-										update({
-											participants: participants.filter((row) => row.id !== participant.id),
-										})
-									}
-									removeDisabled={messages.some(
-										(row) => row.from === participant.id || row.to === participant.id,
-									)}
+		<section aria-label="Sequence editor" className="flex h-full flex-col bg-editor-canvas">
+			<SequenceDrawing diagram={diagram} model={model} />
+			<div className="@container/sequence min-h-0 flex-1 overflow-auto px-4 py-6">
+				<div className="mx-auto grid max-w-5xl gap-6">
+					<header className="flex flex-wrap items-end justify-between gap-2">
+						<Field label="Sequence name">
+							{(id) => (
+								<CommitInput
+									id={id}
+									value={diagram.name}
+									onCommit={(name) => {
+										if (name.trim()) onChange({ ...diagram, name: name.trim() });
+									}}
 								/>
-							</li>
-						))}
-					</ol>
-					<NativeSelect
-						className="mt-2"
-						aria-label="Add lifeline"
-						value=""
-						disabled={!unused.length}
-						onChange={(event) => {
-							const element_id = event.target.value;
-							if (element_id)
+							)}
+						</Field>
+						<Button variant="outline" size="sm" onClick={onDelete}>
+							Delete sequence
+						</Button>
+					</header>
+					<section aria-labelledby="sequence-lifelines">
+						<h2 id="sequence-lifelines" className="mb-2 text-editor-headline">
+							Lifelines
+						</h2>
+						<ol className="divide-y divide-editor-line border-y border-editor-line">
+							{participants.map((participant, index) => (
+								<li
+									key={participant.id}
+									className="flex min-h-editor-row flex-wrap items-center justify-between gap-2 py-1"
+								>
+									<span>
+										{index + 1}. {nameOf(participant.id)}
+									</span>
+									<RowActions
+										label={nameOf(participant.id) ?? participant.id}
+										index={index}
+										size={participants.length}
+										onMove={(offset) =>
+											update({ participants: moveSequenceRow(participants, index, offset) })
+										}
+										onRemove={() =>
+											update({
+												participants: participants.filter((row) => row.id !== participant.id),
+											})
+										}
+										removeDisabled={messages.some(
+											(row) => row.from === participant.id || row.to === participant.id,
+										)}
+									/>
+								</li>
+							))}
+						</ol>
+						<NativeSelect
+							className="mt-2"
+							aria-label="Add lifeline"
+							value=""
+							disabled={!unused.length}
+							onChange={(event) => {
+								const element_id = event.target.value;
+								if (element_id)
+									update({
+										participants: [
+											...participants,
+											{ id: nextSequenceId("lifeline", participants), element_id },
+										],
+									});
+							}}
+						>
+							<option value="">Add an existing element…</option>
+							{unused.map((element) => (
+								<option key={element.id} value={element.id}>
+									{element.name}
+								</option>
+							))}
+						</NativeSelect>
+					</section>
+					<section aria-labelledby="sequence-messages">
+						<h2 id="sequence-messages" className="mb-2 text-editor-headline">
+							Messages
+						</h2>
+						<ol className="divide-y divide-editor-line border-y border-editor-line">
+							{messages.map((message, index) => (
+								<li
+									key={message.id}
+									className="grid gap-2 py-2 @min-[42rem]/sequence:grid-cols-[minmax(0,1fr)_auto] @min-[42rem]/sequence:items-end"
+								>
+									<MessageFields
+										message={message}
+										index={index}
+										participants={participants}
+										nameOf={nameOf}
+										model={model}
+										onOpenFlow={onOpenFlow}
+										onChange={(edited) =>
+											update({
+												messages: messages.map((row) => (row.id === message.id ? edited : row)),
+											})
+										}
+									/>
+									<RowActions
+										label={`message ${index + 1}`}
+										index={index}
+										size={messages.length}
+										onMove={(offset) =>
+											update({ messages: moveSequenceRow(messages, index, offset) })
+										}
+										onRemove={() =>
+											update({ messages: messages.filter((row) => row.id !== message.id) })
+										}
+									/>
+								</li>
+							))}
+						</ol>
+						<Button
+							className="mt-2"
+							variant="outline"
+							size="sm"
+							disabled={!participants.length}
+							onClick={() => {
+								const first = participants[0];
+								if (!first) return;
 								update({
-									participants: [
-										...participants,
-										{ id: nextSequenceId("lifeline", participants), element_id },
+									messages: [
+										...messages,
+										{
+											id: nextSequenceId("message", messages),
+											from: first.id,
+											to: (participants[1] ?? first).id,
+											label: "New message",
+										},
 									],
 								});
-						}}
-					>
-						<option value="">Add an existing element…</option>
-						{unused.map((element) => (
-							<option key={element.id} value={element.id}>
-								{element.name}
-							</option>
-						))}
-					</NativeSelect>
-				</section>
-				<section aria-labelledby="sequence-messages">
-					<h2 id="sequence-messages" className="mb-2 text-editor-headline">
-						Messages
-					</h2>
-					<ol className="divide-y divide-editor-line border-y border-editor-line">
-						{messages.map((message, index) => (
-							<li
-								key={message.id}
-								className="grid gap-2 py-2 @min-[42rem]/sequence:grid-cols-[minmax(0,1fr)_auto] @min-[42rem]/sequence:items-end"
-							>
-								<MessageFields
-									message={message}
-									index={index}
-									participants={participants}
-									nameOf={nameOf}
-									model={model}
-									onOpenFlow={onOpenFlow}
-									onChange={(edited) =>
-										update({
-											messages: messages.map((row) => (row.id === message.id ? edited : row)),
-										})
-									}
-								/>
-								<RowActions
-									label={`message ${index + 1}`}
-									index={index}
-									size={messages.length}
-									onMove={(offset) =>
-										update({ messages: moveSequenceRow(messages, index, offset) })
-									}
-									onRemove={() =>
-										update({ messages: messages.filter((row) => row.id !== message.id) })
-									}
-								/>
-							</li>
-						))}
-					</ol>
-					<Button
-						className="mt-2"
-						variant="outline"
-						size="sm"
-						disabled={!participants.length}
-						onClick={() => {
-							const first = participants[0];
-							if (!first) return;
-							update({
-								messages: [
-									...messages,
-									{
-										id: nextSequenceId("message", messages),
-										from: first.id,
-										to: (participants[1] ?? first).id,
-										label: "New message",
-									},
-								],
-							});
-						}}
-					>
-						Add message
-					</Button>
-				</section>
+							}}
+						>
+							Add message
+						</Button>
+					</section>
+				</div>
 			</div>
+		</section>
+	);
+}
+
+function SequenceDrawing({ diagram, model }: { diagram: SequenceDiagram; model: ThreatModel }) {
+	const { image, failed } = useDiagramImage(model, diagram.id);
+	const empty = !diagram.sequence.participants.length;
+	return (
+		<section
+			aria-label="Sequence diagram"
+			// biome-ignore lint/a11y/noNoninteractiveTabindex: a scrollable area needs keyboard access
+			tabIndex={0}
+			className="flex h-2/5 shrink-0 overflow-auto border-b border-editor-line focus-visible:-outline-offset-2"
+		>
+			{image && !empty ? (
+				<img
+					src={image.url}
+					width={image.width}
+					alt={`Diagram of ${diagram.name}`}
+					className="m-auto max-w-none shrink-0 dark:hue-rotate-180 dark:invert-90"
+				/>
+			) : (
+				<p
+					role={failed && !empty ? "alert" : "status"}
+					className="m-auto px-4 text-editor-body text-muted-foreground"
+				>
+					{empty
+						? "Add a lifeline to start."
+						: failed
+							? "The diagram could not be rendered."
+							: "Loading…"}
+				</p>
+			)}
 		</section>
 	);
 }
