@@ -1,4 +1,4 @@
-use super::reader::{validate_model, LegacyLayouts};
+use super::reader::{validate_model, validate_version, LegacyLayouts};
 use crate::errors::ThreatForgeError;
 use crate::models::ThreatModel;
 use cap_fs_ext::{DirExt, FollowSymlinks, MetadataExt, OpenOptionsFollowExt};
@@ -102,6 +102,10 @@ fn parse_document_with_revision(
         source,
     };
     let raw: Value = serde_yaml::from_slice(bytes).map_err(yaml_error)?;
+    // Before the rest is read: another version may differ anywhere else.
+    if let Some(version) = raw.get("version").and_then(Value::as_str) {
+        validate_version(version)?;
+    }
     let mut typed = raw.clone();
     if let Some(description @ Value::Null) = typed
         .get_mut("metadata")

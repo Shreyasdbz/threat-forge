@@ -121,7 +121,7 @@ impl LegacyLayouts {
 }
 
 /// Validate the schema version is supported
-fn validate_version(version: &str) -> Result<(), ThreatForgeError> {
+pub(crate) fn validate_version(version: &str) -> Result<(), ThreatForgeError> {
     match version {
         "1.0" | "1.1" => Ok(()),
         _ => Err(ThreatForgeError::UnsupportedVersion {
@@ -528,6 +528,44 @@ diagrams:
         let model = read_threat_model(file.path()).unwrap();
         assert_eq!(model.metadata.title, "Test Model");
         assert_eq!(model.elements.len(), 1);
+    }
+
+    /// The same cases as `unsupported file versions` in `src/lib/thf-validation.test.ts`.
+    #[test]
+    fn explains_unsupported_versions() {
+        for (version, newer) in [
+            ("9.0", true),
+            ("1.2", true),
+            ("1.10", true),
+            ("0.9", false),
+            ("latest", false),
+            ("99999.0", false),
+            ("10000.0", false),
+            ("+9.0", false),
+            ("", false),
+        ] {
+            let message = validate_version(version).unwrap_err().user_message();
+            let expected = if newer {
+                format!("Unsupported file version {version}. Update Threat Forge to open it.")
+            } else {
+                "Unsupported file version.".into()
+            };
+            assert_eq!(message, expected);
+        }
+    }
+
+    #[test]
+    fn rejects_a_missing_or_unquoted_version() {
+        for version in ["", "version: 9.0\n"] {
+            let yaml = format!(
+                "{version}metadata: {{ title: T, author: A, created: 2026-01-04, modified: 2026-01-04 }}\n"
+            );
+            let file = write_temp_yaml(&yaml);
+            assert!(matches!(
+                read_threat_model(file.path()),
+                Err(ThreatForgeError::YamlParse { .. })
+            ));
+        }
     }
 
     #[test]

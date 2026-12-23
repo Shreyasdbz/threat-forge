@@ -35,6 +35,7 @@ import duplicateRelationshipIdRaw from "../../tests/fixtures/thf/invalid/duplica
 import groupIdCollidesWithElementRaw from "../../tests/fixtures/thf/invalid/group-id-collides-with-element.thf?raw";
 import missingElementSizeHeightRaw from "../../tests/fixtures/thf/invalid/missing-element-size-height.thf?raw";
 import missingMetadataRaw from "../../tests/fixtures/thf/invalid/missing-metadata.thf?raw";
+import newerVersionRaw from "../../tests/fixtures/thf/invalid/newer-version-different-shape.thf?raw";
 import numericMetadataDescriptionRaw from "../../tests/fixtures/thf/invalid/numeric-metadata-description.thf?raw";
 import relationshipIdCollidesWithFlowRaw from "../../tests/fixtures/thf/invalid/relationship-id-collides-with-flow.thf?raw";
 import stringBoundaryPositionYRaw from "../../tests/fixtures/thf/invalid/string-boundary-position-y.thf?raw";
@@ -78,7 +79,14 @@ const INVALID_CASES: InvalidCase[] = [
 		name: "invalid/unsupported-version.thf",
 		raw: unsupportedVersionRaw,
 		kind: "unsupported-version",
-		message: `Unsupported schema version '2.0'. Supported versions: ["1.0", "1.1"]`,
+		message: "Unsupported file version 2.0. Update Threat Forge to open it.",
+	},
+	{
+		// Also lacks required fields; the version is reported first on both platforms.
+		name: "invalid/newer-version-different-shape.thf",
+		raw: newerVersionRaw,
+		kind: "unsupported-version",
+		message: "Unsupported file version 9.0. Update Threat Forge to open it.",
 	},
 	{
 		// reader.rs: ThreatForgeError::DuplicateId { id: "app", section: "elements" }
@@ -513,5 +521,35 @@ describe("browser `.thf` read validation — skeleton shape depth", () => {
 			"",
 		].join("\n");
 		expect(catchValidationError(() => readThreatModelText(raw)).kind).toBe("missing-section");
+	});
+});
+
+describe("unsupported file versions", () => {
+	it.each([
+		["9.0", "Unsupported file version 9.0. Update Threat Forge to open it."],
+		["1.2", "Unsupported file version 1.2. Update Threat Forge to open it."],
+		["1.10", "Unsupported file version 1.10. Update Threat Forge to open it."],
+		["0.9", "Unsupported file version."],
+		["latest", "Unsupported file version."],
+		["99999.0", "Unsupported file version."],
+		["10000.0", "Unsupported file version."],
+		["+9.0", "Unsupported file version."],
+		["", "Unsupported file version."],
+	])("explains version %j before anything else in the file", (version, message) => {
+		const error = catchValidationError(() => readThreatModelText(`version: "${version}"\n`));
+		expect(error.kind).toBe("unsupported-version");
+		expect(error.message).toBe(message);
+	});
+
+	it.each([
+		["missing", ""],
+		["unquoted", "version: 9.0\n"],
+	])("still rejects a %s version", (_case, version) => {
+		const error = catchValidationError(() =>
+			readThreatModelText(
+				`${version}metadata: { title: T, author: A, created: 2026-01-04, modified: 2026-01-04 }\n`,
+			),
+		);
+		expect(error.message).toBe("version is missing or is not text.");
 	});
 });

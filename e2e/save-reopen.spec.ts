@@ -1,4 +1,5 @@
 import { addPaletteItem, createModel, expect, test } from "./fixtures";
+import { openDocument } from "./support/interactions";
 
 test.describe("Save and Reopen", () => {
 	test.beforeEach(async ({ page }) => {
@@ -89,4 +90,18 @@ test.describe("Save and Reopen", () => {
 
 		expect(content).toContain("Payment Gateway");
 	});
+});
+
+test("a file from a newer version asks for an update and leaves open documents alone", async ({
+	page,
+}) => {
+	await page.goto("/app");
+	await openDocument(page, "tests/fixtures/thf/v1.1-sequence.thf");
+	const tabs = page.getByRole("tablist", { name: "Open documents" }).getByRole("tab");
+	const names = await tabs.allTextContents();
+	await openDocument(page, "tests/fixtures/thf/invalid/newer-version-different-shape.thf");
+	await expect(page.getByRole("alert")).toHaveText(
+		"Open failed: Unsupported file version 9.0. Update Threat Forge to open it.",
+	);
+	await expect(tabs).toHaveText(names);
 });

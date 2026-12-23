@@ -119,7 +119,16 @@ export const THF_YAML_DUMP_OPTIONS: DumpOptions = {
  * Throws an `Error` whose message is safe to show the user.
  */
 export function parseThreatModelYaml(text: string): ThreatModel {
-	const parsed = load(text, { schema: THF_YAML_SCHEMA });
+	return narrowThreatModel(loadThfYaml(text));
+}
+
+/** Parse `.thf` text as YAML, checking nothing about its content. */
+export function loadThfYaml(text: string): unknown {
+	return load(text, { schema: THF_YAML_SCHEMA });
+}
+
+/** The shape checks and defaults of {@link parseThreatModelYaml}, for an already loaded document. */
+export function narrowThreatModel(parsed: unknown): ThreatModel {
 	assertThreatModelShape(parsed);
 	parsed.metadata.description ??= "";
 

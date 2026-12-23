@@ -43,6 +43,7 @@ out; it is that function's stable fixed point.
 | `invalid/duplicate-element-id.thf` | invalid | `DuplicateId { section: "elements" }` |
 | `invalid/unknown-flow-target.thf` | invalid | `InvalidReference { field: "data_flows[flow-1].to" }` |
 | `invalid/unsupported-version.thf` | invalid | `UnsupportedVersion` — exact-match version gating (ADR-009) |
+| `invalid/newer-version-different-shape.thf` | invalid | `UnsupportedVersion`, although required fields are missing — the version is checked first |
 | `invalid/truncated.thf` | invalid | `YamlParse` — malformed YAML, not a schema violation |
 | `invalid/missing-metadata.thf` | invalid | `YamlParse` — required sections are *not* covered by unknown-field tolerance |
 

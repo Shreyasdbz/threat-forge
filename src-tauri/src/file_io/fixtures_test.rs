@@ -448,6 +448,13 @@ fn invalid_fixtures_are_rejected_with_the_expected_error() {
         other => panic!("expected UnsupportedVersion, got {other:?}"),
     }
 
+    let newer = read_threat_model(&fixture_path("invalid/newer-version-different-shape.thf"))
+        .expect_err("version 9.0 must be rejected before the rest of the file is read");
+    assert_eq!(
+        newer.user_message(),
+        "Unsupported file version 9.0. Update Threat Forge to open it."
+    );
+
     let truncated = read_threat_model(&fixture_path("invalid/truncated.thf"))
         .expect_err("malformed YAML must be rejected");
     assert!(

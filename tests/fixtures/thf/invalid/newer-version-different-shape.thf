@@ -1,0 +1,8 @@
+# ThreatForge Threat Model
+# Invalid: a later format that also moved required fields. The version is what matters.
+version: "9.0"
+metadata:
+  title: "Newer Format"
+components:
+  app: { name: "Application" }
+elements: "moved to components"
