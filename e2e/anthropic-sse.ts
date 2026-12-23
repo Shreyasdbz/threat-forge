@@ -105,8 +105,10 @@ export async function openAiPanelWithModel(page: Page): Promise<void> {
 	await seedAnthropicApiKey(page);
 	await page.goto("/app");
 	await createModel(page);
-	await page.getByTestId("tab-ai").click();
+	await page.keyboard.press("3");
 	await expect(page.getByPlaceholder("Ask about threats...")).toBeVisible();
+	// The model picker joins the composer once the saved key loads, which moves the input.
+	await expect(page.getByRole("button", { name: "Model", exact: true })).toBeVisible();
 }
 
 /** Type a message into the chat input and submit it. */

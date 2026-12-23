@@ -1,6 +1,6 @@
 import { ReactFlowProvider } from "@xyflow/react";
 import { LucideProvider } from "lucide-react";
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { useStore } from "zustand";
 import { useAutosave } from "@/hooks/use-autosave";
 import { useCloseGuard } from "@/hooks/use-close-guard";
@@ -37,6 +37,17 @@ import { TopMenuBar } from "./top-menu-bar";
 import { UpdateBar } from "./update-bar";
 import { WorkspaceRecoveryDialog } from "./workspace-recovery-dialog";
 
+/**
+ * A medium window caps panels in CSS, so a saved width can be wider than the panel on screen.
+ * Shrinking starts from what is on screen. Growing never reduces the saved width.
+ */
+function resizedPaneWidth(saved: number, pane: HTMLElement | null, growth: number) {
+	if (growth === 0) return saved;
+	const cap = (pane && Number.parseFloat(getComputedStyle(pane).maxWidth)) || saved;
+	const width = Math.min(saved, cap) + growth;
+	return growth > 0 ? Math.max(saved, width) : width;
+}
+
 export function AppLayout() {
 	const leftPanelOpen = useUiStore((s) => s.leftPanelOpen);
 	const leftPanelWidth = useUiStore((s) => s.leftPanelWidth);
@@ -46,6 +57,8 @@ export function AppLayout() {
 	const closeCommandPalette = useUiStore((s) => s.closeCommandPalette);
 	const [recoveryOpen, setRecoveryOpen] = useState(false);
 	const compactPanel = useUiStore((s) => s.compactPanel);
+	const preferredPanel = useUiStore((s) => s.preferredPanel);
+	const bothPanelsOpen = leftPanelOpen && rightPanelOpen;
 	const toggleLeftPanel = useUiStore((s) => s.toggleLeftPanel);
 	const toggleRightPanel = useUiStore((s) => s.toggleRightPanel);
 	const openRecovery = useCallback(() => setRecoveryOpen(true), []);
@@ -121,14 +134,16 @@ export function AppLayout() {
 		};
 	}, [fontSize]);
 
+	const libraryRef = useRef<HTMLElement>(null);
+	const inspectorRef = useRef<HTMLElement>(null);
 	const handleLeftResize = useCallback((delta: number) => {
-		const current = useUiStore.getState().leftPanelWidth;
-		useUiStore.getState().setLeftPanelWidth(current + delta);
+		const { leftPanelWidth, setLeftPanelWidth } = useUiStore.getState();
+		setLeftPanelWidth(resizedPaneWidth(leftPanelWidth, libraryRef.current, delta));
 	}, []);
 
 	const handleRightResize = useCallback((delta: number) => {
-		const current = useUiStore.getState().rightPanelWidth;
-		useUiStore.getState().setRightPanelWidth(current - delta);
+		const { rightPanelWidth, setRightPanelWidth } = useUiStore.getState();
+		setRightPanelWidth(resizedPaneWidth(rightPanelWidth, inspectorRef.current, -delta));
 	}, []);
 
 	return (
@@ -161,8 +176,9 @@ export function AppLayout() {
 						{/* Left sidebar — Component palette */}
 						{!interviewVisible && (
 							<aside
+								ref={libraryRef}
 								id="editor-library"
-								className={`${activeDocumentId && compactPanel === "library" ? "block" : "hidden"} ${leftPanelOpen ? "md:block" : "md:hidden"} absolute inset-y-0 left-0 z-20 w-full max-w-80 overflow-y-auto border-r border-editor-separator bg-editor-grouped-background shadow-lg md:relative md:z-auto md:w-(--pane-width) md:max-w-none md:shrink-0 md:overflow-visible md:shadow-none`}
+								className={`${activeDocumentId && compactPanel === "library" ? "block" : "hidden"} ${leftPanelOpen ? "md:block" : "md:hidden"} ${bothPanelsOpen && preferredPanel === "inspector" ? "md:max-xl:hidden" : ""} absolute inset-y-0 left-0 z-20 w-full max-w-80 overflow-y-auto border-r border-editor-separator bg-editor-grouped-background shadow-lg md:relative md:z-auto md:w-(--pane-width) md:max-w-none md:max-xl:max-w-[calc(100vw-28rem)] md:shrink-0 md:overflow-visible md:shadow-none`}
 								style={{ "--pane-width": `${leftPanelWidth}px` } as React.CSSProperties}
 							>
 								<ComponentPalette />
@@ -202,8 +218,9 @@ export function AppLayout() {
 						{/* Right panel — Properties / Threats */}
 						{!interviewVisible && (
 							<aside
+								ref={inspectorRef}
 								id="editor-inspector"
-								className={`${activeDocumentId && compactPanel === "inspector" ? "block" : "hidden"} ${rightPanelOpen ? "md:block" : "md:hidden"} absolute inset-y-0 right-0 z-20 w-full max-w-80 border-l border-editor-separator bg-editor-grouped-background shadow-lg md:relative md:z-auto md:w-(--pane-width) md:max-w-none md:shrink-0 md:shadow-none`}
+								className={`${activeDocumentId && compactPanel === "inspector" ? "block" : "hidden"} ${rightPanelOpen ? "md:block" : "md:hidden"} ${bothPanelsOpen && preferredPanel === "library" ? "md:max-xl:hidden" : ""} absolute inset-y-0 right-0 z-20 w-full max-w-80 border-l border-editor-separator bg-editor-grouped-background shadow-lg md:relative md:z-auto md:w-(--pane-width) md:max-w-none md:max-xl:max-w-[calc(100vw-28rem)] md:shrink-0 md:shadow-none`}
 								style={{ "--pane-width": `${rightPanelWidth}px` } as React.CSSProperties}
 							>
 								<div className="hidden md:block">

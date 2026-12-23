@@ -540,7 +540,8 @@ describe("DocumentTabStrip restore seam (#56)", () => {
 			alpha,
 			charlie,
 		]);
-		expect(useDocumentRegistry.getState().documents[alpha]).toBeDefined();
+		// The order updates before the restored document finishes loading.
+		await waitFor(() => expect(useDocumentRegistry.getState().documents[alpha]).toBeDefined());
 	});
 
 	it("drops a hydrated tab at its *visible* slot across an un-hydrated sibling (#56 corrective: visible-order reorder)", async () => {

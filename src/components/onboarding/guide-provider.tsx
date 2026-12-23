@@ -1,7 +1,24 @@
 import { Dialog } from "@base-ui/react/dialog";
+import { useLayoutEffect, useState } from "react";
+import { useDocumentRegistry } from "@/stores/document-registry";
 import { useOnboardingStore } from "@/stores/onboarding-store";
+import { useUiStore } from "@/stores/ui-store";
 import { GuideOverlay } from "./guide-overlay";
 import { GuideTooltip } from "./guide-tooltip";
+
+/**
+ * Shows the side panel holding a tour target, so a step never points at a hidden panel. Compact
+ * windows show panels as drawers over a document, so without one there is nothing to reveal.
+ */
+function revealPanel(targetSelector: string) {
+	const compact = window.matchMedia?.("(width < 48rem)").matches ?? false;
+	if (compact && !useDocumentRegistry.getState().activeDocumentId) return;
+	const target = document.querySelector(targetSelector);
+	if (!target || target.getClientRects().length > 0) return;
+	const { openRightPanel, rightPanelTab, toggleLeftPanel } = useUiStore.getState();
+	if (target.closest("#editor-inspector")) openRightPanel(rightPanelTab);
+	else if (target.closest("#editor-library")) toggleLeftPanel();
+}
 
 /**
  * Renders the onboarding overlay and tooltip when a guide is active.
@@ -14,10 +31,18 @@ export function GuideProvider() {
 	const prevStep = useOnboardingStore((s) => s.prevStep);
 	const dismissGuide = useOnboardingStore((s) => s.dismissGuide);
 
-	if (!activeGuide) return null;
+	const step = activeGuide?.steps[activeStepIndex];
+	const targetSelector = step?.targetSelector;
 
-	const step = activeGuide.steps[activeStepIndex];
-	if (!step) return null;
+	// The overlay and tooltip measure the target, so they wait until its panel has rendered.
+	const [revealedTarget, setRevealedTarget] = useState<string>();
+	useLayoutEffect(() => {
+		if (targetSelector) revealPanel(targetSelector);
+		setRevealedTarget(targetSelector);
+	}, [targetSelector]);
+	const targetReady = revealedTarget === targetSelector;
+
+	if (!activeGuide || !step) return null;
 
 	return (
 		<Dialog.Root
@@ -27,9 +52,14 @@ export function GuideProvider() {
 			}}
 		>
 			<Dialog.Portal>
-				<GuideOverlay targetSelector={step.targetSelector} onClickOutside={dismissGuide} />
+				<GuideOverlay
+					targetSelector={step.targetSelector}
+					targetReady={targetReady}
+					onClickOutside={dismissGuide}
+				/>
 				<GuideTooltip
 					step={step}
+					targetReady={targetReady}
 					stepIndex={activeStepIndex}
 					totalSteps={activeGuide.steps.length}
 					onNext={nextStep}
