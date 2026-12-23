@@ -190,7 +190,7 @@ export function SequenceEditor({
 }
 
 function SequenceDrawing({ diagram, model }: { diagram: SequenceDiagram; model: ThreatModel }) {
-	const { image, failed } = useDiagramImage(model, diagram.id);
+	const { image, error } = useDiagramImage(model, diagram.id);
 	const empty = !diagram.sequence.participants.length;
 	return (
 		<section
@@ -208,14 +208,10 @@ function SequenceDrawing({ diagram, model }: { diagram: SequenceDiagram; model: 
 				/>
 			) : (
 				<p
-					role={failed && !empty ? "alert" : "status"}
+					role={error && !empty ? "alert" : "status"}
 					className="m-auto px-4 text-editor-body text-muted-foreground"
 				>
-					{empty
-						? "Add a lifeline to start."
-						: failed
-							? "The diagram could not be rendered."
-							: "Loading…"}
+					{empty ? "Add a lifeline to start." : (error ?? "Loading…")}
 				</p>
 			)}
 		</section>

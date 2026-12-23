@@ -3,7 +3,7 @@ import { sequenceDiagrams } from "@/lib/sequence-views";
 import { useCanvasStore } from "@/stores/canvas-store";
 import { useModelStore } from "@/stores/model-store";
 import { useUiStore } from "@/stores/ui-store";
-import { type DiagramFormat, saveDiagram } from "./diagram-export";
+import { type DiagramFormat, diagramFailureReason, saveDiagram } from "./diagram-export";
 
 /** The diagram on screen, including canvas changes not yet written to the model. */
 function activeDiagram() {
@@ -36,7 +36,7 @@ export async function exportActiveDiagram(format: DiagramFormat) {
 	try {
 		const saved = await saveDiagram(diagram.model, format, diagram.diagramId);
 		if (saved && attempts[format] === attempt) resolveActionError(action);
-	} catch {
-		if (attempts[format] === attempt) reportActionError(action);
+	} catch (error) {
+		if (attempts[format] === attempt) reportActionError(action, diagramFailureReason(error));
 	}
 }
